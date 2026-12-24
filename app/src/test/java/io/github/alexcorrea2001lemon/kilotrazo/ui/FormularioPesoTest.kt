@@ -149,4 +149,49 @@ class FormularioPesoTest : BaseUi() {
         val vm = form(SavedStateHandle(mapOf("id" to a)))
         assertEquals(listOf("78,0", d(10), LocalTime.of(8, 0)), vm.estado.value.let { listOf(it.texto, it.fecha, it.hora) })
     }
+
+    @Test fun apuntarElPesoDeAyerNoTocaElDeHoy() = runBlocking {
+        val hoy = conPeso(15, 78_400)
+        val vm = form()
+        vm.fecha(d(14)); vm.escribir("78,7"); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(hoy to 78_400, pesos.enFecha(d(15))!!.let { it.id to it.gramos })
+        assertEquals(78_700, pesos.enFecha(d(14))!!.gramos)
+    }
+
+    @Test fun escribirYLuegoCambiarDeDiaTampoco() = runBlocking {
+        conPeso(15, 78_400)
+        val vm = form()
+        vm.escribir("78,7"); vm.fecha(d(14)); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(listOf(78_400, 78_700), pesos.pesos().hasta { it.size == 2 }.map { it.gramos })
+    }
+
+    @Test fun alElegirUnDiaConPesoSeCargaEse() = runBlocking {
+        val a = conPeso(14, 78_700); val b = conPeso(15, 78_400)
+        val vm = form()
+        vm.fecha(d(14))
+        assertEquals("78,7", vm.estado.hasta { it.id == a }.texto)
+        vm.fecha(d(15))
+        assertEquals("78,4", vm.estado.hasta { it.id == b }.texto)
+    }
+
+    @Test fun corregirUnRegistroConcretoSiPermiteMoverlo() = runBlocking {
+        val a = conPeso(14, 78_700)
+        val vm = form(SavedStateHandle(mapOf("id" to a)))
+        vm.fecha(d(13)); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(listOf(a to d(13)), db.pesos().volcar().map { it.id to it.fecha })
+    }
+
+    @Test fun corregirSoloLaNotaNoCambiaElValor() = runBlocking {
+        val a = conPeso(15, 78_400)
+        ajustes.unidadPeso(UnidadPeso.LB)
+        val vm = form()
+        vm.notas("en ayunas"); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(78_400 to "en ayunas", db.pesos().obtener(a)!!.let { it.gramos to it.notas })
+    }
+
+    @Test fun conLosValoresOcultosNoSeEnsenaElUltimoPeso() = runBlocking {
+        conPeso(14, 78_700)
+        ajustes.modoDiscreto(true)
+        assertEquals("", form().texto())
+    }
 }

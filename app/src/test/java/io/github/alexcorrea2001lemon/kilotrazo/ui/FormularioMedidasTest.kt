@@ -100,4 +100,43 @@ class FormularioMedidasTest : BaseUi() {
         val m = db.medidas().obtener(a)!!
         assertEquals(8_400 to d(9), m.decimasMm to m.fecha)
     }
+
+    private suspend fun apuntar(tipo: String, valor: Int, hora: Int, notas: String) =
+        medidas.guardar(d(15), java.time.LocalTime.of(hora, 0), mapOf(tipo to valor), notas)
+
+    @Test fun anadirUnaMedidaNoTocaLasQueYaEstaban() = runBlocking {
+        apuntar("cintura", 8_450, 7, "en ayunas"); apuntar("cadera", 9_800, 9, "tras correr")
+        val antes = medidas.enFecha(d(15)).toSet()
+        val vm = form()
+        vm.escribir("pecho", "101,5"); vm.guardar(); vm.hecho.hasta { true }
+        val despues = medidas.enFecha(d(15))
+        assertEquals(antes, despues.filter { it.tipoId != "pecho" }.toSet())
+        assertEquals(3, despues.size)
+    }
+
+    @Test fun alCambiarLasMedidasVisiblesElFormularioSeActualiza() = runBlocking {
+        val vm = form()
+        vm.escribir("cintura", "84")
+        medidas.crearTipo("Gemelo"); medidas.mostrarTipo("muslo", false)
+        val e = vm.estado.hasta { e -> e.campos.map { it.nombre } == listOf("Cintura", "Pecho", "Cadera", "Brazo", "Gemelo") }
+        assertEquals("lo escrito se conserva", "84", e.campos.first().texto)
+    }
+
+    @Test fun trasCerrarseLaAppUnDiaOcupadoSiguePreguntando() = runBlocking {
+        val a = conMedida("cintura", 10, 8_450)
+        val s = SavedStateHandle()
+        form(s).apply { escribir("cintura", "84"); fecha(d(10)) }
+        val vm = form(s)
+        vm.guardar()
+        assertEquals(listOf("Cintura"), vm.estado.hasta { it.ocupadas.isNotEmpty() }.ocupadas)
+        assertEquals(8_450, db.medidas().obtener(a)!!.decimasMm)
+    }
+
+    @Test fun conLosValoresOcultosNoSeEnsenanLosAnteriores() = runBlocking {
+        conMedida("cintura", 10, 8_450); conMedida("pecho", 15, 10_150)
+        ajustes.modoDiscreto(true)
+        val campos = form().estado.value.campos
+        assertEquals(listOf("", ""), campos.take(2).map { it.texto })
+        assertEquals(listOf<String?>(null, null), campos.take(2).map { it.anterior })
+    }
 }

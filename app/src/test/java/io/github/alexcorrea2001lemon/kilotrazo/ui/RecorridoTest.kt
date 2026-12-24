@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
@@ -21,6 +23,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -58,5 +61,21 @@ class RecorridoTest : BaseUi() {
         esperar("Aquí verás tu historial")
         assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
         esperar("78,4 kg")
+    }
+
+    @Test fun deslizarParaBorrarYDeshacerNoVuelveABorrar() {
+        runBlocking { conPeso(14, 78_700); conPeso(15, 78_400) }
+        var ultimo: Deshacer? = null
+        val historial = crear(HistorialViewModel(pesos, medidas, ajustes, reloj))
+        compose.setContent { HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d }) }
+        esperar("78,4 kg")
+        compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).performTouchInput { swipeLeft() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("78,4 kg", substring = true).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(10_000) { ultimo != null }
+        assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
+        esperar("78,4 kg")
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        assertEquals(2, runBlocking { db.pesos().volcar() }.count { it.deletedAt == null })
     }
 }
