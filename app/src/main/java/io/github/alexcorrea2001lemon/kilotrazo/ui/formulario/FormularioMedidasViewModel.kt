@@ -13,6 +13,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,9 @@ class FormularioMedidasViewModel @Inject constructor(
     /** Medidas de ese día que el formulario muestra para corregir (tipo → registro). */
     private var delDia: Map<String, MedidaEntity> = emptyMap()
 
+    /** Lectura del día elegido. Guardar la espera: si no, usaría valores del día anterior. */
+    private var carga: Job? = null
+
     init { viewModelScope.launch { cargar() } }
 
     private suspend fun cargar() {
@@ -81,7 +85,7 @@ class FormularioMedidasViewModel @Inject constructor(
         val e = EstadoFormMedidas(id = una?.id, campos = tipos.map { CampoMedida(it.id, it.nombre) }, unidad = unidad, hoy = hoy, cargado = true)
         poner(
             e.copy(
-                fecha = fecha, campos = rellenar(e, fecha),
+                fecha = fecha, campos = rellenar(e, fecha, repo.medidas().first()),
                 hora = if (empezado) guardado.get<Int>(HORA)?.let { LocalTime.of(it / 60, it % 60) } else if (una != null) una.hora else horaDe(fecha),
                 notas = if (empezado) guardado.get<String>(NOTAS).orEmpty() else una?.notas ?: notasComunes(),
             ),
@@ -92,8 +96,7 @@ class FormularioMedidasViewModel @Inject constructor(
     private fun notasComunes(): String = delDia.values.map { it.notas }.distinct().singleOrNull().orEmpty()
 
     /** Lo escrito a mano manda; si no, lo que ya hay ese día. */
-    private suspend fun rellenar(e: EstadoFormMedidas, fecha: LocalDate): List<CampoMedida> {
-        val todas = repo.medidas().first()
+    private fun rellenar(e: EstadoFormMedidas, fecha: LocalDate, todas: List<MedidaEntity>): List<CampoMedida> {
         return e.campos.map { c ->
             val existente = delDia[c.tipoId]
             val anterior = todas.firstOrNull { it.tipoId == c.tipoId && it.fecha < fecha && it.id != existente?.id }
@@ -122,11 +125,14 @@ class FormularioMedidasViewModel @Inject constructor(
         val e = _estado.value
         poner(e.copy(fecha = f, hora = if (e.id == null) horaDe(f) else e.hora, error = null))
         if (e.id != null) return // al corregir una sola, cambiar la fecha la mueve
-        viewModelScope.launch {
+        carga?.cancel()
+        carga = viewModelScope.launch {
+            val existentes = repo.enFecha(f)
+            val todas = repo.medidas().first()
+            // Desde aquí ya no se espera a nada: se parte del estado de este momento, no del de antes de leer.
             // Solo se corrigen las que se ven tal cual; si se había escrito otra cosa, al guardar se pregunta.
-            delDia = repo.enFecha(f).filter { it.tipoId !in escritas }.associateBy { it.tipoId }
-            val ahora = _estado.value
-            if (ahora.fecha == f) poner(ahora.copy(campos = rellenar(ahora, f)))
+            delDia = existentes.filter { it.tipoId !in escritas }.associateBy { it.tipoId }
+            poner(_estado.value.let { it.copy(campos = rellenar(it, f, todas)) })
         }
     }
 
@@ -135,28 +141,30 @@ class FormularioMedidasViewModel @Inject constructor(
     fun cerrarAviso() = poner(_estado.value.copy(ocupadas = emptyList()))
 
     fun guardar(sustituir: Boolean = false) {
+        if (_estado.value.let { it.guardando || !it.cargado }) return
+        _estado.value = _estado.value.copy(guardando = true, ocupadas = emptyList(), error = null)
+        viewModelScope.launch { carga?.join(); guardarAhora(sustituir) }
+    }
+
+    private suspend fun guardarAhora(sustituir: Boolean) {
         val e = _estado.value
-        if (e.guardando || !e.cargado) return
         val leidos = e.campos.filter { it.texto.isNotBlank() }.associate { it.tipoId to leerLongitud(it.texto, e.unidad) }
         if (leidos.values.any { it.isFailure }) {
-            poner(e.copy(campos = e.campos.map { it.copy(error = leidos[it.tipoId]?.exceptionOrNull()?.message) }))
+            poner(e.copy(guardando = false, campos = e.campos.map { it.copy(error = leidos[it.tipoId]?.exceptionOrNull()?.message) }))
             return
         }
-        if (leidos.isEmpty()) return poner(e.copy(error = "Rellena al menos una medida"))
-        _estado.value = e.copy(guardando = true, ocupadas = emptyList(), error = null)
+        if (leidos.isEmpty()) return poner(e.copy(guardando = false, error = "Rellena al menos una medida"))
         val valores = leidos.mapValues { it.value.getOrThrow() }
-        viewModelScope.launch {
-            val r = if (e.id != null) repo.editar(e.id, e.fecha, e.hora, valores.values.single(), e.notas, sustituir)
-            else repo.guardar(e.fecha, e.hora, valores, e.notas, editando = delDia.values.map { it.id }.toSet(), sustituir = sustituir)
-            when (r) {
-                // «guardando» se queda en true: ya está hecho y otro toque no debe guardar de nuevo.
-                is ResultadoGuardar.Guardado -> _hecho.send(r.deshacer)
-                is ResultadoGuardar.DiaOcupado -> {
-                    val tipos = r.existentes.mapNotNull { repo.obtener(it)?.tipoId }
-                    poner(_estado.value.copy(guardando = false, ocupadas = e.campos.filter { it.tipoId in tipos }.map { it.nombre }))
-                }
-                ResultadoGuardar.FechaFutura -> poner(_estado.value.copy(guardando = false, error = "La fecha no puede ser futura"))
+        val r = if (e.id != null) repo.editar(e.id, e.fecha, e.hora, valores.values.single(), e.notas, sustituir)
+        else repo.guardar(e.fecha, e.hora, valores, e.notas, editando = delDia.values.map { it.id }.toSet(), sustituir = sustituir)
+        when (r) {
+            // «guardando» se queda en true: ya está hecho y otro toque no debe guardar de nuevo.
+            is ResultadoGuardar.Guardado -> _hecho.send(r.deshacer)
+            is ResultadoGuardar.DiaOcupado -> {
+                val tipos = r.existentes.mapNotNull { repo.obtener(it)?.tipoId }
+                poner(_estado.value.copy(guardando = false, ocupadas = e.campos.filter { it.tipoId in tipos }.map { it.nombre }))
             }
+            ResultadoGuardar.FechaFutura -> poner(_estado.value.copy(guardando = false, error = "La fecha no puede ser futura"))
         }
     }
 

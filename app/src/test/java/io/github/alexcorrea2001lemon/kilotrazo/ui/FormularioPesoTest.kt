@@ -7,7 +7,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.AvisoForm
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -47,7 +46,7 @@ class FormularioPesoTest : BaseUi() {
         val a = conPeso(15, 78_400)
         val vm = form()
         assertEquals(a, vm.estado.value.id)
-        vm.escribir("78,1"); vm.guardar(); vm.hecho.first()
+        vm.escribir("78,1"); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(listOf(a to 78_100), db.pesos().volcar().map { it.id to it.gramos })
     }
 
@@ -60,7 +59,7 @@ class FormularioPesoTest : BaseUi() {
 
     @Test fun guardaConLaFechaYLaHoraDeAhora() = runBlocking {
         val vm = form()
-        vm.escribir("78,4"); vm.guardar(); vm.hecho.first()
+        vm.escribir("78,4"); vm.guardar(); vm.hecho.hasta { true }
         val p = pesos.enFecha(d(15))!!
         assertEquals(78_400 to LocalTime.of(8, 12), p.gramos to p.hora)
     }
@@ -69,7 +68,7 @@ class FormularioPesoTest : BaseUi() {
         val vm = form()
         vm.escribir("78,4")
         reloj.fecha = d(16)
-        vm.guardar(); vm.hecho.first()
+        vm.guardar(); vm.hecho.hasta { true }
         assertNotNull(pesos.enFecha(d(15)))
         assertNull(pesos.enFecha(d(16)))
     }
@@ -77,7 +76,7 @@ class FormularioPesoTest : BaseUi() {
     @Test fun dobleToqueGuardaUnaVez() = runBlocking {
         val vm = form()
         vm.escribir("78,4")
-        vm.guardar(); vm.guardar(); vm.hecho.first(); vm.guardar()
+        vm.guardar(); vm.guardar(); vm.hecho.hasta { true }; vm.guardar()
         assertEquals(1, db.pesos().volcar().size)
         assertNull(vm.estado.value.aviso)
     }
@@ -97,7 +96,7 @@ class FormularioPesoTest : BaseUi() {
         val aviso = vm.estado.hasta { it.aviso != null }.aviso as AvisoForm.CambioRaro
         assertEquals(80_000, aviso.cercano.gramos)
         assertEquals(1, db.pesos().volcar().size)
-        vm.guardar(confirmado = true); vm.hecho.first()
+        vm.guardar(confirmado = true); vm.hecho.hasta { true }
         assertEquals(8_050, pesos.enFecha(d(15))!!.gramos)
     }
 
@@ -107,7 +106,7 @@ class FormularioPesoTest : BaseUi() {
         vm.escribir("78,4"); vm.fecha(d(10)); vm.guardar()
         assertEquals(a, (vm.estado.hasta { it.aviso != null }.aviso as AvisoForm.Ocupado).existente.id)
         assertEquals(78_000, pesos.enFecha(d(10))!!.gramos)
-        vm.guardar(confirmado = true, sustituir = true); vm.hecho.first()
+        vm.guardar(confirmado = true, sustituir = true); vm.hecho.hasta { true }
         assertEquals(78_400, pesos.enFecha(d(10))!!.gramos)
         assertNotNull(db.pesos().obtener(a)!!.deletedAt)
     }
@@ -117,7 +116,7 @@ class FormularioPesoTest : BaseUi() {
         val vm = form()
         vm.escribir("78,4"); vm.fecha(d(10)); vm.guardar()
         vm.estado.hasta { it.aviso != null }
-        vm.cerrarAviso(); vm.fecha(d(9)); vm.guardar(); vm.hecho.first()
+        vm.cerrarAviso(); vm.fecha(d(9)); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(78_400, pesos.enFecha(d(9))!!.gramos)
     }
 
@@ -141,7 +140,7 @@ class FormularioPesoTest : BaseUi() {
     @Test fun enLibras() = runBlocking {
         ajustes.unidadPeso(UnidadPeso.LB)
         val vm = form()
-        vm.escribir("172,8"); vm.guardar(); vm.hecho.first()
+        vm.escribir("172,8"); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(78_381, pesos.enFecha(d(15))!!.gramos)
     }
 

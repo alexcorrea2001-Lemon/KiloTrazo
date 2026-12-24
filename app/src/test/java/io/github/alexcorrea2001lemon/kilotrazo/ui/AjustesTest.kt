@@ -52,9 +52,9 @@ class AjustesTest : BaseUi() {
         vm.tipos.hasta { l -> l.first().id == "pecho" }
         vm.mover("pecho", -1)
         vm.crear("cintura")
-        assertEquals("Ya hay una medida con ese nombre", vm.mensaje.first())
+        assertEquals("Ya hay una medida con ese nombre", vm.mensaje.hasta { true })
         vm.borrar("cintura")
-        assertEquals("Las medidas de serie no se borran. Puedes ocultarla.", vm.mensaje.first())
+        assertEquals("Las medidas de serie no se borran. Puedes ocultarla.", vm.mensaje.hasta { true })
         assertEquals(listOf("pecho", "cintura", "cadera", "brazo", "muslo"), medidas.tipos().first().map { it.id })
     }
 
