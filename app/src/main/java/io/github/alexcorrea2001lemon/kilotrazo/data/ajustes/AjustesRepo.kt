@@ -2,6 +2,7 @@ package io.github.alexcorrea2001lemon.kilotrazo.data.ajustes
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -22,9 +23,11 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.ModoAcento
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TamanoTexto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Tema
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TipoLetra
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -130,28 +133,31 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
         )
     }
 
-    suspend fun tema(t: Tema) = store.edit { it[K.tema] = t.name }
-    suspend fun acento(a: Acento) = store.edit { it[K.acento] = a.name; it[K.modoAcento] = ModoAcento.PALETA.name }
-    suspend fun acentoPersonalizado(argb: Long) = store.edit { it[K.acentoPersonalizado] = argb; it[K.modoAcento] = ModoAcento.PERSONALIZADO.name }
-    suspend fun acentoFondoPantalla() = store.edit { it[K.modoAcento] = ModoAcento.FONDO_PANTALLA.name }
-    suspend fun icono(l: Logo) = store.edit { it[K.icono] = l.name }
-    suspend fun unidadPeso(u: UnidadPeso) = store.edit { it[K.unidadPeso] = u.name }
-    suspend fun unidadLongitud(u: UnidadLongitud) = store.edit { it[K.unidadLongitud] = u.name }
-    suspend fun tamanoTexto(t: TamanoTexto) = store.edit { it[K.tamanoTexto] = t.name }
-    /** null la quita. */
-    suspend fun altura(v: Int?) = store.edit { if (v == null) it.remove(K.altura) else it[K.altura] = v }
-    suspend fun modoDiscreto(v: Boolean) = store.edit { it[K.modoDiscreto] = v; it[K.discretoTemporal] = false }
-    suspend fun actualizacionesSoloWifi(v: Boolean) = store.edit { it[K.soloWifi] = v }
-    suspend fun buscarActualizaciones(v: Boolean) = store.edit { it[K.buscar] = v }
-    suspend fun bloqueo(v: Boolean) = store.edit { it[K.bloqueo] = v }
+    /** Aunque se cierre la pantalla justo después de tocar un ajuste, se guarda. */
+    private suspend fun editar(cambio: suspend (MutablePreferences) -> Unit) = withContext(NonCancellable) { store.edit(cambio) }
 
-    suspend fun letra(l: TipoLetra) = store.edit { it[K.letra] = l.name }
-    suspend fun tinteFondo(v: Boolean) = store.edit { it[K.tinteFondo] = v }
-    suspend fun bloqueoTras(b: BloqueoTras) = store.edit { it[K.bloqueoTras] = b.name }
-    suspend fun ocultarEnRecientes(v: Boolean) = store.edit { it[K.ocultarEnRecientes] = v }
+    suspend fun tema(t: Tema) = editar { it[K.tema] = t.name }
+    suspend fun acento(a: Acento) = editar { it[K.acento] = a.name; it[K.modoAcento] = ModoAcento.PALETA.name }
+    suspend fun acentoPersonalizado(argb: Long) = editar { it[K.acentoPersonalizado] = argb; it[K.modoAcento] = ModoAcento.PERSONALIZADO.name }
+    suspend fun acentoFondoPantalla() = editar { it[K.modoAcento] = ModoAcento.FONDO_PANTALLA.name }
+    suspend fun icono(l: Logo) = editar { it[K.icono] = l.name }
+    suspend fun unidadPeso(u: UnidadPeso) = editar { it[K.unidadPeso] = u.name }
+    suspend fun unidadLongitud(u: UnidadLongitud) = editar { it[K.unidadLongitud] = u.name }
+    suspend fun tamanoTexto(t: TamanoTexto) = editar { it[K.tamanoTexto] = t.name }
+    /** null la quita. */
+    suspend fun altura(v: Int?) = editar { if (v == null) it.remove(K.altura) else it[K.altura] = v }
+    suspend fun modoDiscreto(v: Boolean) = editar { it[K.modoDiscreto] = v; it[K.discretoTemporal] = false }
+    suspend fun actualizacionesSoloWifi(v: Boolean) = editar { it[K.soloWifi] = v }
+    suspend fun buscarActualizaciones(v: Boolean) = editar { it[K.buscar] = v }
+    suspend fun bloqueo(v: Boolean) = editar { it[K.bloqueo] = v }
+
+    suspend fun letra(l: TipoLetra) = editar { it[K.letra] = l.name }
+    suspend fun tinteFondo(v: Boolean) = editar { it[K.tinteFondo] = v }
+    suspend fun bloqueoTras(b: BloqueoTras) = editar { it[K.bloqueoTras] = b.name }
+    suspend fun ocultarEnRecientes(v: Boolean) = editar { it[K.ocultarEnRecientes] = v }
 
     /** Lo que viaja en las copias: aspecto, unidades y altura. El bloqueo y la privacidad son de cada móvil y no se tocan. */
-    suspend fun restaurar(d: AjustesDto) = store.edit { p ->
+    suspend fun restaurar(d: AjustesDto) = editar { p ->
         fun poner(k: Preferences.Key<String>, v: String?) { if (v != null) p[k] = v }
         poner(K.tema, d.tema); poner(K.modoAcento, d.modoAcento); poner(K.acento, d.acento); poner(K.icono, d.icono)
         poner(K.letra, d.letra); poner(K.tamanoTexto, d.tamanoTexto); poner(K.formaTarjetas, d.formaTarjetas)
@@ -161,29 +167,29 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
         d.tinteFondo?.let { p[K.tinteFondo] = it }; d.compacto?.let { p[K.compacto] = it }; d.vibracion?.let { p[K.vibracion] = it }
     }
 
-    suspend fun vibracion(v: Boolean) = store.edit { it[K.vibracion] = v }
-    suspend fun compacto(v: Boolean) = store.edit { it[K.compacto] = v }
-    suspend fun formaTarjetas(f: FormaTarjetas) = store.edit { it[K.formaTarjetas] = f.name }
+    suspend fun vibracion(v: Boolean) = editar { it[K.vibracion] = v }
+    suspend fun compacto(v: Boolean) = editar { it[K.compacto] = v }
+    suspend fun formaTarjetas(f: FormaTarjetas) = editar { it[K.formaTarjetas] = f.name }
 
     /** Muestra los valores hasta salir de la app (tras pedir la huella). */
-    suspend fun mostrarValoresTemporal() = store.edit { it[K.modoDiscreto] = false; it[K.discretoTemporal] = true }
+    suspend fun mostrarValoresTemporal() = editar { it[K.modoDiscreto] = false; it[K.discretoTemporal] = true }
 
     /** Al salir de la app: si se mostraron con la huella, se vuelven a ocultar. */
-    suspend fun volverADiscretoSiTemporal() = store.edit {
+    suspend fun volverADiscretoSiTemporal() = editar {
         if (it[K.discretoTemporal] == true) { it[K.modoDiscreto] = true; it[K.discretoTemporal] = false }
     }
 
     /** Día (epoch) de la última copia guardada en archivo. */
     val ultimaCopia: Flow<Long?> = store.data.map { it[K.copiaLocal] }
-    suspend fun ultimaCopiaLocal(dia: Long) = store.edit { it[K.copiaLocal] = dia }
+    suspend fun ultimaCopiaLocal(dia: Long) = editar { it[K.copiaLocal] = dia }
 
     suspend fun ultimoMantenimiento(): Long? = store.data.first()[K.mantenimiento]
-    suspend fun ultimoMantenimiento(dia: Long) = store.edit { it[K.mantenimiento] = dia }
+    suspend fun ultimoMantenimiento(dia: Long) = editar { it[K.mantenimiento] = dia }
 
 
 
-    suspend fun bienvenidaVista() = store.edit { it[K.bienvenida] = true }
-    suspend fun versionDisponible(v: String?) = store.edit { if (v == null) it.remove(K.versionDisponible) else it[K.versionDisponible] = v }
+    suspend fun bienvenidaVista() = editar { it[K.bienvenida] = true }
+    suspend fun versionDisponible(v: String?) = editar { if (v == null) it.remove(K.versionDisponible) else it[K.versionDisponible] = v }
 
     private inline fun <reified E : Enum<E>> enumO(v: String?, d: E): E =
         v?.let { s -> enumValues<E>().firstOrNull { it.name == s } } ?: d

@@ -132,12 +132,12 @@ class FormularioPesoViewModel @Inject constructor(
 
     private fun cambiar(f: (EstadoFormPeso) -> EstadoFormPeso) {
         val e = f(_estado.value)
-        _estado.value = e
         guardado[EMPEZADO] = true
         guardado[ID_EDITADO] = e.id; guardado[FIJO] = e.fijo; guardado[TEXTO] = e.texto; guardado[SUGERENCIA] = e.esSugerencia
         guardado[INTACTO] = e.intacto; guardado[GRAMOS] = e.gramosIntactos; guardado[UNIDAD] = e.unidad.name
         guardado[FECHA] = e.fecha.toEpochDay(); guardado[HORA] = e.hora?.let { it.hour * 60 + it.minute }
         guardado[NOTAS] = e.notas; guardado[NOTAS_TOCADAS] = e.notasTocadas
+        _estado.value = e // lo último: quien ve el estado nuevo ya lo tiene guardado
     }
 
     /** Al volver a la app puede ser otro día: «Hoy» debe serlo de verdad. La fecha elegida no cambia. */

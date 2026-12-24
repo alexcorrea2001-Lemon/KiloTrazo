@@ -2,16 +2,13 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
@@ -28,9 +25,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
+// Con el dibujo simulado, lo que hay dentro de una hoja con solo las esquinas de arriba redondeadas no recibe los toques.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarioTest : BaseUi() {
     @get:Rule val compose = createComposeRule()
     private fun crearVm() = crear(CalendarioViewModel(SavedStateHandle(), pesos, ajustes, reloj))
@@ -88,8 +88,7 @@ class CalendarioTest : BaseUi() {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Jueves 14 de marzo de 2030").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Apuntar el peso").performScrollTo().performClick()
         compose.waitForIdle()
-        val boton = compose.onNodeWithText("Apuntar el peso").fetchSemanticsNode()
-        assertEquals("botón en ${boton.boundsInRoot} de ${compose.onRoot().fetchSemanticsNode().boundsInRoot}", null to d(14), pedido)
+        assertEquals(null to d(14), pedido)
     }
 
     @Test fun seCambiaDeMesYSeVuelveAHoy() {
@@ -102,21 +101,5 @@ class CalendarioTest : BaseUi() {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Febrero 2030").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Hoy").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    private var toques = 0
-    private fun abrir() {
-        val vm = crearVm()
-        compose.setContent { KiloTrazoTheme(Ajustes()) { CalendarioScreen(vm, PaddingValues(), { _, _ -> toques++ }, {}) } }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
-    }
-    @Test fun diagnosticoA() { abrir(); compose.onNodeWithText("Apuntar el peso").performClick(); compose.waitForIdle(); assertEquals("sin tocar antes un día", 1, toques) }
-    @Test fun diagnosticoB() {
-        abrir(); compose.onNodeWithContentDescription("Jueves 14 de marzo: sin peso").performClick(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(2_000)
-        compose.onNodeWithText("Apuntar el peso").performClick(); compose.waitForIdle(); assertEquals("con dos segundos en medio", 1, toques)
-    }
-    @Test fun diagnosticoC() {
-        abrir(); compose.onNodeWithContentDescription("Jueves 14 de marzo: sin peso").performSemanticsAction(SemanticsActions.OnClick); compose.waitForIdle()
-        compose.onNodeWithText("Apuntar el peso").performClick(); compose.waitForIdle(); assertEquals("día elegido sin tocar", 1, toques)
     }
 }

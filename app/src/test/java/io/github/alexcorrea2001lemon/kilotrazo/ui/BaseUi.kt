@@ -73,7 +73,7 @@ abstract class BaseUi {
     /** Espera (como mucho 20 s: en GitHub las pruebas comparten máquina con Lint y R8) a que el flujo cumpla la condición. */
     protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T {
         var ultimo: Any? = "nada"
-        val r = withTimeoutOrNull(20_000) { listOf(onEach { ultimo = it }.first(cumple)) } ?: throw AssertionError("No llega lo esperado. Lo último: $ultimo\nLeído de nuevo: ${withTimeoutOrNull(5_000) { listOf(first()) }}\nGuardado: ${ajustes.ajustes.first()}")
+        val r = withTimeoutOrNull(20_000) { listOf(onEach { ultimo = it }.first(cumple)) } ?: throw AssertionError("No llega lo esperado. Lo último: $ultimo")
         return r.single()
     }
 }

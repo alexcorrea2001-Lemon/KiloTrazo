@@ -54,7 +54,7 @@ class AlturaViewModel @Inject constructor(private val guardado: SavedStateHandle
         val u = ui.value
         poner((pasos.coerceIn(u.limites) * u.unidad.decimas))
     }
-    private fun poner(altura: Int) { movida.value = altura; guardado[DECIMAS] = altura }
+    private fun poner(altura: Int) { guardado[DECIMAS] = altura; movida.value = altura }
 
     /** Sin moverla no cambia nada: 178 cm vistos en pulgadas no se guardan redondeados. */
     fun guardar() = viewModelScope.launch { movida.value?.let { ajustes.altura(it) }; _hecho.send(Unit) }
