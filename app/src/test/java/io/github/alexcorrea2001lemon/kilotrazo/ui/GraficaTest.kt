@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
@@ -87,6 +88,15 @@ class GraficaTest {
         compose.setContent { KiloTrazoTheme(Ajustes()) { Grafica(datos(1 to 79_000, 6 to 78_800, 11 to 78_700)) } }
         compose.onNodeWithTag("lienzo").performTouchInput { click(percentOffset(0.97f, 0.5f)) }
         compose.onNodeWithText("78,7 kg · 11 mar 2030").assertExists()
+        // El del medio solo se acierta si se conoce de verdad dónde se ha dibujado.
+        compose.onNodeWithTag("lienzo").performTouchInput { click(percentOffset(0.55f, 0.5f)) }
+        compose.onNodeWithText("78,8 kg · 6 mar 2030").assertExists()
+    }
+
+    @Test fun alDeslizarSigueAlDedo() {
+        compose.setContent { KiloTrazoTheme(Ajustes()) { Grafica(datos(1 to 79_000, 6 to 78_800, 11 to 78_700)) } }
+        compose.onNodeWithTag("lienzo").performTouchInput { swipe(percentOffset(0.95f, 0.5f), percentOffset(0.1f, 0.5f), 300) }
+        compose.onNodeWithText("79,0 kg · 1 mar 2030").assertExists()
     }
 
     @Test fun seDibujaConUnPuntoConVariosIgualesYVacia() {

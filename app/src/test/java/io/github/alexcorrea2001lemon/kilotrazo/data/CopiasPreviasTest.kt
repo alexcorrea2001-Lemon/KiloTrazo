@@ -48,6 +48,13 @@ class CopiasPreviasTest {
         assertThrows(CopiaInvalida::class.java) { previas.leer(p) }
     }
 
+    /** Cancelar una actualización varias veces no debe llevarse la copia de antes de restaurar. */
+    @Test fun lasDeActualizarNoDesplazanALasDeRestaurar() {
+        previas.guardar("restaurar", 1, datos)
+        (2L..6L).forEach { previas.guardar("actualizar", it, datos) }
+        assertEquals(listOf("actualizar" to 6L, "restaurar" to 1L), previas.listar().map { it.motivo to it.fecha })
+    }
+
     @Test fun soloSeGuardanLasTresUltimas() {
         (1L..5L).forEach { previas.guardar("restaurar", it, datos); File(carpeta, "antes_de_restaurar_$it.kilotrazo").setLastModified(it * 10_000) }
         assertEquals(listOf(5L, 4L, 3L), previas.listar().map { it.fecha })

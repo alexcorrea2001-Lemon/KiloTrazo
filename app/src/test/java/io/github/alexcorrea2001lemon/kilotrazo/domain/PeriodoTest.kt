@@ -105,4 +105,14 @@ class PeriodoTest {
         assertEquals("sin pasar de hoy", Fechas(d(1), hoy), marzo.a(ClasePeriodo.FECHAS))
         assertEquals(ClasePeriodo.SEMANA, Semana(d(4)).clase)
     }
+
+    @Test fun unaSemanaPasadaPerteneceAlMesDeSuLunes() {
+        val hoy = d(15)
+        val diciembre = Mes(YearMonth.of(2029, 12))
+        val semana = diciembre.convertir(ClasePeriodo.SEMANA, d(1).minusYears(2), hoy)
+        assertEquals(Semana(LocalDate.of(2029, 12, 31)), semana)
+        assertEquals(diciembre, semana.convertir(ClasePeriodo.MES, d(1).minusYears(2), hoy))
+        assertEquals(Anio(2029), semana.convertir(ClasePeriodo.ANIO, d(1).minusYears(2), hoy))
+        assertEquals("la de hoy, al mes de hoy", marzo, Semana(LocalDate.of(2030, 2, 25)).convertir(ClasePeriodo.MES, d(1).minusYears(2), d(1)))
+    }
 }

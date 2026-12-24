@@ -162,7 +162,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
 }
 
 /** Una sola vez cada pestaña en la pila: «Atrás» siempre vuelve a Inicio. Con [recordar], la pestaña sigue como se dejó. */
-private fun irAPestana(nav: NavHostController, ruta: String, recordar: Boolean = true) = nav.navigate(ruta) {
+internal fun irAPestana(nav: NavHostController, ruta: String, recordar: Boolean = true) = nav.navigate(ruta) {
     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = recordar
