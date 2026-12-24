@@ -60,7 +60,7 @@ class MainViewModel @Inject constructor(
             if (anunciada != null && !esMasNueva(anunciada, BuildConfig.VERSION_NAME)) ajustesRepo.versionDisponible(null)
         }
         viewModelScope.launch {
-            ajustesRepo.ajustes.map { it.buscarActualizaciones }.distinctUntilChanged().collect { TrabajoActualizaciones.programar(ctx, it && !BuildConfig.DEBUG) }
+            ajustesRepo.ajustes.map { it.buscarActualizaciones }.distinctUntilChanged().collect { TrabajoActualizaciones.programar(ctx, it && BuildConfig.SE_ACTUALIZA) }
         }
     }
 

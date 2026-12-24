@@ -10,8 +10,8 @@ plugins {
 
 // Versión: MAYOR.MENOR.CORRECCIÓN → versionCode = MAYOR*10000 + MENOR*100 + CORRECCIÓN
 val versionMayor = 0
-val versionMenor = 3
-val versionCorreccion = 1
+val versionMenor = 4
+val versionCorreccion = 0
 
 android {
     namespace = "io.github.alexcorrea2001lemon.kilotrazo"
@@ -27,6 +27,7 @@ android {
         versionName = "$versionMayor.$versionMenor.$versionCorreccion"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+        buildConfigField("boolean", "SE_ACTUALIZA", "true")
     }
 
     // La firma llega SOLO desde variables de entorno (secretos de GitHub). Nunca desde el repositorio.
@@ -55,6 +56,15 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("boolean", "SE_ACTUALIZA", "false")
+        }
+        // Igual que la publicada, pero aparte: Google solo da acceso a Drive a una app con firma fija. La firma GitHub al compilar.
+        create("prueba") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".prueba"
+            versionNameSuffix = "-prueba"
+            buildConfigField("boolean", "SE_ACTUALIZA", "false")
+            matchingFallbacks += "release"
         }
     }
 
@@ -136,6 +146,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.services.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.biometric)
     implementation(libs.profileinstaller)
 
