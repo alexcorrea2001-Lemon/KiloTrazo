@@ -2,10 +2,10 @@
 
 _Última actualización: 24 de diciembre de 2026_
 
-KiloTrazo es una aplicación de código abierto para seguir tu peso y tus medidas corporales.
+KiloTrazo es una aplicación de código abierto para seguir tu peso.
 
 ## Qué datos guarda
-Solo los que tú escribes: pesos, medidas, notas y ajustes.
+Solo los que tú escribes: pesos, altura (si quieres), notas y ajustes. Si apuntaste medidas corporales en una versión anterior, siguen guardadas en el mismo sitio.
 
 ## Dónde se guardan
 - **En tu móvil**, en una base de datos **cifrada**. La clave está protegida por el almacén de claves seguro de Android.

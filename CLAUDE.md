@@ -1,18 +1,20 @@
 # KiloTrazo — Instrucciones del proyecto
 
-App Android de seguimiento del peso y las medidas corporales. Nace de Sycee y comparte su arquitectura.
+App Android de seguimiento del peso. Nace de Sycee y comparte su arquitectura.
 
 ## Reglas
 
-- **Valores:** peso en gramos (`Int`) y medidas en décimas de milímetro (`Int`). Nunca `Double` ni `Float`.
-- **Un registro por día:** un peso activo por fecha y una medida activa por tipo y fecha. Lo garantiza la base de datos, no solo la interfaz.
+- **Valores:** peso en gramos (`Int`), altura en décimas de milímetro (`Int`) e IMC en milésimas (`Int`). Nunca `Double` ni `Float`, salvo para dibujar.
+- **Solo peso, altura e IMC:** las medidas corporales de la 0.1 y la 0.2 no se enseñan ni se piden, pero siguen en la base de datos y en las copias. No se borran.
+- **Un registro por día:** un peso activo por fecha. Lo garantiza la base de datos, no solo la interfaz.
 - **Nada se pierde en silencio:** lo sustituido y lo borrado va a la papelera (30 días) y se puede deshacer.
-- **Tono neutro:** subidas y bajadas usan el mismo color. Nada de «mejor», «peor», objetivos, IMC, valoraciones médicas ni recordatorios.
+- **Tono neutro:** subidas y bajadas usan el mismo color. Nada de «mejor», «peor», objetivos, valoraciones médicas ni recordatorios. El IMC, solo como número: sin categorías ni colores.
 - **Sin notificaciones** de ningún tipo.
 - **Repositorio público:** ningún secreto, keystore ni dato real. Las pruebas usan datos inventados.
 - **Pruebas antes que código** en toda regla de cálculo, de datos y de sincronización.
 - **Textos** en español, con coma decimal y signo `−` (U+2212).
 - **Rendimiento:** nada pesado en el hilo principal, APK de menos de 10 MB y respeto a «Quitar animaciones».
+- **Diseño:** cabecera azul noche con lo que se mira y hoja con los datos (`PantallaTrazo`); los colores salen de `coloresDe`, con prueba de contraste.
 - **Accesibilidad:** contraste AA, texto grande y TalkBack.
 - **Versiones:** `vX.Y.Z`; una versión se publica cuando su número llega a `main`.
 - **Iconos:** no se editan los XML a mano; se cambia `docs/identidad/fuente/dibujar.py`. Los nombres de `Logo` y sus alias no se cambian nunca.
