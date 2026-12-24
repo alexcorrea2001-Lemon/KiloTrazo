@@ -114,11 +114,6 @@ jobs:
           path: salida/*.apk
           retention-days: 14
 
-      - name: API de Google (temporal)
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP"; for m in play-services-auth play-services-auth-base; do find ~/.gradle -name "$m-*.aar" | head -2 | while read -r a; do echo "AAR $a"; rm -rf x; mkdir x; (cd x && unzip -qo "$a" classes.jar && for c in AuthorizationRequest 'AuthorizationRequest$Builder' 'AuthorizationRequest$ResourceParameter' 'AuthorizationRequest$Prompt' AuthorizationResult AuthorizationClient ClearTokenRequest 'ClearTokenRequest$Builder'; do javap -cp classes.jar "com.google.android.gms.auth.api.identity.$c" 2>/dev/null; done); done; done
-
       # El esquema de la base de datos se genera al compilar y debe estar en el repositorio: con él se prueban las migraciones.
       - name: Esquema de la base de datos
         if: always()
