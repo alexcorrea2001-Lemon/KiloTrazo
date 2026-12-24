@@ -63,6 +63,7 @@ jobs:
 
       # El esquema de la base de datos se genera al compilar y debe estar en el repositorio: con él se prueban las migraciones.
       - name: Esquema de la base de datos
+        if: always()
         run: |
           if [ -n "$(git status --porcelain app/schemas)" ]; then
             echo "::warning::Falta subir el esquema de la base de datos (app/schemas)."
