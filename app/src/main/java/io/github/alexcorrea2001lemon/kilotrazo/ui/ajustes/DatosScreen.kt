@@ -56,7 +56,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
             Linea()
             OpcionAjuste(Iconos.Subir, "Restaurar una copia", "Sustituye todo lo que hay ahora en la app") { abrir.launch(arrayOf("*/*")) }
         }
-        e.mensaje?.let {
+        if (!e.pideContrasena) e.mensaje?.let {
             Text(
                 it, color = if (e.esError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -78,7 +78,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
         clave = c
         guardar.launch(vm.nombreArchivo())
     }
-    if (e.pideContrasena) DialogoContrasena("Escribe la contraseña de la copia", dosVeces = false, "Abrir", alCerrar = vm::cancelar) { vm.conContrasena(it) }
+    if (e.pideContrasena) DialogoContrasena("Escribe la contraseña de la copia", dosVeces = false, "Abrir", error = e.mensaje.takeIf { e.esError }, alCerrar = vm::cancelar) { vm.conContrasena(it) }
     e.porRestaurar?.let { c ->
         Dialogo(
             onDismissRequest = vm::cancelar,
@@ -98,7 +98,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
 private fun momento(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { "${fechaCorta(it.toLocalDate())} a las ${textoHora(it.toLocalTime())}" }
 
 @Composable
-private fun DialogoContrasena(titulo: String, dosVeces: Boolean, boton: String, alCerrar: () -> Unit, alAceptar: (String) -> Unit) {
+private fun DialogoContrasena(titulo: String, dosVeces: Boolean, boton: String, error: String? = null, alCerrar: () -> Unit, alAceptar: (String) -> Unit) {
     var a by remember { mutableStateOf("") }
     var b by remember { mutableStateOf("") }
     val distintas = dosVeces && b.isNotEmpty() && a != b
@@ -108,7 +108,7 @@ private fun DialogoContrasena(titulo: String, dosVeces: Boolean, boton: String, 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 if (dosVeces) Text("Si la olvidas, nadie podrá abrir esta copia, tampoco tú. Apúntala en un lugar seguro.")
-                Clave(a, "Contraseña") { a = it }
+                Clave(a, "Contraseña", error) { a = it }
                 if (dosVeces) Clave(b, "Repite la contraseña", if (distintas) "No coinciden" else null) { b = it }
             }
         },

@@ -35,11 +35,11 @@ data class EstadoFormMedidas(
     /** Si se corrige una sola medida, su id. */
     val id: String? = null,
     val campos: List<CampoMedida> = emptyList(),
-    val fecha: LocalDate = LocalDate.EPOCH,
+    val fecha: LocalDate = LocalDate.ofEpochDay(0),
     val hora: LocalTime? = null,
     val notas: String = "",
     val unidad: UnidadLongitud = UnidadLongitud.CM,
-    val hoy: LocalDate = LocalDate.EPOCH,
+    val hoy: LocalDate = LocalDate.ofEpochDay(0),
     /** Nombres de las medidas que ese día ya tienen valor: hay que decidir si se sustituyen. */
     val ocupadas: List<String> = emptyList(),
     val error: String? = null,

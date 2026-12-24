@@ -42,11 +42,11 @@ data class EstadoFormPeso(
     val esSugerencia: Boolean = false,
     /** Aún no se ha tocado: la primera cifra lo sustituye entero, como si estuviera seleccionado. */
     val intacto: Boolean = false,
-    val fecha: LocalDate = LocalDate.EPOCH,
+    val fecha: LocalDate = LocalDate.ofEpochDay(0),
     val hora: LocalTime? = null,
     val notas: String = "",
     val unidad: UnidadPeso = UnidadPeso.KG,
-    val hoy: LocalDate = LocalDate.EPOCH,
+    val hoy: LocalDate = LocalDate.ofEpochDay(0),
     val error: String? = null,
     val aviso: AvisoForm? = null,
     val guardando: Boolean = false,
