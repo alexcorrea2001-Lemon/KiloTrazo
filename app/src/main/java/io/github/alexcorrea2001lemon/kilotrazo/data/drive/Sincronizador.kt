@@ -14,6 +14,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.Plan
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.TITULOS
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.cabeceraValida
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.copiasQueSobran
+import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.esAntesDeVolver
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.fechaDeCopia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.leerFilas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.nombreCopia
@@ -160,7 +161,8 @@ class Sincronizador @Inject constructor(
 
     /** En un móvil recién estrenado, la última copia; si estuviera dañada, vale la anterior. */
     private suspend fun ultimaQueSeAbre(n: Nube): Copia? {
-        for (a in n.propios(TipoArchivo.COPIA)) try { return copia.leer(n.descargar(a.id)) } catch (e: CopiaInvalida) { continue }
+        // Las de antes de volver a otra, solo si no hay más: lo último que se quiso es la otra.
+        for (a in n.propios(TipoArchivo.COPIA).sortedBy { esAntesDeVolver(it.nombre) }) try { return copia.leer(n.descargar(a.id)) } catch (e: CopiaInvalida) { continue }
         return null
     }
 
