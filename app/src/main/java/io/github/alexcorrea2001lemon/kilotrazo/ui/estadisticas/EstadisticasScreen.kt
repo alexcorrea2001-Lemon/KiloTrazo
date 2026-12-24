@@ -87,7 +87,7 @@ fun EstadisticasScreen(vm: EstadisticasViewModel, relleno: PaddingValues, alPeso
     }
     val cerrar = { eligiendo = Eligiendo.NADA }
     val clase = if (eligiendo == Eligiendo.FECHAS) ClasePeriodo.FECHAS else u.periodo.clase
-    if (eligiendo != Eligiendo.NADA && u.tipos.isNotEmpty()) SelectorPeriodo(clase, u.periodo, u.primero, u.hoy, cerrar) {
+    if (eligiendo != Eligiendo.NADA && u.tipos.isNotEmpty()) SelectorPeriodo(clase, u.comparado?.periodo.takeIf { eligiendo == Eligiendo.COMPARAR } ?: u.periodo, u.primero, u.hoy, cerrar) {
         if (eligiendo == Eligiendo.COMPARAR) vm.compararCon(it) else vm.periodo(it)
         cerrar()
     }

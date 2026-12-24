@@ -1,7 +1,10 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui
 
 import android.app.Application
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,11 +36,19 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GraficaTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** El simulador no dibuja solo, y la gráfica sabe dónde está cada punto cuando se dibuja. */
+    private fun dibujar() {
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.window.decorView.let { v -> v.draw(Canvas(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888))) } }
+    }
 
     private fun datos(vararg p: Pair<Int, Int>, por: Agrupacion = Agrupacion.DIA, oculto: Boolean = false) =
         datosGrafica(p.map { Punto(d(it.first), it.second) }, d(1)..d(11), por, TIPO_PESO, Formato(oculto = oculto), hoy = d(15))
@@ -86,6 +97,7 @@ class GraficaTest {
 
     @Test fun alTocarSeVeElValorConSuFecha() {
         compose.setContent { KiloTrazoTheme(Ajustes()) { Grafica(datos(1 to 79_000, 6 to 78_800, 11 to 78_700)) } }
+        dibujar()
         compose.onNodeWithTag("lienzo").performTouchInput { click(percentOffset(0.97f, 0.5f)) }
         compose.onNodeWithText("78,7 kg · 11 mar 2030").assertExists()
         // El del medio solo se acierta si se conoce de verdad dónde se ha dibujado.
@@ -95,6 +107,7 @@ class GraficaTest {
 
     @Test fun alDeslizarSigueAlDedo() {
         compose.setContent { KiloTrazoTheme(Ajustes()) { Grafica(datos(1 to 79_000, 6 to 78_800, 11 to 78_700)) } }
+        dibujar()
         compose.onNodeWithTag("lienzo").performTouchInput { swipe(percentOffset(0.95f, 0.5f), percentOffset(0.1f, 0.5f), 300) }
         compose.onNodeWithText("79,0 kg · 1 mar 2030").assertExists()
     }
@@ -103,6 +116,7 @@ class GraficaTest {
         listOf(datos(6 to 78_000), datos(1 to 78_000, 2 to 78_000, 6 to 78_000), datos(6 to 78_000, oculto = true)).let { casos ->
             compose.setContent { KiloTrazoTheme(Ajustes()) { androidx.compose.foundation.layout.Column { casos.forEach { Grafica(it) }; Grafica(datos()) } } }
         }
+        dibujar()
         compose.onAllNodesWithContentDescription("Gráfica con 1 registro", substring = true).assertCountEquals(2)
         compose.onNodeWithText("Sin registros").assertExists()
     }

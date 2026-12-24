@@ -11,6 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
@@ -18,6 +19,9 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
@@ -27,6 +31,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.PanelDia
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioMedidasScreen
@@ -39,6 +44,8 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TamanoTexto
@@ -128,5 +135,17 @@ class CapturasTest : BaseUi() {
         val vm = crear(CalendarioViewModel(pesos, medidas, ajustes, reloj)).apply { elegir(d(14)) }
         val e = runBlocking { vm.ui.hasta { it.elegido != null }.elegido!! }
         capturar("k_panel_del_dia", oscuro) { androidx.compose.foundation.layout.Column { PanelDia(e, {}, {}, {}) } }
+    }
+
+    /** Un registro, todos iguales y un hueco en medio, con la letra más grande que admite el móvil. */
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi", fontScale = 2f) fun graficasRaras() {
+        fun g(vararg p: Pair<Int, Int>) = datosGrafica(p.map { Punto(d(it.first), it.second) }, d(1).minusDays(20)..d(15), Agrupacion.DIA, TIPO_PESO, Formato(), d(15))
+        capturar("l_graficas_raras", claro) {
+            androidx.compose.foundation.layout.Column {
+                Grafica(g(15 to 78_400), alto = 160.dp, interactiva = false)
+                Grafica(g(1 to 78_400, 5 to 78_400, 9 to 78_400), alto = 160.dp, interactiva = false)
+                Grafica(g(1 to 79_000, 2 to 78_800, 15 to 78_400), alto = 160.dp, interactiva = false)
+            }
+        }
     }
 }

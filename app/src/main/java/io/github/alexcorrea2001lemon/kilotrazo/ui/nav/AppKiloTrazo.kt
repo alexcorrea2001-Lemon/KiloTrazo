@@ -42,6 +42,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,8 +55,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NamedNavArgument
@@ -120,7 +123,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
         bottomBar = {
             AnimatedVisibility(esPrincipal && !ancha, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    pestanas.forEach { p -> NavigationBarItem(ruta == p.ruta, { irAPestana(nav, p.destino) }, { Icon(p.icono, null) }, label = { Text(p.nombre, maxLines = 1, softWrap = false) }) }
+                    pestanas.forEach { p -> NavigationBarItem(ruta == p.ruta, { irAPestana(nav, p.destino) }, { Icon(p.icono, null) }, label = { EtiquetaPestana(p.nombre) }) }
                 }
             }
         },
@@ -161,11 +164,22 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
     }
 }
 
+/** Cuatro pestañas en un móvil estrecho: la letra crece solo hasta donde «Estadísticas» cabe entera. */
+@Composable
+private fun EtiquetaPestana(texto: String) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.15f))) { Text(texto, maxLines = 1, softWrap = false) }
+}
+
 /** Una sola vez cada pestaña en la pila: «Atrás» siempre vuelve a Inicio. Con [recordar], la pestaña sigue como se dejó. */
-internal fun irAPestana(nav: NavHostController, ruta: String, recordar: Boolean = true) = nav.navigate(ruta) {
-    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-    launchSingleTop = true
-    restoreState = recordar
+internal fun irAPestana(nav: NavHostController, ruta: String, recordar: Boolean = true) {
+    // Si no, el estado de antes seguiría guardado y volvería a salir la próxima vez.
+    if (!recordar) nav.graph.findNode(ruta)?.let { nav.clearBackStack(it.id) }
+    nav.navigate(ruta) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = recordar
+    }
 }
 
 /** Todas las pantallas van centradas y con un ancho cómodo de leer. Inicio decide el suyo: en tablet tiene dos columnas. */

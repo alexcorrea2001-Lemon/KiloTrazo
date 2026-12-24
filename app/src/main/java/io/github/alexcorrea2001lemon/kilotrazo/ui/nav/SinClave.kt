@@ -28,10 +28,11 @@ import androidx.compose.ui.unit.dp
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 
-/** Android ha perdido la clave con la que se cifran los datos (o no responde): se explica en vez de cerrar la app. */
+/** [alEmpezarDeCero] devuelve false si no se ha podido. Android ha perdido la clave con la que se cifran los datos (o no responde): se explica en vez de cerrar la app. */
 @Composable
-fun SinClave(alReintentar: () -> Unit, alEmpezarDeCero: () -> Unit) {
+fun SinClave(alReintentar: () -> Unit, alEmpezarDeCero: () -> Boolean) {
     var confirmando by rememberSaveable { mutableStateOf(false) }
+    var haFallado by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Espacio.xxl).widthIn(max = 600.dp),
@@ -40,6 +41,7 @@ fun SinClave(alReintentar: () -> Unit, alEmpezarDeCero: () -> Unit) {
             Text("No se pueden abrir tus datos", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             Text("Tus registros están cifrados con una clave que guarda Android, y ahora mismo no la devuelve. A veces se arregla reiniciando el móvil.")
             Text("Si sigue igual, puedes empezar de cero y restaurar una copia de seguridad.")
+            if (haFallado) Text("No se ha podido empezar de cero. Reinicia el móvil y vuelve a intentarlo.", color = MaterialTheme.colorScheme.error)
             Button(onClick = alReintentar, modifier = Modifier.fillMaxWidth()) { Text("Reintentar") }
             OutlinedButton(onClick = { confirmando = true }, modifier = Modifier.fillMaxWidth()) { Text("Empezar de cero") }
         }
@@ -48,7 +50,7 @@ fun SinClave(alReintentar: () -> Unit, alEmpezarDeCero: () -> Unit) {
         onDismissRequest = { confirmando = false },
         title = { Text("¿Empezar de cero?") },
         text = { Text("La app se abrirá vacía. Los datos que no se pueden abrir se apartan sin borrarlos, pero solo recuperarás tus registros si tienes una copia de seguridad.") },
-        confirmButton = { Button(onClick = alEmpezarDeCero) { Text("Empezar de cero") } },
+        confirmButton = { Button(onClick = { confirmando = false; haFallado = !alEmpezarDeCero() }) { Text("Empezar de cero") } },
         dismissButton = { TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
     )
 }

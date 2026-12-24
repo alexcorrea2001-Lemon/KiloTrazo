@@ -18,7 +18,8 @@ fun interface ClaveLocal { fun obtener(): ByteArray }
 data class CopiaPrevia(val archivo: File, val motivo: String, val fecha: Long)
 
 /**
- * Copias de lo que hay antes de restaurar o de actualizar, en la carpeta privada de la app. Se conservan las tres últimas.
+ * Copias de lo que hay antes de restaurar o de actualizar, en la carpeta privada de la app. Se conservan las tres últimas de
+ * antes de restaurar y la última de antes de actualizar.
  * Van cifradas (AES-256-GCM) con una clave que solo sirve en este móvil: por eso no piden contraseña.
  *
  * Formato: «KILOTRAZO-LOCAL-1\n» + iv (12) + datos cifrados con su etiqueta.
@@ -31,7 +32,8 @@ class CopiasPrevias @Inject constructor(@ApplicationContext private val ctx: Con
         carpeta.mkdirs()
         val nueva = File(carpeta, "antes_de_${motivo}_$ahora.kilotrazo")
         escribir(nueva, cifrar(datos))
-        carpeta.listFiles().orEmpty().filter { it != nueva }.sortedByDescending { it.lastModified() }.drop(CUANTAS - 1).forEach { it.delete() }
+        // Cada motivo tiene las suyas: volver a intentar una actualización no se lleva la copia de antes de restaurar.
+        listar().filter { it.motivo == motivo }.drop(if (motivo == "actualizar") 1 else CUANTAS).forEach { it.archivo.delete() }
     }
 
     /** De la más reciente a la más antigua. */

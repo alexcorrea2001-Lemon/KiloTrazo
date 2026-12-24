@@ -53,6 +53,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoCentesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.etiquetasEje
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
+import kotlin.math.ceil
 import java.time.temporal.ChronoUnit
 
 /** Con más puntos que estos, solo la línea: si no, se amontonan. */
@@ -152,10 +153,13 @@ private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMea
     fun y(v: Long) = abajo - (v - marcas.first()) / (marcas.last() - marcas.first()).toFloat() * (abajo - arriba)
     val puntos = d.tramos.mapIndexed { i, t -> Offset(izquierda + posicionX(t, d.rango) * zona.ancho, y(valores[i])) }
 
+    // Con la letra muy grande no caben todas las cifras: se saltan las que se pisarían.
+    val entreMarcas = (abajo - arriba) / (marcas.size - 1)
+    val salto = ceil((textosY.firstOrNull()?.size?.height ?: 0) / entreMarcas).toInt().coerceAtLeast(1)
     val fondo = mutableListOf<Trazo>()
     marcas.forEachIndexed { i, m ->
         fondo += { drawLine(c.rejilla, Offset(izquierda - radio, y(m)), Offset(size.width, y(m)), 1.dp.toPx()) }
-        textosY.getOrNull(i)?.let { t -> fondo += { drawText(t, topLeft = Offset(izquierda - radio - separacion - t.size.width, y(m) - t.size.height / 2f)) } }
+        if (i % salto == 0) textosY.getOrNull(i)?.let { t -> fondo += { drawText(t, topLeft = Offset(izquierda - radio - separacion - t.size.width, y(m) - t.size.height / 2f)) } }
     }
     // Fechas: la primera y la última siempre; la del medio, solo si cabe.
     val colocadas = textosX.map { (x, t) -> (izquierda + x * zona.ancho - t.size.width / 2f).coerceIn(0f, (size.width - t.size.width).coerceAtLeast(0f)) to t }

@@ -72,7 +72,8 @@ val Periodo.clase: ClasePeriodo get() = when (this) {
 /** Otra clase de periodo en la misma época: de enero de 2029 a «Año» se va a 2029, no al año de hoy. */
 fun Periodo.convertir(a: ClasePeriodo, primero: LocalDate, hoy: LocalDate): Periodo {
     val r = rango(primero, hoy)
-    val fin = minOf(r.endInclusive, hoy)
+    // Una semana pasada que cruza dos meses es del mes de su lunes: así «Mes → Semana → Mes» vuelve al mismo sitio.
+    val fin = if (this is Periodo.Semana && !enCurso(hoy) && a != ClasePeriodo.FECHAS) lunes else minOf(r.endInclusive, hoy)
     return when (a) {
         ClasePeriodo.SEMANA -> Periodo.Semana(lunesDe(fin))
         ClasePeriodo.MES -> Periodo.Mes(YearMonth.from(fin))

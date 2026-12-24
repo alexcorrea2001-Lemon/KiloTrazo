@@ -94,11 +94,11 @@ private fun ColumnScope.Meses(u: CalendarioUi, alElegir: (LocalDate) -> Unit) {
     fun ir(m: YearMonth) { alcance.launch { paginaDe(m).let { if (kotlin.math.abs(it - paginador.currentPage) <= 1) paginador.animateScrollToPage(it) else paginador.scrollToPage(it) } } }
     val mes = mesDe(paginador.currentPage)
     Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { ir(mes.minusMonths(1)) }, enabled = paginador.currentPage > 0) { Icon(Iconos.ChevronIzq, "Mes anterior") }
+        IconButton(onClick = { ir(mesDe(paginador.targetPage).minusMonths(1)) }, enabled = paginador.targetPage > 0) { Icon(Iconos.ChevronIzq, "Mes anterior") }
         TextButton(onClick = { saltando = true }, modifier = Modifier.weight(1f)) {
             Text(nombreMes(mes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
         }
-        IconButton(onClick = { ir(mes.plusMonths(1)) }, enabled = mes < mesDeHoy) { Icon(Iconos.ChevronDer, "Mes siguiente") }
+        IconButton(onClick = { ir(minOf(mesDe(paginador.targetPage).plusMonths(1), mesDeHoy)) }, enabled = mes < mesDeHoy) { Icon(Iconos.ChevronDer, "Mes siguiente") }
         TextButton(onClick = { ir(mesDeHoy) }, enabled = mes != mesDeHoy) { Text("Hoy") }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 88.dp)) {
@@ -119,7 +119,7 @@ private fun ColumnScope.Meses(u: CalendarioUi, alElegir: (LocalDate) -> Unit) {
         }
         Leyenda()
     }
-    if (saltando) SelectorMes(mes, minOf(mesDeHoy, (u.conPeso + u.conMedidas).minOrNull()?.let(YearMonth::from) ?: mesDeHoy), u.hoy, { saltando = false }) { ir(it); saltando = false }
+    if (saltando) SelectorMes(mes, ORIGEN, u.hoy, { saltando = false }) { ir(it); saltando = false }
 }
 
 @Composable

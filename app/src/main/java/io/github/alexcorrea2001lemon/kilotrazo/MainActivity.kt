@@ -49,9 +49,10 @@ class MainActivity : FragmentActivity() {
         val arranque = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        hayClave = ClaveDb.sePuedeAbrir(this)
+        hayClave = claveComprobada || ClaveDb.sePuedeAbrir(this)
+        claveComprobada = hayClave
         if (!hayClave) {
-            setContent { KiloTrazoTheme(Ajustes()) { SinClave(alReintentar = ::recreate) { ClaveDb.apartar(this, System.currentTimeMillis()); recreate() } } }
+            setContent { KiloTrazoTheme(Ajustes()) { SinClave(alReintentar = ::recreate) { ClaveDb.empezarDeCero(this, System.currentTimeMillis()).also { if (it) recreate() } } } }
             return
         }
         arranque.setKeepOnScreenCondition { vm.ajustes.value == null }
@@ -83,5 +84,10 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** Una vez por proceso: con la base ya abierta, girar el móvil no debe volver a preguntarlo. */
+        var claveComprobada = false
     }
 }

@@ -51,7 +51,7 @@ data class ResumenUi(
 )
 
 /** [otro] y [diferenciaMedia] son null si ese periodo (o el que se mira) no tiene registros. */
-data class ComparacionUi(val titulo: String, val otro: ResumenUi?, val diferenciaMedia: String?, val elegido: Boolean)
+data class ComparacionUi(val periodo: Periodo, val titulo: String, val otro: ResumenUi?, val diferenciaMedia: String?, val elegido: Boolean)
 data class GlobalUi(val desdeInicio: String, val porcentaje: String, val primeraFecha: String, val respectoAyer: String?)
 
 data class EstadisticasUi(
@@ -127,7 +127,7 @@ class EstadisticasViewModel @Inject constructor(
             comparado = otro?.let {
                 val r = resumir(puntos, it.rango(primero, hoy))
                 ComparacionUi(
-                    textoPeriodo(it, hoy), r?.aUi(serie.id, f),
+                    it, textoPeriodo(it, hoy), r?.aUi(serie.id, f),
                     if (r != null && resumen != null) f.diferenciaMedia(serie.id, diferencia(resumen.media, r.media)) else null,
                     elegido = it == e.comparar,
                 )
