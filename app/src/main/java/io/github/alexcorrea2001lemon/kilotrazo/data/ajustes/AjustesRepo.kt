@@ -5,12 +5,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.AjustesDto
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.LIMITES_ALTURA
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Acento
@@ -35,6 +37,8 @@ data class Ajustes(
     val unidadPeso: UnidadPeso = UnidadPeso.KG,
     val unidadLongitud: UnidadLongitud = UnidadLongitud.CM,
     val tamanoTexto: TamanoTexto = TamanoTexto.NORMAL,
+    /** Décimas de milímetro; null si no se ha dicho: entonces no hay IMC. */
+    val altura: Int? = null,
     val modoDiscreto: Boolean = false,
     val actualizacionesSoloWifi: Boolean = true,
     val buscarActualizaciones: Boolean = true,
@@ -46,7 +50,7 @@ data class Ajustes(
     val formaTarjetas: FormaTarjetas = FormaTarjetas.NORMAL,
     /** Valores mostrados con la huella: se vuelven a ocultar al salir de la app. */
     val discretoTemporal: Boolean = false,
-    val letra: TipoLetra = TipoLetra.SISTEMA,
+    val letra: TipoLetra = TipoLetra.KILOTRAZO,
     /** Fondo y tarjetas con un toque del color de la app. */
     val tinteFondo: Boolean = false,
     /** Cuánto tiempo fuera de la app antes de pedir otra vez la huella. */
@@ -79,6 +83,7 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
         val unidadLongitud = stringPreferencesKey("unidad_longitud")
         val tamanoTexto = stringPreferencesKey("tamano_texto")
         val modoDiscreto = booleanPreferencesKey("modo_discreto")
+        val altura = intPreferencesKey("altura")
         val soloWifi = booleanPreferencesKey("actualizar_solo_wifi")
         val buscar = booleanPreferencesKey("buscar_actualizaciones")
         val bienvenida = booleanPreferencesKey("bienvenida_vista")
@@ -108,6 +113,7 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
             unidadLongitud = enumO(p[K.unidadLongitud], d.unidadLongitud),
             tamanoTexto = enumO(p[K.tamanoTexto], d.tamanoTexto),
             modoDiscreto = p[K.modoDiscreto] ?: d.modoDiscreto,
+            altura = p[K.altura]?.takeIf { it in LIMITES_ALTURA },
             actualizacionesSoloWifi = p[K.soloWifi] ?: d.actualizacionesSoloWifi,
             buscarActualizaciones = p[K.buscar] ?: d.buscarActualizaciones,
             bienvenidaVista = p[K.bienvenida] ?: d.bienvenidaVista,
@@ -132,6 +138,8 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
     suspend fun unidadPeso(u: UnidadPeso) = store.edit { it[K.unidadPeso] = u.name }
     suspend fun unidadLongitud(u: UnidadLongitud) = store.edit { it[K.unidadLongitud] = u.name }
     suspend fun tamanoTexto(t: TamanoTexto) = store.edit { it[K.tamanoTexto] = t.name }
+    /** null la quita. */
+    suspend fun altura(v: Int?) = store.edit { if (v == null) it.remove(K.altura) else it[K.altura] = v }
     suspend fun modoDiscreto(v: Boolean) = store.edit { it[K.modoDiscreto] = v; it[K.discretoTemporal] = false }
     suspend fun actualizacionesSoloWifi(v: Boolean) = store.edit { it[K.soloWifi] = v }
     suspend fun buscarActualizaciones(v: Boolean) = store.edit { it[K.buscar] = v }
@@ -142,12 +150,13 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
     suspend fun bloqueoTras(b: BloqueoTras) = store.edit { it[K.bloqueoTras] = b.name }
     suspend fun ocultarEnRecientes(v: Boolean) = store.edit { it[K.ocultarEnRecientes] = v }
 
-    /** Lo que viaja en las copias: aspecto y unidades. El bloqueo y la privacidad son de cada móvil y no se tocan. */
+    /** Lo que viaja en las copias: aspecto, unidades y altura. El bloqueo y la privacidad son de cada móvil y no se tocan. */
     suspend fun restaurar(d: AjustesDto) = store.edit { p ->
         fun poner(k: Preferences.Key<String>, v: String?) { if (v != null) p[k] = v }
         poner(K.tema, d.tema); poner(K.modoAcento, d.modoAcento); poner(K.acento, d.acento); poner(K.icono, d.icono)
         poner(K.letra, d.letra); poner(K.tamanoTexto, d.tamanoTexto); poner(K.formaTarjetas, d.formaTarjetas)
         poner(K.unidadPeso, d.unidadPeso); poner(K.unidadLongitud, d.unidadLongitud)
+        d.altura?.let { p[K.altura] = it }
         d.acentoPersonalizado?.let { p[K.acentoPersonalizado] = it }
         d.tinteFondo?.let { p[K.tinteFondo] = it }; d.compacto?.let { p[K.compacto] = it }; d.vibracion?.let { p[K.vibracion] = it }
     }

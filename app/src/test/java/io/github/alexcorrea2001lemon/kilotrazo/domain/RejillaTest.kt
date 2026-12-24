@@ -35,14 +35,9 @@ class RejillaTest {
         assertEquals("diciembre de 2029 empieza en sábado", 6, rejilla(YearMonth.of(2029, 12)).size)
     }
 
-    private val dias = diasDe(marzo, hoy = d(15), conPeso = setOf(d(12), d(15)), conMedidas = setOf(d(13), d(15))).flatten().filterNotNull().associateBy { it.fecha }
+    private val dias = diasDe(marzo, hoy = d(15), conPeso = setOf(d(12), d(15))).flatten().filterNotNull().associateBy { it.fecha }
 
-    @Test fun marcasDistintasParaPesoYMedidas() {
-        assertEquals(listOf(true, false), dias.getValue(d(12)).let { listOf(it.conPeso, it.conMedidas) })
-        assertEquals(listOf(false, true), dias.getValue(d(13)).let { listOf(it.conPeso, it.conMedidas) })
-        assertEquals(listOf(true, true), dias.getValue(d(15)).let { listOf(it.conPeso, it.conMedidas) })
-        assertEquals(listOf(false, false), dias.getValue(d(14)).let { listOf(it.conPeso, it.conMedidas) })
-    }
+    @Test fun losDiasConPeso() = assertEquals(listOf(d(12), d(15)), dias.values.filter { it.conPeso }.map { it.fecha })
 
     @Test fun hoyYElFuturo() {
         assertTrue(dias.getValue(d(15)).esHoy)
@@ -51,10 +46,10 @@ class RejillaTest {
     }
 
     @Test fun talkBackDiceQueHay() {
-        assertEquals("Hoy, viernes 15 de marzo: peso y medidas", dias.getValue(d(15)).descripcion)
-        assertEquals("Martes 12 de marzo: peso", dias.getValue(d(12)).descripcion)
-        assertEquals("Miércoles 13 de marzo: medidas", dias.getValue(d(13)).descripcion)
-        assertEquals("Jueves 14 de marzo: sin registros", dias.getValue(d(14)).descripcion)
+        assertEquals("Hoy, viernes 15 de marzo: con peso", dias.getValue(d(15)).descripcion)
+        assertEquals("Martes 12 de marzo: con peso", dias.getValue(d(12)).descripcion)
+        assertEquals("Miércoles 13 de marzo: sin peso", dias.getValue(d(13)).descripcion)
+        assertEquals("Jueves 14 de marzo: sin peso", dias.getValue(d(14)).descripcion)
         assertEquals("Sábado 16 de marzo: día futuro", dias.getValue(d(16)).descripcion)
     }
 }

@@ -44,7 +44,7 @@ fun PapeleraScreen(vm: PapeleraViewModel, alVolver: () -> Unit) {
             Tarjeta {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("${f.nombre} · ${f.fecha}", style = MaterialTheme.typography.bodyLarge)
+                        Text("Peso del ${f.fecha}", style = MaterialTheme.typography.bodyLarge)
                         Text(if (f.diasRestantes == 1) "Queda 1 día" else "Quedan ${f.diasRestantes} días", style = MaterialTheme.typography.bodySmall, color = suave)
                     }
                     Text(f.valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

@@ -1,0 +1,150 @@
+package io.github.alexcorrea2001lemon.kilotrazo.ui.comun
+
+import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPaso
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.IconosDeSistema
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
+
+/** Desde este ancho (tablet en horizontal), la cabecera va a la izquierda y la hoja a la derecha. */
+private const val ANCHO_DOS_COLUMNAS = 840
+internal val RADIO_HOJA = 32.dp
+
+/**
+ * La forma de las pantallas principales: arriba, sobre azul noche, lo que se mira; abajo, en una hoja, los datos.
+ * Las dos partes se desplazan juntas.
+ */
+@Composable
+fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -> Unit, hoja: @Composable ColumnScope.() -> Unit) {
+    val c = LocalColoresKiloTrazo.current
+    val arriba: @Composable (Modifier) -> Unit = { m ->
+        CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) { Column(m.background(c.cabecera).statusBarsPadding(), content = cabecera) }
+    }
+    val abajo: @Composable (Modifier) -> Unit = { m -> Column(m.padding(horizontal = Espacio.xxl, vertical = Espacio.xxl), verticalArrangement = Arrangement.spacedBy(Espacio.xl), content = hoja) }
+    if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
+        Row(Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())) {
+            Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
+            Box(Modifier.weight(1f).fillMaxHeight().background(c.hoja)) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding()).verticalScroll(rememberScrollState())) {
+            arriba(Modifier.fillMaxWidth())
+            // Detrás de las esquinas redondeadas sigue la cabecera.
+            Box(Modifier.fillMaxWidth().background(c.cabecera)) {
+                Surface(color = c.hoja, contentColor = MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA), modifier = Modifier.fillMaxWidth()) { abajo(Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+}
+
+/** Título y acciones de la cabecera. */
+@Composable
+fun BarraCabecera(titulo: @Composable RowScope.() -> Unit, acciones: @Composable RowScope.() -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Espacio.xxl, end = Espacio.m, top = Espacio.s), verticalAlignment = Alignment.CenterVertically,
+) { titulo(); acciones() }
+
+@Composable
+fun RowScope.TituloCabecera(texto: String) =
+    Text(texto, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+
+/** La acción de cada pantalla, en el color del trazo. */
+@Composable
+fun BotonPrincipal(texto: String, modifier: Modifier = Modifier, activo: Boolean = true, alPulsar: () -> Unit) {
+    val c = LocalColoresKiloTrazo.current
+    Button(
+        onClick = alPulsar, enabled = activo, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = c.accion, contentColor = c.sobreTrazo),
+    ) { Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+}
+
+/** − y + redondos, para afinar un valor de paso en paso. */
+@Composable
+fun BotonPaso(mas: Boolean, descripcion: String, activo: Boolean = true, alPulsar: () -> Unit) = OutlinedButton(
+    onClick = alPulsar, enabled = activo, shape = CircleShape, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(56.dp),
+    border = androidx.compose.foundation.BorderStroke(2.dp, LocalContentColor.current.copy(alpha = if (activo) 1f else 0.4f)),
+    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+) { Icon(if (mas) Iconos.Mas else Iconos.Menos, descripcion, Modifier.size(24.dp)) }
+
+/** Los iconos de la hora y la batería, claros sobre la cabecera y según el tema en el resto. */
+@Composable
+fun IconosDeSistema(sobreCabecera: Boolean) {
+    val vista = LocalView.current
+    val oscuro = LocalColoresKiloTrazo.current.esOscuro
+    if (vista.isInEditMode) return
+    SideEffect {
+        val ventana = (vista.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(ventana, vista).apply {
+            isAppearanceLightStatusBars = !oscuro && !sobreCabecera
+            isAppearanceLightNavigationBars = !oscuro
+        }
+    }
+}
+
+/** Una cifra tan grande como quepa: con más dígitos o con la letra del móvil muy grande se encoge, en vez de cortarse. [maximo] y las demás, en sp. */
+@Composable
+fun NumeroGrande(texto: String, maximo: Int, modifier: Modifier = Modifier, color: Color = Color.Unspecified, alineado: Alignment = Alignment.CenterStart, alPulsar: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = alineado) {
+        val estilo = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = (-0.03).em, fontFeatureSettings = "pnum")
+        val medidor = rememberTextMeasurer()
+        val ancho = constraints.maxWidth
+        val densidad = LocalDensity.current
+        val letra = remember(texto, ancho, estilo, densidad) {
+            generateSequence(maximo) { (it * 0.88f).toInt() }.takeWhile { it > 20 }.firstOrNull { medidor.measure(texto, estilo.copy(fontSize = it.sp, lineHeight = it.sp), softWrap = false).size.width <= ancho } ?: 20
+        }
+        Text(texto, style = estilo.copy(fontSize = letra.sp, lineHeight = (letra * 1.05f).sp), softWrap = false, color = color, modifier = alPulsar)
+    }
+}

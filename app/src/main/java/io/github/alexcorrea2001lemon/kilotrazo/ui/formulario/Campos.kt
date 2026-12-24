@@ -1,13 +1,10 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.formulario
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,20 +31,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
@@ -56,54 +45,11 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
-import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalPreferenciasUi
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
-
-private const val LISTO = "Guardar"
-private val FILAS = listOf(listOf("7", "8", "9", "⌫"), listOf("4", "5", "6", "+"), listOf("1", "2", "3", "−"), listOf(",", "0", LISTO))
-
-/** Teclado numérico grande. «+» y «−» mueven una décima. */
-@Composable
-fun TecladoValor(alPulsar: (String) -> Unit, alListo: () -> Unit, listoActivo: Boolean, modifier: Modifier = Modifier) {
-    val haptica = LocalHapticFeedback.current
-    val vibrar = LocalPreferenciasUi.current.vibracion
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        FILAS.forEach { fila ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                fila.forEach { k ->
-                    val esListo = k == LISTO
-                    val fondo = when {
-                        esListo -> MaterialTheme.colorScheme.primary.copy(alpha = if (listoActivo) 1f else 0.4f)
-                        k == "+" || k == "−" || k == "⌫" -> MaterialTheme.colorScheme.secondaryContainer
-                        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                    }
-                    Box(
-                        Modifier.weight(if (esListo) 2f else 1f).heightIn(min = 54.dp).clip(MaterialTheme.shapes.small).background(fondo)
-                            .clickable(enabled = !esListo || listoActivo, role = Role.Button) {
-                                if (vibrar) haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (esListo) alListo() else alPulsar(k)
-                            }
-                            .semantics {
-                                contentDescription = when (k) { "⌫" -> "Borrar"; "+" -> "Sumar una décima"; "−" -> "Restar una décima"; "," -> "Coma"; else -> k }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            when (k) { "+" -> "+0,1"; "−" -> "−0,1"; else -> k },
-                            style = if (k == "+" || k == "−" || esListo) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
-                            fontWeight = if (esListo) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
-                            color = if (esListo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** Chip con la hora; al tocarlo se cambia o se quita. */
 @OptIn(ExperimentalMaterial3Api::class)

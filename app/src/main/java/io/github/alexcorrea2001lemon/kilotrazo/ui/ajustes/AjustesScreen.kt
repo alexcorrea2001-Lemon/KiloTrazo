@@ -16,7 +16,7 @@ fun AjustesScreen(vm: AjustesViewModel, alVolver: () -> Unit, ir: (String) -> Un
     Tarjeta(relleno = false) {
         OpcionAjuste(Iconos.Paleta, "Apariencia", "Tema, color, icono y texto") { ir(Rutas.APARIENCIA) }
         Linea()
-        OpcionAjuste(Iconos.Medida, "Medidas y unidades", "Qué mides y si usas kg o lb, cm o in") { ir(Rutas.TIPOS) }
+        OpcionAjuste(Iconos.Medida, "Unidades y altura", "kg o lb, y tu altura para el IMC") { ir(Rutas.UNIDADES) }
     }
     Tarjeta(relleno = false) {
         OpcionAjuste(Iconos.Descargar, "Copias de seguridad", "Guarda y recupera todos tus datos") { ir(Rutas.DATOS) }

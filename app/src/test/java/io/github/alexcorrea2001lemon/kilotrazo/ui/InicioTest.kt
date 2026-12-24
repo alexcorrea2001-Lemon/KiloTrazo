@@ -21,13 +21,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class InicioTest : BaseUi() {
     private suspend fun inicio(cumple: (InicioUi) -> Boolean = { true }) =
-        crear(InicioViewModel(pesos, medidas, ajustes, reloj)).ui.hasta { !it.cargando && cumple(it) }
+        crear(InicioViewModel(pesos, ajustes, reloj)).ui.hasta { !it.cargando && cumple(it) }
 
     @Test fun vacio() = runBlocking {
         val u = inicio()
         assertNull(u.ultimo)
         assertEquals("Apuntar el peso de hoy", u.textoBoton)
-        assertEquals(0, u.recientes.size)
+        assertNull(u.grafica)
     }
 
     @Test fun ultimoPesoYVariacionConSuFecha() = runBlocking {
@@ -43,17 +43,6 @@ class InicioTest : BaseUi() {
         assertEquals("Apuntar el peso de hoy", u.textoBoton)
     }
 
-    @Test fun comoMuchoCincoRecientes() = runBlocking {
-        (8..14).forEach { conPeso(it, 78_000 + it) }
-        assertEquals(listOf("78,01 kg", "78,01 kg", "78,01 kg", "78,01 kg", "78,01 kg"), inicio().recientes.map { it.valor })
-    }
-
-    @Test fun laUltimaDeCadaMedidaVisible() = runBlocking {
-        conMedida("cintura", 10, 8_450); conMedida("cintura", 14, 8_400); conMedida("pecho", 12, 10_150); conMedida("brazo", 12, 3_000)
-        medidas.mostrarTipo("brazo", false)
-        assertEquals(listOf("Cintura" to "84,0 cm", "Pecho" to "101,5 cm"), inicio().medidas.map { it.nombre to it.valor })
-    }
-
     @Test fun ocultosYEnLibras() = runBlocking {
         conPeso(15, 78_400)
         ajustes.unidadPeso(UnidadPeso.LB)
@@ -67,18 +56,18 @@ class InicioTest : BaseUi() {
     @Test fun resumenDeLaSemanaYDelMes() = runBlocking {
         enFebrero(20, 80_000); conPeso(4, 79_000); conPeso(6, 78_800); conPeso(12, 78_700); conPeso(15, 78_400)
         val u = inicio()
-        assertEquals(ResumenCorto("Esta semana", "78,6 kg", "−0,4 kg"), u.semana) // 78 550 − 78 900
-        assertEquals(ResumenCorto("Este mes", "78,7 kg", "−1,3 kg"), u.mes) // 78 725 − 80 000
+        assertEquals(ResumenCorto("Media de esta semana", "78,6 kg", "−0,4 kg"), u.semana) // 78 550 − 78 900
+        assertEquals(ResumenCorto("Media de este mes", "78,7 kg", "−1,3 kg"), u.mes) // 78 725 − 80 000
     }
 
     @Test fun sinPeriodoAnteriorNoHayDiferencia() = runBlocking {
         conPeso(15, 78_400)
-        assertEquals(ResumenCorto("Esta semana", "78,4 kg", null), inicio().semana)
+        assertEquals(ResumenCorto("Media de esta semana", "78,4 kg", null), inicio().semana)
     }
 
     @Test fun sinRegistrosEstaSemanaSeDice() = runBlocking {
         conPeso(4, 79_000)
-        assertEquals(ResumenCorto("Esta semana", "Sin registros", null), inicio().semana)
+        assertEquals(ResumenCorto("Media de esta semana", "Sin registros", null), inicio().semana)
     }
 
     @Test fun laGraficaCubreTreintaDias() = runBlocking {
@@ -95,10 +84,31 @@ class InicioTest : BaseUi() {
 
     @Test fun alCambiarElDiaCambiaLaSemana() = runBlocking {
         conPeso(15, 78_400)
-        val vm = crear(InicioViewModel(pesos, medidas, ajustes, reloj))
+        val vm = crear(InicioViewModel(pesos, ajustes, reloj))
         vm.ui.hasta { it.semana?.media == "78,4 kg" }
         reloj.fecha = d(18)
         vm.alVolver()
         assertEquals("Sin registros", vm.ui.hasta { it.semana?.media != "78,4 kg" }.semana!!.media)
+    }
+
+    @Test fun elTrazoEntraDesdeElRegistroDeAntes() = runBlocking {
+        enFebrero(10, 81_000); enFebrero(20, 80_500)
+        val u = inicio()
+        assertEquals(LocalDate.of(2030, 2, 10), u.previo!!.fecha)
+        assertEquals(listOf(80_500), u.grafica!!.tramos.map { it.valor })
+    }
+
+    @Test fun trasUnHuecoLargoNoSeUneConLoDeAntes() = runBlocking {
+        enFebrero(1, 81_000); conPeso(14, 78_700); conPeso(15, 78_400)
+        assertNull(inicio().previo)
+    }
+
+    @Test fun elImcSaleAlPonerLaAltura() = runBlocking {
+        conPeso(15, 78_400)
+        assertEquals(null to null, inicio().let { it.imc to it.altura })
+        ajustes.altura(17_800)
+        assertEquals("24,7" to "1,78 m", inicio { it.imc != null }.let { it.imc to it.altura })
+        ajustes.modoDiscreto(true)
+        assertEquals("•• y ••", inicio { it.imc == "••" }.let { "${it.imc} y ${it.altura}" })
     }
 }

@@ -7,15 +7,16 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.AvisoForm
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
+import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.LocalTime
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class)
@@ -23,23 +24,41 @@ class FormularioPesoTest : BaseUi() {
     private suspend fun form(s: SavedStateHandle = SavedStateHandle()) =
         crear(FormularioPesoViewModel(s, pesos, ajustes, reloj)).also { vm -> vm.estado.hasta { it.cargado } }
     private fun FormularioPesoViewModel.texto() = estado.value.texto
-    private fun FormularioPesoViewModel.escribir(t: String) = t.forEach { teclear(it.toString()) }
 
-    @Test fun parteDelUltimoValorYLaPrimeraCifraLoSustituye() = runBlocking {
+    @Test fun parteDelUltimoValor() = runBlocking {
         conPeso(14, 78_700)
         val vm = form()
         assertEquals("78,7", vm.texto()); assertTrue(vm.estado.value.esSugerencia)
-        vm.teclear("8")
-        assertEquals("8", vm.texto())
+        assertEquals(787f, vm.estado.value.decimas)
+        vm.escribir("80.5")
+        assertEquals("80,5", vm.texto()); assertFalse(vm.estado.value.esSugerencia)
     }
 
     @Test fun masYMenosAjustanLaSugerencia() = runBlocking {
         conPeso(14, 78_700)
         val vm = form()
-        vm.teclear("−"); vm.teclear("−")
+        vm.ajustar(-1); vm.ajustar(-1)
         assertEquals("78,5", vm.texto())
-        vm.teclear("⌫")
-        assertEquals("78,", vm.texto())
+        vm.deslizar(792)
+        assertEquals("79,2", vm.texto())
+    }
+
+    /** Sin ningún peso la cinta está en un punto cualquiera: guardarlo sin querer sería inventarse un registro. */
+    @Test fun elPrimerPesoNoSeGuardaSinPonerlo() = runBlocking {
+        val vm = form()
+        assertEquals("" to 700f, vm.texto() to vm.estado.value.decimas)
+        assertFalse(vm.estado.value.sePuedeGuardar)
+        vm.ajustar(1)
+        assertEquals("70,1", vm.texto())
+        assertTrue(vm.estado.value.sePuedeGuardar)
+    }
+
+    @Test fun unPesoConDosDecimalesNoSeRedondeaAlAbrirlo() = runBlocking {
+        val a = conPeso(15, 78_450)
+        val vm = form()
+        assertEquals("78,45" to 784.5f, vm.texto() to vm.estado.value.decimas)
+        vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(78_450, db.pesos().obtener(a)!!.gramos)
     }
 
     @Test fun siHoyYaTienePesoLoEdita() = runBlocking {
@@ -48,13 +67,6 @@ class FormularioPesoTest : BaseUi() {
         assertEquals(a, vm.estado.value.id)
         vm.escribir("78,1"); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(listOf(a to 78_100), db.pesos().volcar().map { it.id to it.gramos })
-    }
-
-    @Test fun tocarUnaCifraDejaCambiarSoloEsa() = runBlocking {
-        conPeso(15, 78_400)
-        val vm = form()
-        vm.cursor(4); vm.teclear("⌫"); vm.teclear("6")
-        assertEquals("78,6", vm.texto())
     }
 
     @Test fun guardaConLaFechaYLaHoraDeAhora() = runBlocking {
@@ -208,8 +220,8 @@ class FormularioPesoTest : BaseUi() {
         ajustes.modoDiscreto(true)
         val vm = form()
         assertTrue(vm.estado.value.tapado)
-        vm.teclear("+"); vm.cursor(1)
-        assertTrue("ajustar o tocar no lo descubre", vm.estado.value.tapado)
+        vm.ajustar(1); vm.deslizar(785)
+        assertTrue("ajustar o deslizar no lo descubre", vm.estado.value.tapado)
         vm.notas("en ayunas"); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(78_400 to "en ayunas", db.pesos().obtener(a)!!.let { it.gramos to it.notas })
     }

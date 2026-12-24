@@ -39,4 +39,12 @@ class AjustesRepoTest {
         val a = repo.ajustes.first()
         assertEquals(listOf(UnidadPeso.LB, UnidadLongitud.IN, Logo.CINTA), listOf(a.unidadPeso, a.unidadLongitud, a.icono))
     }
+
+    @Test fun laAlturaEsOpcionalYSePuedeQuitar() = runBlocking {
+        assertEquals(null, repo.ajustes.first().altura)
+        repo.altura(17_800)
+        assertEquals(17_800, repo.ajustes.first().altura)
+        repo.altura(null)
+        assertEquals(null, repo.ajustes.first().altura)
+    }
 }

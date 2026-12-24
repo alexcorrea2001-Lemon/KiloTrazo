@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +24,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.ImagenLogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
@@ -41,11 +39,11 @@ fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit, a
         val suave = LocalColoresKiloTrazo.current.textoSuave
         ImagenLogo(ajustes.icono, Modifier.size(104.dp))
         Text("KiloTrazo", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Apunta tu peso y tus medidas y mira cómo evolucionan. Sin objetivos ni recordatorios.", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Text("Apunta tu peso y mira cómo evoluciona. Sin objetivos ni recordatorios.", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         Text("Tus datos se guardan cifrados en este móvil. Nadie más los ve.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = suave)
         Unidades("Peso") { UnidadPeso.entries.forEach { u -> FilterChip(ajustes.unidadPeso == u, { vm.unidadPeso(u) }, { Text(u.simbolo) }) } }
-        Unidades("Medidas") { UnidadLongitud.entries.forEach { u -> FilterChip(ajustes.unidadLongitud == u, { vm.unidadLongitud(u) }, { Text(u.simbolo) }) } }
-        Button(onClick = alTerminar, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Empezar") }
+        Unidades("Altura") { UnidadLongitud.entries.forEach { u -> FilterChip(ajustes.unidadLongitud == u, { vm.unidadLongitud(u) }, { Text(u.nombre) }) } }
+        BotonPrincipal("Empezar", alPulsar = alTerminar)
         TextButton(onClick = alRestaurar) { Text("Ya tengo una copia") }
     }
 }

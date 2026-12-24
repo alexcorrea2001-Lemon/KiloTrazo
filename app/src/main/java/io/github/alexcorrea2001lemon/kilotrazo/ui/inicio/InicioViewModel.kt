@@ -5,18 +5,18 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.convieneCopia
-import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Tramo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
@@ -24,6 +24,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.DatosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.hayHueco
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,9 +35,6 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
-
-data class PesoReciente(val id: String, val fecha: String, val valor: String, val diferencia: String?)
-data class UltimaMedida(val id: String, val nombre: String, val valor: String, val fecha: String)
 
 internal const val SIN_REGISTROS = "Sin registros"
 
@@ -51,13 +49,16 @@ data class InicioUi(
     val fecha: String = "",
     val variacion: String? = null,
     val textoBoton: String = "",
-    val recientes: List<PesoReciente> = emptyList(),
-    val medidas: List<UltimaMedida> = emptyList(),
+    /** Con la altura de ahora y el último peso; null si no se ha dicho la altura o no hay pesos. */
+    val imc: String? = null,
+    val altura: String? = null,
     val formato: Formato = Formato(),
     val semana: ResumenCorto? = null,
     val mes: ResumenCorto? = null,
     /** Los últimos treinta días; null con menos de dos registros. */
     val grafica: DatosGrafica? = null,
+    /** El último registro de antes de esos treinta días, si no hay un hueco largo en medio: el trazo entra desde el borde. */
+    val previo: Punto? = null,
     val hoy: LocalDate = LocalDate.ofEpochDay(0),
     val primerRegistro: LocalDate? = null,
     /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
@@ -67,7 +68,6 @@ data class InicioUi(
 @HiltViewModel
 class InicioViewModel @Inject constructor(
     pesos: PesosRepo,
-    medidas: MedidasRepo,
     ajustes: AjustesRepo,
     private val reloj: Reloj,
 ) : ViewModel() {
@@ -75,11 +75,14 @@ class InicioViewModel @Inject constructor(
     private val hoy = MutableStateFlow(reloj.hoy())
     fun alVolver() { hoy.value = reloj.hoy() }
 
-    val ui: StateFlow<InicioUi> = combine(pesos.pesos(), medidas.medidas(), medidas.tipos(), ajustes.ajustes, hoy) { ps, ms, tipos, a, hoy ->
+    val ui: StateFlow<InicioUi> = combine(pesos.pesos(), ajustes.ajustes, hoy) { ps, a, hoy ->
         val f = a.formato()
         val ultimo = ps.firstOrNull()
         val anterior = ps.getOrNull(1)
         val puntos = ps.map { Punto(it.fecha, it.gramos) }
+        val dias = ultimosDias(hoy)
+        val dentro = datosGrafica(puntos, dias, Agrupacion.DIA, TIPO_PESO, f, hoy)
+        val previo = puntos.firstOrNull { it.fecha < dias.start }?.takeIf { p -> dentro.tramos.firstOrNull()?.let { !hayHueco(Tramo(p.fecha, p.fecha, p.valor, 1), it) } ?: false }
         InicioUi(
             cargando = false,
             ultimoId = ultimo?.id,
@@ -88,18 +91,15 @@ class InicioViewModel @Inject constructor(
             fecha = ultimo?.let { textoFecha(it.fecha, it.hora, hoy) }.orEmpty(),
             variacion = if (ultimo != null && anterior != null) textoVariacion(f.diferencia(TIPO_PESO, ultimo.gramos - anterior.gramos), anterior.fecha, hoy) else null,
             textoBoton = if (ultimo?.fecha == hoy) "Editar el peso de hoy" else "Apuntar el peso de hoy",
-            recientes = ps.take(RECIENTES).mapIndexed { i, p ->
-                PesoReciente(p.id, fechaCabecera(p.fecha, hoy), f.peso(p.gramos), ps.getOrNull(i + 1)?.let { f.diferencia(TIPO_PESO, p.gramos - it.gramos) })
-            },
-            medidas = tipos.filter { it.visible }.mapNotNull { t ->
-                ms.firstOrNull { it.tipoId == t.id }?.let { UltimaMedida(it.id, t.nombre, f.longitud(it.decimasMm), fechaCabecera(it.fecha, hoy)) }
-            },
+            imc = a.altura?.let { h -> ultimo?.let { f.imc(imcMilesimas(it.gramos, h)) } },
+            altura = a.altura?.let(f::altura),
             formato = f,
-            semana = resumenCorto("Esta semana", puntos, Periodo.Semana(lunesDe(hoy)), hoy, f),
-            mes = resumenCorto("Este mes", puntos, Periodo.Mes(YearMonth.from(hoy)), hoy, f),
-            grafica = datosGrafica(puntos, ultimosDias(hoy), Agrupacion.DIA, TIPO_PESO, f, hoy).takeIf { it.tramos.size > 1 },
+            semana = resumenCorto("Media de esta semana", puntos, Periodo.Semana(lunesDe(hoy)), hoy, f),
+            mes = resumenCorto("Media de este mes", puntos, Periodo.Mes(YearMonth.from(hoy)), hoy, f),
+            grafica = dentro.takeIf { it.tramos.size + (if (previo != null) 1 else 0) > 1 },
+            previo = previo,
             hoy = hoy,
-            primerRegistro = listOfNotNull(ps.lastOrNull()?.fecha, ms.lastOrNull()?.fecha).minOrNull(),
+            primerRegistro = ps.lastOrNull()?.fecha,
         )
     }.combine(ajustes.ultimaCopia) { u, copia ->
         u.copy(avisoCopia = convieneCopia(copia?.let(LocalDate::ofEpochDay), u.primerRegistro, reloj.hoy()))
@@ -113,7 +113,6 @@ class InicioViewModel @Inject constructor(
     }
 
     companion object {
-        private const val RECIENTES = 5
         private const val DIAS_GRAFICA = 30L
         fun ultimosDias(hoy: LocalDate): ClosedRange<LocalDate> = hoy.minusDays(DIAS_GRAFICA - 1)..hoy
     }

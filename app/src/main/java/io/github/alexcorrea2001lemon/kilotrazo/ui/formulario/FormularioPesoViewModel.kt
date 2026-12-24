@@ -12,10 +12,12 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.ResultadoGuardar
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.ajustarDecima
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.decimasDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.esCambioRaro
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerPeso
-import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.teclear
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.limpiarValor
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoDecimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -41,10 +43,9 @@ data class EstadoFormPeso(
     /** Se abrió un registro concreto: cambiar la fecha lo mueve. Si no, cambiar la fecha es elegir otro día. */
     val fijo: Boolean = false,
     val texto: String = "",
-    val cursor: Int = 0,
     /** El texto es el último peso, no algo apuntado ese día. */
     val esSugerencia: Boolean = false,
-    /** Aún no se ha tocado: la primera cifra lo sustituye entero, como si estuviera seleccionado. */
+    /** Aún no se ha tocado: al guardar se conserva el valor exacto. */
     val intacto: Boolean = false,
     /** Valor exacto de un texto intacto: 172,84 lb es un redondeo de 78 400 g y no debe volver a guardarse redondeado. */
     val gramosIntactos: Int = 0,
@@ -62,6 +63,11 @@ data class EstadoFormPeso(
     val cargado: Boolean = false,
 ) {
     val tapado get() = discreto && intacto
+
+    /** Dónde está la cinta, en décimas de la unidad. Sin nada escrito, en un punto cualquiera: no se guarda hasta moverla. */
+    val decimas: Float get() = decimasDe(texto)?.toFloat() ?: inicial.toFloat()
+    val inicial get() = if (unidad == UnidadPeso.KG) 700 else 1_540
+    val sePuedeGuardar get() = cargado && !guardando && texto.isNotEmpty()
 }
 
 @HiltViewModel
@@ -90,7 +96,7 @@ class FormularioPesoViewModel @Inject constructor(
         if (guardado.get<Boolean>(EMPEZADO) == true) { // Android cerró la app a medio escribir
             val texto = guardado.get<String>(TEXTO).orEmpty()
             _estado.value = base.copy(
-                id = guardado[ID_EDITADO], fijo = guardado[FIJO] ?: false, texto = texto, cursor = texto.length,
+                id = guardado[ID_EDITADO], fijo = guardado[FIJO] ?: false, texto = texto,
                 esSugerencia = guardado[SUGERENCIA] ?: false, intacto = guardado[INTACTO] ?: false, gramosIntactos = guardado[GRAMOS] ?: 0,
                 fecha = LocalDate.ofEpochDay(guardado.get<Long>(FECHA)!!), hora = guardado.get<Int>(HORA)?.let { LocalTime.of(it / 60, it % 60) },
                 notas = guardado.get<String>(NOTAS).orEmpty(), notasTocadas = guardado[NOTAS_TOCADAS] ?: false,
@@ -111,7 +117,7 @@ class FormularioPesoViewModel @Inject constructor(
 
     private fun EstadoFormPeso.conValor(p: PesoEntity?, sugerencia: Boolean): EstadoFormPeso {
         val t = p?.let { formatearPeso(it.gramos, unidad, conUnidad = false) }.orEmpty()
-        return copy(texto = t, cursor = t.length, esSugerencia = sugerencia && p != null, intacto = p != null, gramosIntactos = p?.gramos ?: 0)
+        return copy(texto = t, esSugerencia = sugerencia && p != null, intacto = p != null, gramosIntactos = p?.gramos ?: 0)
     }
 
     private fun EstadoFormPeso.con(p: PesoEntity) = conValor(p, sugerencia = false).copy(id = p.id, fecha = p.fecha, hora = p.hora, notas = p.notas, notasTocadas = false)
@@ -137,19 +143,16 @@ class FormularioPesoViewModel @Inject constructor(
     /** Al volver a la app puede ser otro día: «Hoy» debe serlo de verdad. La fecha elegida no cambia. */
     fun alVolver() { if (_estado.value.cargado) cambiar { it.copy(hoy = reloj.hoy()) } }
 
-    /** Cifras, «,», «⌫», y «+» y «−» para mover una décima. */
-    fun teclear(tecla: String) = cambiar { e ->
-        val esAjuste = tecla == "+" || tecla == "−"
-        if (e.tapado && esAjuste) return@cambiar e // ajustar un valor oculto lo enseñaría
-        val (texto, cursor) = when {
-            esAjuste -> ajustarDecima(e.texto, if (tecla == "+") 1 else -1).let { it to it.length }
-            e.tapado || (e.intacto && tecla != "⌫") -> teclear("", 0, tecla).let { it.texto to it.cursor }
-            else -> teclear(e.texto, e.cursor, tecla).let { it.texto to it.cursor }
-        }
-        e.copy(texto = texto, cursor = cursor, esSugerencia = false, intacto = false, error = null)
-    }
+    /** Lo escrito con el teclado del móvil. */
+    fun escribir(texto: String) = poner { limpiarValor(texto) }
 
-    fun cursor(posicion: Int) = cambiar { if (it.tapado) it else it.copy(cursor = posicion.coerceIn(0, it.texto.length), esSugerencia = false, intacto = false) }
+    /** Botones − y +. Ajustar un valor oculto lo enseñaría, así que no hacen nada. */
+    fun ajustar(pasos: Int) = poner { e -> if (e.tapado) null else ajustarDecima(e.texto.ifEmpty { textoDecimas(e.inicial) }, pasos) }
+
+    /** La cinta se ha parado en esta décima. */
+    fun deslizar(decimas: Int) = poner { e -> if (e.tapado) null else textoDecimas(decimas) }
+
+    private fun poner(nuevo: (EstadoFormPeso) -> String?) = cambiar { e -> nuevo(e)?.let { e.copy(texto = it, esSugerencia = false, intacto = false, error = null) } ?: e }
 
     fun fecha(f: LocalDate) {
         val e = _estado.value

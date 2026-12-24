@@ -111,7 +111,7 @@ private fun abrirEnlace(ctx: Context, url: String) {
 private const val PRIVACIDAD = "Privacidad"
 private const val LICENCIA = "Licencia"
 
-private const val TEXTO_PRIVACIDAD = """KiloTrazo guarda solo lo que tú escribes: tu peso, tus medidas, tus notas y los ajustes.
+private const val TEXTO_PRIVACIDAD = """KiloTrazo guarda solo lo que tú escribes: tu peso, tu altura, tus notas y los ajustes.
 
 • Tus datos están en tu móvil, en una base de datos cifrada.
 • No hay servidores propios: tus datos nunca pasan por el desarrollador.
@@ -122,6 +122,8 @@ private const val TEXTO_PRIVACIDAD = """KiloTrazo guarda solo lo que tú escribe
 Para borrar todo lo que hay en el móvil, desinstala la app. Las copias que hayas guardado fuera siguen donde las pusiste."""
 
 private const val TEXTO_LICENCIA = """KiloTrazo es software libre con licencia MIT. Incluye código de Sycee, con la misma licencia.
+
+La letra es Barlow, Copyright 2017 The Barlow Project Authors, con licencia SIL Open Font License 1.1 (openfontlicense.org).
 
 Copyright (c) 2026 alexcorrea2001-Lemon
 

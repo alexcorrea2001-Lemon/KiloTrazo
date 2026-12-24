@@ -48,8 +48,9 @@ enum class TamanoTexto(val nombre: String, val escala: Float) {
     MUY_GRANDE("Muy grande", 1.25f),
 }
 
-/** Tipo de letra de toda la app. Son las familias que trae Android, sin añadir fuentes al APK. */
+/** Tipo de letra de toda la app. La propia (Barlow) va en el APK; las otras las trae Android. */
 enum class TipoLetra(val nombre: String, val corto: String, val descripcion: String) {
+    KILOTRAZO("De KiloTrazo", "KiloTrazo", "Como las cifras de una cinta métrica"),
     SISTEMA("Del sistema", "Sistema", "La de tu móvil"),
     SERIFA("Con serifa", "Serifa", "Aire de cuaderno"),
     MONO("Monoespaciada", "Mono", "Cifras de ancho fijo"),

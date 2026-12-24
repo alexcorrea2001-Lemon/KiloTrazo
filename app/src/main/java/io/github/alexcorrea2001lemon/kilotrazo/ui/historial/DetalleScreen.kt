@@ -30,7 +30,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 import kotlinx.coroutines.launch
 
 @Composable
-fun DetalleScreen(vm: DetalleViewModel, alVolver: () -> Unit, alEditar: (esPeso: Boolean) -> Unit, alBorrar: (String, Deshacer) -> Unit) {
+fun DetalleScreen(vm: DetalleViewModel, alVolver: () -> Unit, alEditar: () -> Unit, alBorrar: (String, Deshacer) -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val alcance = rememberCoroutineScope()
     var visto by remember { mutableStateOf(false) }
@@ -42,8 +42,8 @@ fun DetalleScreen(vm: DetalleViewModel, alVolver: () -> Unit, alEditar: (esPeso:
         pie = if (u == null) null else {
             {
                 Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    OutlinedButton(onClick = { alcance.launch { alBorrar("${u.nombre} en la papelera", vm.borrar(u.esPeso)) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Borrar") }
-                    Button(onClick = { alEditar(u.esPeso) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Corregir") }
+                    OutlinedButton(onClick = { alcance.launch { alBorrar("${u.nombre} en la papelera", vm.borrar()) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Borrar") }
+                    Button(onClick = { alEditar() }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Corregir") }
                 }
             }
         },
@@ -53,6 +53,7 @@ fun DetalleScreen(vm: DetalleViewModel, alVolver: () -> Unit, alEditar: (esPeso:
             Text(u.valor, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
             Text(listOfNotNull(u.fecha, u.hora).joinToString(", "), color = suave)
             u.variacion?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            u.imc?.let { Text("IMC $it", style = MaterialTheme.typography.titleMedium) }
         }
         if (u.notas.isNotBlank()) {
             EncabezadoSeccion("Notas")

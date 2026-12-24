@@ -47,7 +47,7 @@ fun SeguridadScreen(vm: AjustesViewModel, alVolver: () -> Unit) {
                 }
             }
             Linea()
-            OpcionInterruptor(Iconos.OjoTachado, "Ocultar los valores", "Muestra •• en lugar de tus pesos y medidas", a.modoDiscreto) { v ->
+            OpcionInterruptor(Iconos.OjoTachado, "Ocultar los valores", "Muestra •• en lugar de tus datos", a.modoDiscreto) { v ->
                 if (v) vm.discreto(true) else Bloqueo.siEresTu(ctx, "Mostrar los valores") { vm.discreto(false) }
             }
             Linea()

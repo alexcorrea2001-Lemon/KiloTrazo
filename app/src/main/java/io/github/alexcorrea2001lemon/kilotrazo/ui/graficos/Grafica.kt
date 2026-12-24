@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.TIPO_IMC
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.eje
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.centesimasLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.centesimasPeso
@@ -59,11 +61,12 @@ import java.time.temporal.ChronoUnit
 /** Con más puntos que estos, solo la línea: si no, se amontonan. */
 private const val MAX_MARCAS = 31
 
-/** Lo mínimo que abarca el eje: 2 kg o 2 cm. */
+/** Lo mínimo que abarca el eje: 2 kg, 2 cm o 1 punto de IMC. */
+private const val AMPLITUD_IMC = 1_000
 private const val AMPLITUD_PESO = 2_000
 private const val AMPLITUD_LONGITUD = 200
 
-private data class Tintas(val linea: Color, val rejilla: Color, val texto: Color, val fondo: Color)
+private data class Tintas(val inicio: Color, val fin: Color, val rejilla: Color, val texto: Color, val marca: Color, val fondo: Color)
 
 /**
  * Evolución de un solo dato. El eje se ajusta a los registros (no parte de cero) y la línea usa siempre el mismo color:
@@ -71,15 +74,16 @@ private data class Tintas(val linea: Color, val rejilla: Color, val texto: Color
  */
 @Composable
 fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, interactiva: Boolean = true) {
-    val suave = LocalColoresKiloTrazo.current.textoSuave
+    val c = LocalColoresKiloTrazo.current // siempre va sobre la cabecera
+    val suave = c.cabeceraSuave
     if (d.tramos.isEmpty()) {
         Box(modifier.fillMaxWidth().height(alto).semantics { contentDescription = descripcion(d) }, contentAlignment = Alignment.Center) { Text("Sin registros", color = suave) }
         return
     }
     var elegido by remember(d) { mutableStateOf<Int?>(null) }
-    val tintas = Tintas(MaterialTheme.colorScheme.primary, LocalColoresKiloTrazo.current.borde, suave, MaterialTheme.colorScheme.surfaceContainer)
+    val tintas = Tintas(c.trazoInicio, c.trazoFin, c.cabeceraAlta, suave, c.sobreCabecera, c.cabecera)
     val medidor = rememberTextMeasurer()
-    val estilo = MaterialTheme.typography.labelSmall
+    val estilo = MaterialTheme.typography.bodySmall
     val avance = remember { Animatable(0f) }
     LaunchedEffect(d.tramos, d.rango) { avance.snapTo(0f); avance.animateTo(1f, tween(600, easing = FastOutSlowInEasing)) }
     // Lo que se ha medido al dibujar: hace falta para saber qué punto se toca.
@@ -101,7 +105,7 @@ fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, i
             val t = elegido?.let(d.tramos::getOrNull)
             Text(
                 t?.let(d::texto) ?: "Toca la gráfica para ver cada valor",
-                style = MaterialTheme.typography.bodyMedium, fontWeight = if (t != null) FontWeight.SemiBold else null, color = if (t != null) Color.Unspecified else suave,
+                style = MaterialTheme.typography.bodyMedium, fontWeight = if (t != null) FontWeight.SemiBold else null, color = if (t != null) c.sobreCabecera else suave,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -132,9 +136,9 @@ private class Dibujo(val fondo: List<Trazo>, val linea: Trazo, val marca: androi
 /** Mide y calcula una sola vez por tamaño; al animar o tocar solo se pinta. */
 private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMeasurer, estilo: TextStyle, zona: Zona): Dibujo {
     val f = d.formato
-    fun centesimas(v: Int) = if (d.tipoId == TIPO_PESO) centesimasPeso(v, f.unidadPeso) else centesimasLongitud(v, f.unidadLongitud)
+    fun centesimas(v: Int) = when (d.tipoId) { TIPO_PESO -> centesimasPeso(v, f.unidadPeso); TIPO_IMC -> (v + 5L) / 10; else -> centesimasLongitud(v, f.unidadLongitud) }
     val valores = d.tramos.map { centesimas(it.valor) }
-    val marcas = eje(valores.min(), valores.max(), centesimas(if (d.tipoId == TIPO_PESO) AMPLITUD_PESO else AMPLITUD_LONGITUD))
+    val marcas = eje(valores.min(), valores.max(), centesimas(when (d.tipoId) { TIPO_PESO -> AMPLITUD_PESO; TIPO_IMC -> AMPLITUD_IMC; else -> AMPLITUD_LONGITUD }))
     val letra = estilo.copy(color = c.texto)
     val textosY: List<TextLayoutResult> = if (f.oculto) emptyList() else marcas.map { medidor.measure(textoCentesimas(it), letra, softWrap = false) }
 
@@ -173,27 +177,30 @@ private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMea
         if (camino === discontinua || i == 0 || hayHueco(d.tramos[i - 1], d.tramos[i])) camino.moveTo(a.x, a.y)
         camino.lineTo(b.x, b.y)
     }
-    val grosor = 2.dp.toPx()
+    val grosor = 5.dp.toPx()
+    val tinta = Brush.horizontalGradient(listOf(c.inicio, c.fin), izquierda, derecha)
     val trazoSeguido = Stroke(grosor, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val trazoDiscontinuo = Stroke(grosor, cap = StrokeCap.Butt, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx())))
+    val trazoDiscontinuo = Stroke(grosor, cap = StrokeCap.Butt, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())))
     val conMarcas = puntos.size <= MAX_MARCAS
     // Un registro rodeado de huecos no tendría línea que lo una: se marca siempre.
     val sueltos = puntos.indices.filter { i -> (i == 0 || hayHueco(d.tramos[i - 1], d.tramos[i])) && (i == puntos.lastIndex || hayHueco(d.tramos[i], d.tramos[i + 1])) }
-    fun androidx.compose.ui.graphics.drawscope.DrawScope.punto(p: Offset, r: Float) {
-        drawCircle(c.fondo, r + grosor, p)
-        drawCircle(c.linea, r, p)
+    // Cada registro es un punto oscuro dentro de la línea, como el del final del trazo de Inicio.
+    fun androidx.compose.ui.graphics.drawscope.DrawScope.punto(p: Offset) {
+        drawCircle(tinta, radio * 1.25f, p)
+        drawCircle(c.fondo, 1.75.dp.toPx(), p)
     }
     return Dibujo(
         fondo = fondo,
         linea = {
-            drawPath(discontinua, c.linea, style = trazoDiscontinuo)
-            drawPath(seguida, c.linea, style = trazoSeguido)
-            if (conMarcas) puntos.forEach { punto(it, radio) } else { sueltos.forEach { punto(puntos[it], radio) }; punto(puntos.last(), radio) }
+            drawPath(discontinua, tinta, style = trazoDiscontinuo)
+            drawPath(seguida, tinta, style = trazoSeguido)
+            if (conMarcas) puntos.forEach { punto(it) } else { sueltos.forEach { punto(puntos[it]) }; punto(puntos.last()) }
         },
         marca = { i ->
             puntos.getOrNull(i)?.let {
-                drawLine(c.texto, Offset(it.x, arriba), Offset(it.x, abajo), 1.dp.toPx())
-                punto(it, radio * 1.6f)
+                drawLine(c.marca, Offset(it.x, arriba), Offset(it.x, abajo), 1.5.dp.toPx())
+                drawCircle(c.fondo, radio * 2.6f, it)
+                drawCircle(c.marca, radio * 1.8f, it)
             }
         },
     )

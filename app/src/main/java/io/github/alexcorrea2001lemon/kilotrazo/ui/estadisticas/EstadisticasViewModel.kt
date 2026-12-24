@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
-import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ClasePeriodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ResumenPeriodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.TIPO_IMC
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.aTexto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionesPara
@@ -20,6 +20,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.clase
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.convertir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.desdeInicio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.periodoDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.respectoAyer
@@ -56,7 +57,7 @@ data class GlobalUi(val desdeInicio: String, val porcentaje: String, val primera
 
 data class EstadisticasUi(
     val cargando: Boolean = true,
-    /** Solo los que tienen registros: id y nombre. Vacía si aún no hay ninguno. */
+    /** Peso y, con altura, IMC: id y nombre. Vacía si aún no hay registros. */
     val tipos: List<Pair<String, String>> = emptyList(),
     val tipo: String = TIPO_PESO,
     val periodo: Periodo = Periodo.Todo,
@@ -81,7 +82,6 @@ private data class Eleccion(val tipo: String?, val periodo: Periodo?, val agrupa
 class EstadisticasViewModel @Inject constructor(
     private val guardado: SavedStateHandle,
     pesos: PesosRepo,
-    medidas: MedidasRepo,
     ajustes: AjustesRepo,
     private val reloj: Reloj,
 ) : ViewModel() {
@@ -94,10 +94,10 @@ class EstadisticasViewModel @Inject constructor(
         Eleccion(guardado[TIPO], periodoDe(guardado[PERIODO]), guardado.get<String>(AGRUPACION)?.let { a -> Agrupacion.entries.firstOrNull { it.name == a } }, periodoDe(guardado[COMPARAR])),
     )
 
-    private val series = combine(pesos.pesos(), medidas.medidas(), medidas.tipos()) { ps, ms, tipos ->
-        val porTipo = ms.groupBy { it.tipoId }
-        (listOf(Serie(TIPO_PESO, "Peso", ps.map { Punto(it.fecha, it.gramos) })) + tipos.map { t -> Serie(t.id, t.nombre, porTipo[t.id].orEmpty().map { Punto(it.fecha, it.decimasMm) }) })
-            .filter { it.puntos.isNotEmpty() }
+    /** El peso y, si se sabe la altura, el IMC de cada peso con esa altura. */
+    private val series = combine(pesos.pesos(), ajustes.ajustes) { ps, a ->
+        val peso = ps.map { Punto(it.fecha, it.gramos) }
+        if (ps.isEmpty()) emptyList() else listOfNotNull(Serie(TIPO_PESO, "Peso", peso), a.altura?.let { h -> Serie(TIPO_IMC, "IMC", peso.map { it.copy(valor = imcMilesimas(it.valor, h)) }) })
     }
 
     val ui: StateFlow<EstadisticasUi> = combine(series, eleccion, ajustes.ajustes, hoy) { series, e, a, hoy -> calcular(series, e, a.formato(), hoy) }

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -41,18 +42,20 @@ class RecorridoTest : BaseUi() {
         var pantalla by mutableStateOf("peso")
         var ultimo: Deshacer? = null
         val form = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj))
-        val inicio = crear(InicioViewModel(pesos, medidas, ajustes, reloj))
-        val historial = crear(HistorialViewModel(pesos, medidas, ajustes, reloj))
+        val inicio = crear(InicioViewModel(pesos, ajustes, reloj))
+        val historial = crear(HistorialViewModel(pesos, ajustes, reloj))
         compose.setContent {
             when (pantalla) {
                 "peso" -> FormularioPesoScreen(form, alVolver = { pantalla = "inicio" }, alGuardar = { _, d -> ultimo = d })
-                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {}, {})
+                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {})
                 else -> HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d })
             }
         }
-        listOf("7", "8", "Coma", "4", "Guardar").forEach { compose.onNodeWithContentDescription(it).performClick() }
+        compose.waitUntil(20_000) { form.estado.value.cargado }
+        compose.runOnUiThread { form.escribir("78,4") }
+        compose.onNodeWithText("Guardar").performClick()
         esperar("Editar el peso de hoy")
-        compose.onNodeWithContentDescription("78,4 kg").assertExists()
+        compose.onNodeWithContentDescription("Último peso: 78,4 kg").assertExists()
         pantalla = "historial"
         esperar("78,4 kg")
         val fila = compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNode()
@@ -66,7 +69,7 @@ class RecorridoTest : BaseUi() {
     @Test fun deslizarParaBorrarYDeshacerNoVuelveABorrar() {
         runBlocking { conPeso(14, 78_700); conPeso(15, 78_400) }
         var ultimo: Deshacer? = null
-        val historial = crear(HistorialViewModel(pesos, medidas, ajustes, reloj))
+        val historial = crear(HistorialViewModel(pesos, ajustes, reloj))
         compose.setContent { HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d }) }
         esperar("78,4 kg")
         compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).performTouchInput { swipeLeft() }

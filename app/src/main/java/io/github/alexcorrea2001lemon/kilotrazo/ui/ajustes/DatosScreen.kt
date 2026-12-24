@@ -59,7 +59,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        NotaAjuste("La copia lleva todos tus registros, la papelera, tus medidas propias y el aspecto de la app. Guárdala fuera del móvil: si lo pierdes, es la forma de recuperarlo todo.")
+        NotaAjuste("La copia lleva todos tus registros, la papelera, tu altura y el aspecto de la app. Guárdala fuera del móvil: si lo pierdes, es la forma de recuperarlo todo.")
         if (e.previas.isNotEmpty()) {
             TituloAjustes("Volver a como estaba")
             Tarjeta(relleno = false) {
@@ -82,7 +82,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
             title = { Text("¿Restaurar esta copia?") },
             text = {
                 Text(
-                    "Es del ${momento(c.creada)} y tiene ${c.pesos.count { it.deletedAt == null }} pesos y ${c.medidas.count { it.deletedAt == null }} medidas. " +
+                    "Es del ${momento(c.creada)} y tiene ${c.pesos.count { it.deletedAt == null }} pesos. " +
                         "Sustituirá todo lo que hay ahora. Antes se guardará en este móvil una copia de lo actual, por si quieres volver atrás.",
                 )
             },

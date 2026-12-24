@@ -2,6 +2,19 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.3.0] - 2026-12-24
+
+KiloTrazo se rediseña y se centra en tu peso.
+
+### Añadido
+- **Nuevo diseño:** tu evolución, dibujada con el trazo del icono, con cifras más grandes y letra propia. En claro, oscuro y AMOLED, y con tu color.
+- **Cinta para apuntar el peso:** se desliza hasta tu peso. También puedes ajustarlo con − y + o tocar el número para escribirlo.
+- **Altura e IMC:** es opcional. El IMC se ve en Inicio, en el calendario y en Estadísticas, solo como número.
+
+### Cambiado
+- La app ya no muestra las medidas corporales. Las que tuvieras apuntadas no se borran: siguen guardadas y en tus copias.
+- El calendario enseña el día elegido debajo del mes.
+
 ## [0.2.0] - 2026-12-24
 
 Ahora se ve la evolución.

@@ -26,30 +26,31 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosViewModel
-import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaScreen
-import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.UnidadesScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.altura.AlturaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.altura.AlturaViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioViewModel
-import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.PanelDia
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasViewModel
-import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioMedidasScreen
-import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioMedidasViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Acento
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TamanoTexto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Tema
+import java.io.File
+import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,8 +58,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.time.LocalTime
 
 /** Dibuja las pantallas con datos inventados y las guarda en build/capturas, para revisarlas a ojo. */
 @RunWith(AndroidJUnit4::class)
@@ -72,7 +71,7 @@ class CapturasTest : BaseUi() {
     private fun datos() = runBlocking {
         listOf(1 to 79_600, 3 to 79_400, 5 to 79_500, 8 to 79_100, 10 to 78_900, 12 to 78_700, 14 to 78_600).forEach { (n, g) -> conPeso(n, g) }
         pesos.guardar(DatosPeso(d(15), LocalTime.of(8, 12), 78_400, "Antes de desayunar"))
-        conMedida("cintura", 1, 8_550); conMedida("cintura", 14, 8_400); conMedida("pecho", 14, 10_150); conMedida("brazo", 14, 3_280)
+        ajustes.altura(17_800)
     }
 
     private fun capturar(nombre: String, a: Ajustes, pantalla: @Composable () -> Unit) {
@@ -91,23 +90,24 @@ class CapturasTest : BaseUi() {
         File("build/capturas").apply { mkdirs() }.resolve("$nombre.webp").outputStream().use { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, it) }
     }
 
-    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, medidas, ajustes, reloj)); capturar(nombre, a) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, reloj)); capturar(nombre, a) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}) } }
 
     @Test fun inicioOscuro() = inicio("1_inicio_oscuro", oscuro)
     @Test fun inicioClaro() = inicio("2_inicio_claro", claro)
     @Test fun inicioConTextoMuyGrande() = inicio("3_inicio_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
-    @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, medidas, ajustes, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}) } }
     @Test fun peso() { datos(); reloj.fecha = d(16); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("5_apuntar_peso", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
-    @Test fun medidas() { datos(); val vm = crear(FormularioMedidasViewModel(SavedStateHandle(), medidas, ajustes, reloj)); capturar("6_apuntar_medidas", claro) { FormularioMedidasScreen(vm, {}, {}, { _, _ -> }) } }
-    @Test fun historial() { datos(); val vm = crear(HistorialViewModel(pesos, medidas, ajustes, reloj)); capturar("7_historial", oscuro) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
+    @Test fun pesoConTextoMuyGrande() { datos(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("6_apuntar_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
+    @Test fun historial() { datos(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("7_historial", oscuro) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
     @Test fun detalle() {
         datos()
         val id = runBlocking { pesos.enFecha(d(15))!!.id }
-        val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to id)), pesos, medidas, ajustes, reloj))
+        val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to id)), pesos, ajustes, reloj))
         capturar("8_detalle", claro) { DetalleScreen(vm, {}, {}, { _, _ -> }) }
     }
     @Test fun apariencia() { val vm = crear(AjustesViewModel(ajustes)); capturar("9_apariencia", oscuro) { AparienciaScreen(vm) {} } }
-    @Test fun tipos() { val vm = crear(TiposMedidaViewModel(medidas)); val a = crear(AjustesViewModel(ajustes)); capturar("a_medidas_y_unidades", claro) { TiposMedidaScreen(vm, a) {} } }
+    @Test fun altura() { datos(); val vm = crear(AlturaViewModel(SavedStateHandle(), pesos, ajustes)); capturar("a_altura", claro) { AlturaScreen(vm) {} } }
+    @Test fun unidades() { datos(); val a = crear(AjustesViewModel(ajustes)); runBlocking { a.ajustes.hasta { it.altura != null } }; capturar("m_unidades", oscuro) { UnidadesScreen(a, {}, {}) } }
     @Test fun copias() { val vm = crear(DatosViewModel(ctx, CopiaLocal(db, ajustes) {}, CopiasPrevias(ctx) { ByteArray(32) }, ajustes, reloj, SavedStateHandle())); capturar("b_copias", oscuro) { DatosScreen(vm) {} } }
     @Test fun bienvenida() { val vm = crear(AjustesViewModel(ajustes)); capturar("c_bienvenida", oscuro) { Bienvenida(oscuro, vm, {}, {}) } }
 
@@ -118,23 +118,23 @@ class CapturasTest : BaseUi() {
         }
     }
     private fun estadisticas(nombre: String, a: Ajustes, estado: SavedStateHandle = SavedStateHandle()) {
-        datos(); val vm = crear(EstadisticasViewModel(estado, pesos, medidas, ajustes, reloj)); capturar(nombre, a) { EstadisticasScreen(vm, PaddingValues()) {} }
+        datos(); val vm = crear(EstadisticasViewModel(estado, pesos, ajustes, reloj)); capturar(nombre, a) { EstadisticasScreen(vm, PaddingValues()) {} }
     }
-    private fun calendario(nombre: String, a: Ajustes) { datos(); val vm = crear(CalendarioViewModel(pesos, medidas, ajustes, reloj)); capturar(nombre, a) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}, {}) } }
+    private fun calendario(nombre: String, a: Ajustes) { datos(); val vm = crear(CalendarioViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar(nombre, a) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
 
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun inicioEntero() = inicio("d_inicio_entero", oscuro)
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi") fun inicioEnTablet() = inicio("e_inicio_tablet", claro)
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasDelMes() { unAnio(); estadisticas("f_estadisticas_mes", oscuro) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasDeTodo() { unAnio(); estadisticas("g_estadisticas_todo", claro, SavedStateHandle(mapOf("periodo" to "T"))) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasConTextoMuyGrande() =
-        estadisticas("h_estadisticas_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE), SavedStateHandle(mapOf("tipo" to "cintura")))
+        estadisticas("h_estadisticas_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE), SavedStateHandle(mapOf("tipo" to "imc")))
     @Test fun calendarioOscuro() = calendario("i_calendario_oscuro", oscuro)
     @Test fun calendarioConTextoMuyGrande() = calendario("j_calendario_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
-    @Test fun panelDelDia() {
-        datos()
-        val vm = crear(CalendarioViewModel(pesos, medidas, ajustes, reloj)).apply { elegir(d(14)) }
-        val e = runBlocking { vm.ui.hasta { it.elegido != null }.elegido!! }
-        capturar("k_panel_del_dia", oscuro) { androidx.compose.foundation.layout.Column { PanelDia(e, {}, {}, {}) } }
+    @Test fun inicioAmoled() = inicio("k_inicio_amoled", oscuro.copy(tema = Tema.AMOLED, acento = Acento.TURQUESA))
+    @Test fun inicioOculto() { runBlocking { ajustes.modoDiscreto(true) }; inicio("n_inicio_oculto", claro) }
+    @Test fun pesoOculto() {
+        datos(); runBlocking { ajustes.modoDiscreto(true) }
+        val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("o_peso_oculto", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) }
     }
 
     /** Un registro, todos iguales y un hueco en medio, con la letra más grande que admite el móvil. */

@@ -3,7 +3,6 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.historial
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,16 +10,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
@@ -30,6 +33,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,12 +54,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Barra
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BarraCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.RADIO_HOJA
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.RangoFechas
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.TituloCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalPreferenciasUi
@@ -69,37 +75,46 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
     val filtro by vm.filtro.collectAsStateWithLifecycle()
     val alcance = rememberCoroutineScope()
     var eligiendoFechas by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())) {
-        Barra("Historial") {
-            BotonOjo()
-            IconButton(onClick = { vm.filtrar { it.copy(ascendente = !it.ascendente) } }) {
-                Icon(Iconos.Ordenar, if (filtro.ascendente) "Orden: primero lo más antiguo" else "Orden: primero lo más reciente")
+    val c = LocalColoresKiloTrazo.current
+    Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding())) {
+        CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) {
+            Column(Modifier.background(c.cabecera).statusBarsPadding().padding(bottom = Espacio.m)) {
+                BarraCabecera({ TituloCabecera("Historial") }) {
+                    BotonOjo()
+                    IconButton(onClick = { vm.filtrar { it.copy(ascendente = !it.ascendente) } }) {
+                        Icon(Iconos.Ordenar, if (filtro.ascendente) "Orden: primero lo más antiguo" else "Orden: primero lo más reciente")
+                    }
+                    IconButton(onClick = alPeso) { Icon(Iconos.Mas, "Apuntar peso") }
+                }
             }
         }
+        Box(Modifier.background(c.cabecera)) { Box(Modifier.fillMaxWidth().height(RADIO_HOJA).background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA))) }
         if (!u.sinRegistros) {
-            OutlinedTextField(
-                filtro.texto, { t -> vm.filtrar { it.copy(texto = t) } }, singleLine = true, placeholder = { Text("Buscar en notas y fechas") },
-                leadingIcon = { Icon(Iconos.Buscar, null) },
-                trailingIcon = if (filtro.texto.isNotEmpty()) { { IconButton(onClick = { vm.filtrar { it.copy(texto = "") } }) { Icon(Iconos.Cerrar, "Borrar la búsqueda") } } } else null,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Espacio.l),
-            )
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.l, vertical = Espacio.xs), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                FilterChip(filtro.desde != null, { eligiendoFechas = true }, { Text(textoFechas(filtro.desde, filtro.hasta)) }, leadingIcon = { Icon(Iconos.Calendario, null) })
-                if (u.tipos.size > 1) u.tipos.forEach { (id, nombre) -> FilterChip(id in filtro.tipos, { vm.alternarTipo(id) }, { Text(nombre) }) }
-                if (filtro.activo) TextButton(onClick = vm::limpiar) { Text("Quitar filtros") }
+            Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                OutlinedTextField(
+                    filtro.texto, { t -> vm.filtrar { it.copy(texto = t) } }, singleLine = true, placeholder = { Text("Buscar en notas y fechas") }, shape = CircleShape,
+                    leadingIcon = { Icon(Iconos.Buscar, null) },
+                    trailingIcon = if (filtro.texto.isNotEmpty()) { { IconButton(onClick = { vm.filtrar { it.copy(texto = "") } }) { Icon(Iconos.Cerrar, "Borrar la búsqueda") } } } else null,
+                    modifier = Modifier.weight(1f),
+                )
+                FilledTonalIconButton(onClick = { eligiendoFechas = true }, modifier = Modifier.size(52.dp)) { Icon(Iconos.Calendario, "Elegir fechas") }
+            }
+            if (filtro.activo) Row(Modifier.padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (filtro.desde != null) textoFechas(filtro.desde, filtro.hasta) else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Espacio.s))
+                TextButton(onClick = vm::limpiar) { Text("Quitar filtros") }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Espacio.xxl)) {
             when {
                 u.cargando -> item { FilasEsqueleto(modifier = Modifier.padding(Espacio.l)) }
-                u.sinRegistros -> item { EstadoVacio(Iconos.Historial, "Aquí verás tu historial", "Cada peso y cada medida que apuntes aparecerá en esta lista.", accion = "Apuntar peso", alPulsar = alPeso) }
+                u.sinRegistros -> item { EstadoVacio(Iconos.Historial, "Aquí verás tu historial", "Cada peso que apuntes aparecerá en esta lista.", accion = "Apuntar peso", alPulsar = alPeso) }
                 u.meses.isEmpty() -> item { EstadoVacio(Iconos.Buscar, "Nada con esos filtros", "Prueba con otras fechas o con otro texto.", accion = "Quitar filtros", alPulsar = vm::limpiar) }
             }
             u.meses.forEach { mes ->
                 stickyHeader(key = mes.nombre) {
                     Text(
                         mes.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = LocalColoresKiloTrazo.current.textoSuave,
-                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = Espacio.xl, vertical = Espacio.s).semantics { heading() },
+                        modifier = Modifier.fillMaxWidth().background(LocalColoresKiloTrazo.current.hoja).padding(horizontal = Espacio.xl, vertical = Espacio.s).semantics { heading() },
                     )
                 }
                 items(mes.filas, key = { it.id }) { f ->
@@ -116,7 +131,7 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
 }
 
 private fun textoFechas(a: LocalDate?, b: LocalDate?): String = when {
-    a == null -> "Fechas"
+    a == null -> ""
     b == null || a == b -> fechaCorta(a)
     else -> "${fechaCorta(a)} – ${fechaCorta(b)}"
 }
@@ -142,16 +157,15 @@ private fun FilaBorrable(f: FilaUi, alPulsar: () -> Unit, alBorrar: () -> Unit) 
     ) {
         val compacto = LocalPreferenciasUi.current.compacto
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).clickable(onClick = alPulsar)
+            Modifier.fillMaxWidth().background(LocalColoresKiloTrazo.current.hoja).clickable(onClick = alPulsar)
                 .heightIn(min = if (compacto) 48.dp else 64.dp).padding(horizontal = Espacio.xl, vertical = if (compacto) Espacio.xs else Espacio.s)
                 .semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction("Borrar") { alBorrar(); true }) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            Icon(if (f.esPeso) Iconos.Peso else Iconos.Medida, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
-                Text(f.nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Text(
-                    listOf(f.fecha, f.notas).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(f.fecha, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                if (f.notas.isNotBlank()) Text(
+                    f.notas, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = LocalColoresKiloTrazo.current.textoSuave,
                 )
             }

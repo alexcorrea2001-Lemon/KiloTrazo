@@ -25,9 +25,9 @@ object Iconos {
         }.build()
 
     val Inicio by lazy { trazo("inicio", "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z") }
-    val Historial by lazy { trazo("movimientos", "M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4") }
+    val Historial by lazy { trazo("historial", "M4 6h16M4 12h16M4 18h10") }
     val Calendario by lazy { trazo("calendario", "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4") }
-    val Estadisticas by lazy { trazo("estadisticas", "M5 20V11M11 20V5M17 20v-7M3 20h18") }
+    val Estadisticas by lazy { trazo("estadisticas", "M3 17c4 0 4-8 8-8s4 4 10-4") }
     val Peso by lazy { trazo("peso", "M6 5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM8 10a5 5 0 0 1 8 0l-2 2.5h-4zM12 9.5v2") }
     val Medida by lazy { trazo("medida", "M3 9h18v7H3zM7 9v3M11 9v4M15 9v3M19 9v0") }
     val Hora by lazy { trazo("hora", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM12 7v5l3 2") }
@@ -44,6 +44,8 @@ object Iconos {
     val Lapiz by lazy { trazo("lapiz", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4") }
     val Papelera by lazy { trazo("papelera", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3") }
     val Mas by lazy { trazo("mas", "M12 5v14M5 12h14", grosor = 2.4f) }
+    val Menos by lazy { trazo("menos", "M5 12h14", grosor = 2.4f) }
+    val ChevronAbajo by lazy { trazo("chevron_abajo", "M6 9l6 6 6-6", grosor = 2.2f) }
     val Cerrar by lazy { trazo("cerrar", "M6 6l12 12M18 6 6 18", grosor = 2f) }
     val Atras by lazy { trazo("atras", "M19 12H5M11 18l-6-6 6-6", grosor = 2f) }
     val ChevronIzq by lazy { trazo("chevron_izq", "M15 6l-6 6 6 6", grosor = 2f) }

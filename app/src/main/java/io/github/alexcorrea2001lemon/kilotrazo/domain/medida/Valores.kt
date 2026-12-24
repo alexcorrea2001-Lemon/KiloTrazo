@@ -12,6 +12,9 @@ val LIMITES_PESO = 2_000..500_000
 /** Décimas de milímetro: de 1 a 300 cm. */
 val LIMITES_LONGITUD = 100..30_000
 
+/** Décimas de milímetro: de 50 a 250 cm. */
+val LIMITES_ALTURA = 5_000..25_000
+
 private const val MENOS = '−'
 private val NUMERO = Regex("[0-9]+(?:[.,]([0-9]*))?")
 
@@ -43,6 +46,23 @@ fun textoCentesimas(c: Long): String = texto(BigDecimal.valueOf(c, 2))
 
 /** −8 → «−0,8 %» */
 fun textoPorcentaje(porMil: Int): String = signo(porMil) + texto(BigDecimal.valueOf(abs(porMil.toLong()), 1)) + " %"
+
+/** 24 745 → «24,7» */
+fun formatearImc(milesimas: Int): String = texto(redondear(milesimas, MIL, 1))
+
+fun formatearDiferenciaImc(milesimas: Int): String = redondear(milesimas, MIL, 1).let { signo(it.signum()) + texto(it.abs()) }
+
+private val MIL = BigDecimal(1_000)
+private const val PULGADAS_POR_PIE = 12
+
+/** Pulgadas enteras: nadie dice su altura con decimales de pulgada. */
+fun pulgadas(decimasMm: Int): Int = redondear(decimasMm, UnidadLongitud.IN.decimasMm, 0).toInt()
+
+/** «1,78 m» o «5′ 10″» */
+fun formatearAltura(decimasMm: Int, u: UnidadLongitud): String = when (u) {
+    UnidadLongitud.CM -> redondear(decimasMm, BigDecimal(10_000), 2).toPlainString().replace('.', ',') + " m"
+    UnidadLongitud.IN -> pulgadas(decimasMm).let { "${it / PULGADAS_POR_PIE}′ ${it % PULGADAS_POR_PIE}″" }
+}
 
 /** Más de un 10 % respecto al registro más cercano: suele ser una errata, así que se pregunta antes de guardar. */
 fun esCambioRaro(nuevo: Int, cercano: Int?): Boolean = cercano != null && abs(nuevo - cercano) * 10L > cercano

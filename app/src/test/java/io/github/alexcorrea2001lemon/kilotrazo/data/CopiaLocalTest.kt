@@ -1,5 +1,6 @@
 package io.github.alexcorrea2001lemon.kilotrazo.data
 
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.Copia
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -132,5 +133,30 @@ class CopiaLocalTest {
         assertTrue("un mes sin ninguna copia", convieneCopia(null, d(15).minusDays(30), d(15)))
         assertFalse(convieneCopia(d(15).minusDays(29), d(15).minusDays(90), d(15)))
         assertTrue(convieneCopia(d(15).minusDays(30), d(15).minusDays(90), d(15)))
+    }
+
+    @Test fun laAlturaViajaEnLaCopia() = runBlocking {
+        ajustes.altura(17_800)
+        val bytes = copia.exportar(1)
+        ajustes.altura(null)
+        copia.restaurar(copia.leer(bytes))
+        assertEquals(17_800, ajustes.ajustes.first().altura)
+    }
+
+    @Test fun unaCopiaSinAlturaNoBorraLaQueHay() = runBlocking {
+        val bytes = copia.exportar(1)
+        ajustes.altura(17_800)
+        copia.restaurar(copia.leer(bytes))
+        assertEquals(17_800, ajustes.ajustes.first().altura)
+    }
+
+    @Test fun unaAlturaImposibleNoSeRestaura() = runBlocking {
+        ajustes.altura(17_800)
+        val c = copia.leer(copia.exportar(1))
+        val mala = java.io.ByteArrayOutputStream().also { s ->
+            java.util.zip.GZIPOutputStream(s).use { it.write(kotlinx.serialization.json.Json { encodeDefaults = true }.encodeToString(Copia.serializer(), c.copy(ajustes = c.ajustes.copy(altura = 178))).toByteArray()) }
+        }.toByteArray()
+        assertThrows(CopiaInvalida::class.java) { copia.leer(mala) }
+        Unit
     }
 }

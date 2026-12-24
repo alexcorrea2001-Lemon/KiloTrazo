@@ -10,6 +10,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.db.PesoEntity
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.TipoMedidaEntity
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.claveMedida
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.AvisoCambios
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.LIMITES_ALTURA
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.LIMITES_LONGITUD
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.LIMITES_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.texto.claveTexto
@@ -66,12 +67,13 @@ data class TipoDto(
 @Serializable
 data class CambioDto(val entidadId: String, val campo: String, val antes: String?, val despues: String?, val origen: String, val momento: Long)
 
-/** Aspecto y unidades. Nada de seguridad: el bloqueo es de cada móvil. */
+/** Aspecto, unidades y altura. Nada de seguridad: el bloqueo es de cada móvil. */
 @Serializable
 data class AjustesDto(
     val tema: String? = null, val modoAcento: String? = null, val acento: String? = null, val acentoPersonalizado: Long? = null, val icono: String? = null,
     val letra: String? = null, val tamanoTexto: String? = null, val formaTarjetas: String? = null, val tinteFondo: Boolean? = null,
     val compacto: Boolean? = null, val vibracion: Boolean? = null, val unidadPeso: String? = null, val unidadLongitud: String? = null,
+    val altura: Int? = null,
 )
 
 @Serializable
@@ -112,7 +114,7 @@ class CopiaLocal @Inject constructor(
                 cambios = db.cambios().volcar().map { CambioDto(it.entidadId, it.campo, it.antes, it.despues, it.origen.name, it.momento) },
                 ajustes = AjustesDto(
                     a.tema.name, a.modoAcento.name, a.acento.name, a.acentoPersonalizado, a.icono.name, a.letra.name, a.tamanoTexto.name,
-                    a.formaTarjetas.name, a.tinteFondo, a.compacto, a.vibracion, a.unidadPeso.name, a.unidadLongitud.name,
+                    a.formaTarjetas.name, a.tinteFondo, a.compacto, a.vibracion, a.unidadPeso.name, a.unidadLongitud.name, a.altura,
                 ),
             )
         }
@@ -153,6 +155,7 @@ class CopiaLocal @Inject constructor(
             c.medidas.filter { it.deletedAt == null }.map { it.tipoId to it.fecha }.sinRepetir() &&
             c.pesos.all { it.gramos in LIMITES_PESO && horaValida(it.hora) } &&
             c.medidas.all { it.decimasMm in LIMITES_LONGITUD && it.tipoId in tipos && horaValida(it.hora) } &&
+            c.ajustes.altura.let { it == null || it in LIMITES_ALTURA } &&
             c.cambios.all { x -> Origen.entries.any { it.name == x.origen } }
     }
 

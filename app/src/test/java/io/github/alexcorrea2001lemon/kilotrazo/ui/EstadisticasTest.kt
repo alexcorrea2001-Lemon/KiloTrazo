@@ -8,6 +8,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ClasePeriodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.TIPO_IMC
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasViewModel
@@ -28,7 +29,7 @@ import org.robolectric.annotation.Config
 class EstadisticasTest : BaseUi() {
     private val marzo = Periodo.Mes(YearMonth.of(2030, 3))
     private val febrero = Periodo.Mes(YearMonth.of(2030, 2))
-    private fun crearVm(estado: SavedStateHandle = SavedStateHandle()) = crear(EstadisticasViewModel(estado, pesos, medidas, ajustes, reloj))
+    private fun crearVm(estado: SavedStateHandle = SavedStateHandle()) = crear(EstadisticasViewModel(estado, pesos, ajustes, reloj))
     private suspend fun EstadisticasViewModel.cuando(cumple: (EstadisticasUi) -> Boolean = { true }) = ui.hasta { !it.cargando && cumple(it) }
 
     private suspend fun datos() {
@@ -84,28 +85,6 @@ class EstadisticasTest : BaseUi() {
         assertEquals(marzo, vm.cuando { it.periodo != febrero }.periodo)
     }
 
-    @Test fun cadaMedidaTieneLasSuyas() = runBlocking {
-        datos(); conMedida("cintura", 1, 8_550); conMedida("cintura", 14, 8_400)
-        val vm = crearVm()
-        vm.tipo("cintura")
-        val u = vm.cuando { it.tipo == "cintura" }
-        assertEquals(listOf(marzo, "84,8 cm", "−1,5 cm", 2), listOf(u.periodo, u.resumen!!.media, u.resumen!!.cambio, u.resumen!!.registros))
-        assertEquals(listOf(TIPO_PESO to "Peso", "cintura" to "Cintura"), u.tipos)
-    }
-
-    @Test fun siElTipoSeQuedaSinRegistrosVuelveAPeso() = runBlocking {
-        datos(); val id = conMedida("cintura", 14, 8_400)
-        val vm = crearVm()
-        vm.tipo("cintura"); vm.cuando { it.tipo == "cintura" }
-        medidas.borrar(id)
-        assertEquals(TIPO_PESO, vm.cuando { it.tipos.size == 1 }.tipo)
-    }
-
-    @Test fun soloConMedidasEmpiezaEnLaPrimera() = runBlocking {
-        conMedida("pecho", 14, 10_150)
-        assertEquals("pecho", crearVm().cuando().tipo)
-    }
-
     @Test fun cambiarDeClaseDePeriodoReiniciaLaAgrupacion() = runBlocking {
         datos()
         val vm = crearVm()
@@ -126,12 +105,12 @@ class EstadisticasTest : BaseUi() {
     }
 
     @Test fun sobreviveAlCierre() = runBlocking {
-        datos(); conMedida("cintura", 14, 8_400)
+        datos(); ajustes.altura(17_800)
         val estado = SavedStateHandle()
         val vm = crearVm(estado)
-        vm.tipo("cintura"); vm.periodo(febrero); vm.compararCon(Periodo.Anio(2029))
+        vm.tipo(TIPO_IMC); vm.periodo(febrero); vm.compararCon(Periodo.Anio(2029))
         val u = crearVm(estado).cuando()
-        assertEquals(listOf("cintura", febrero, "2029"), listOf(u.tipo, u.periodo, u.comparado!!.titulo))
+        assertEquals(listOf(TIPO_IMC, febrero, "2029"), listOf(u.tipo, u.periodo, u.comparado!!.titulo))
     }
 
     @Test fun seAbreConElPeriodoPedidoDesdeInicio() = runBlocking {
@@ -156,5 +135,23 @@ class EstadisticasTest : BaseUi() {
         datos(); ajustes.modoDiscreto(true)
         val u = crearVm().cuando { it.resumen?.media == "•• kg" }
         assertFalse((u.resumen.toString() + u.comparado + u.global).contains(Regex("\\d+,\\d")))
+    }
+
+    @Test fun elImcEsUnaOpcionMasSiSeSabeLaAltura() = runBlocking {
+        datos(); ajustes.altura(17_800)
+        val vm = crearVm()
+        assertEquals(listOf(TIPO_PESO to "Peso", TIPO_IMC to "IMC"), vm.cuando { it.tipos.size == 2 }.tipos)
+        vm.tipo(TIPO_IMC)
+        val u = vm.cuando { it.tipo == TIPO_IMC }
+        // 78 725 g de media, 78 400 y 79 000 g entre 1,78²; −1 275 g respecto a febrero.
+        assertEquals(listOf("24,8", "24,7", "24,9", "−0,2", "−0,4"), listOf(u.resumen!!.media, u.resumen!!.minimo, u.resumen!!.maximo, u.resumen!!.cambio, u.comparado!!.diferenciaMedia))
+    }
+
+    @Test fun alQuitarLaAlturaVuelveAPeso() = runBlocking {
+        datos(); ajustes.altura(17_800)
+        val vm = crearVm()
+        vm.tipo(TIPO_IMC); vm.cuando { it.tipo == TIPO_IMC }
+        ajustes.altura(null)
+        assertEquals(TIPO_PESO, vm.cuando { it.tipos.size == 1 }.tipo)
     }
 }
