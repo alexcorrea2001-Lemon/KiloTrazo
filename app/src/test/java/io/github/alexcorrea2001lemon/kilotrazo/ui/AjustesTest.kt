@@ -49,8 +49,8 @@ class AjustesTest : BaseUi() {
         compose.setContent { AparienciaScreen(vm, alVolver = {}) }
         listOf("Báscula", "Silueta", "Cinta métrica").forEach { compose.onNodeWithText(it).performScrollTo() }
         compose.onNodeWithText("Silueta").performClick()
-        compose.waitUntil(5_000) { runBlocking { ajustes.ajustes.first().icono } == Logo.SILUETA }
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Silueta").assertIsSelected() }.isSuccess }
+        compose.waitUntil(20_000) { runBlocking { ajustes.ajustes.first().icono } == Logo.SILUETA }
+        compose.waitUntil(20_000) { runCatching { compose.onNodeWithText("Silueta").assertIsSelected() }.isSuccess }
     }
 
     @Test fun tiposDeMedidaMoverYNombreRepetido() = runBlocking {
@@ -70,7 +70,7 @@ class AjustesTest : BaseUi() {
         val tipos = crear(TiposMedidaViewModel(medidas))
         val vm = crear(AjustesViewModel(ajustes))
         compose.setContent { TiposMedidaScreen(tipos, vm, alVolver = {}) }
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Cadera").performScrollTo() }.isSuccess }
+        compose.waitUntil(20_000) { runCatching { compose.onNodeWithText("Cadera").performScrollTo() }.isSuccess }
     }
 
     @Test fun conLaAppBloqueadaNoSeVenLosDialogos() {
@@ -78,8 +78,8 @@ class AjustesTest : BaseUi() {
         compose.setContent {
             CompositionLocalProvider(LocalBloqueada provides bloqueada) { Dialogo(onDismissRequest = {}, confirmButton = {}, text = { Text("78,4 kg") }) }
         }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("78,4 kg").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("78,4 kg").fetchSemanticsNodes().isNotEmpty() }
         bloqueada = true
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("78,4 kg").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("78,4 kg").fetchSemanticsNodes().isEmpty() }
     }
 }

@@ -14,20 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
       # Robolectric descarga su Android de pruebas de Maven en cada ejecución: si la descarga falla, fallan las pruebas.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         id: robolectric
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Lint, pruebas y APK de depuración
         run: |
@@ -44,7 +44,7 @@ jobs:
           fi
 
       # Se guarda aunque fallen las pruebas: descargarlo cada vez hace que Maven corte la conexión.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: always() && steps.robolectric.outputs.cache-hit != 'true'
         continue-on-error: true
         with:
@@ -84,7 +84,7 @@ jobs:
 
       - name: Capturas de las pantallas
         if: always()
-        run: for f in app/build/capturas/*.webp; do [ -f "$f" ] && { echo "CAPTURA $(basename "$f")"; base64 -w0 "$f"; echo; }; done; true
+        run: for f in app/build/capturas/*.webp; do [ -f "$f" ] && { echo "CAPTURA $(basename "$f")"; base64 -w 20000 "$f"; echo; }; done; true
 
       - name: Avisos de Lint
         if: failure()
@@ -99,7 +99,7 @@ jobs:
 
       - name: Guardar APK de depuración
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kilotrazo-debug
           path: app/build/outputs/apk/debug/*.apk

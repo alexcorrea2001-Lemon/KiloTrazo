@@ -69,6 +69,6 @@ abstract class BaseUi {
     protected suspend fun conMedida(tipo: String, dia: Int, valor: Int) =
         (medidas.guardar(d(dia), null, mapOf(tipo to valor), "") as Guardado).ids.single()
 
-    /** Espera (como mucho 5 s) a que el flujo cumpla la condición. */
-    protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T = withTimeout(5_000) { first(cumple) }
+    /** Espera (como mucho 20 s: en GitHub las pruebas comparten máquina con Lint y R8) a que el flujo cumpla la condición. */
+    protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T = withTimeout(20_000) { first(cumple) }
 }
