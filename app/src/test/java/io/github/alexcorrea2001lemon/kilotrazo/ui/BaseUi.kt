@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import io.github.alexcorrea2001lemon.kilotrazo.data.RelojFijo
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
@@ -17,11 +18,16 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PapeleraRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.ResultadoGuardar.Guardado
+import java.io.File
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,8 +37,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class BaseUi {
@@ -61,9 +65,15 @@ abstract class BaseUi {
     /** Los ViewModel de la prueba: se cierran antes que la base de datos, para que ninguno siga leyendo de ella. */
     private val vivos = ViewModelStore()
     private var cuantos = 0
-    protected fun <T : ViewModel> crear(vm: T): T { vivos.put("vm${cuantos++}", vm); return vm }
+    private val tareas = mutableListOf<Job>()
+    protected fun <T : ViewModel> crear(vm: T): T { vivos.put("vm${cuantos++}", vm); tareas += vm.viewModelScope.coroutineContext.job; return vm }
 
-    @After fun cerrarBase() { vivos.clear(); db.close(); Dispatchers.resetMain() }
+    /** Cancelar no es terminar: si algo sigue en marcha al soltar el hilo principal, falla la prueba siguiente. */
+    @After fun cerrarBase() {
+        vivos.clear()
+        runBlocking { withTimeoutOrNull(10_000) { tareas.joinAll() } }
+        db.close(); Dispatchers.resetMain()
+    }
 
     protected suspend fun conPeso(dia: Int, gramos: Int) =
         (pesos.guardar(DatosPeso(d(dia), LocalTime.of(8, 0), gramos)) as Guardado).ids.single()
