@@ -10,7 +10,6 @@ import dagger.hilt.components.SingletonComponent
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.ClaveLocal
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.ClaveDb
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.KiloTrazoDb
-import io.github.alexcorrea2001lemon.kilotrazo.data.repo.AvisoCambios
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import javax.inject.Singleton
 
@@ -29,8 +28,4 @@ object DbModule {
 
     @Provides
     fun claveLocal(@ApplicationContext context: Context): ClaveLocal = ClaveLocal { ClaveDb.obtener(context) }
-
-    /** La sincronización con Drive (versión 0.3) escuchará aquí los cambios. */
-    @Provides
-    fun aviso(): AvisoCambios = AvisoCambios {}
 }

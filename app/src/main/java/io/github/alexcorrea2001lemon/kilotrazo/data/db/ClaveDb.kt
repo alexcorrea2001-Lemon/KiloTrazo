@@ -46,6 +46,8 @@ private object EnKeystore : ClaveMaestra {
  */
 object ClaveDb {
     const val BASE = "kilotrazo.db"
+    /** El estado de Drive, con la misma clave. */
+    const val BASE_DRIVE = "drive.db"
     private const val ARCHIVO = "db.key"
     private const val MODO = "AES/GCM/NoPadding"
     private const val GCM_BITS = 128
@@ -86,9 +88,8 @@ object ClaveDb {
     }.isSuccess
 
     private fun apartar(context: Context, ahora: Long) {
-        val base = context.getDatabasePath(BASE)
         // La clave, la última: si se corta a medias, no se crea otra encima de los datos.
-        val archivos = (listOf("", "-wal", "-shm", "-journal").map { File(base.path + it) } + File(context.noBackupFilesDir, ARCHIVO)).filter { it.exists() }
+        val archivos = (listOf(BASE_DRIVE, BASE).flatMap { b -> listOf("", "-wal", "-shm", "-journal").map { File(context.getDatabasePath(b).path + it) } } + File(context.noBackupFilesDir, ARCHIVO)).filter { it.exists() }
         if (archivos.isEmpty()) return
         val destino = File(context.noBackupFilesDir, "apartados_$ahora").apply { mkdirs() }
         archivos.forEach { check(it.renameTo(File(destino, it.name))) { "No se pudo apartar ${it.name}" } }

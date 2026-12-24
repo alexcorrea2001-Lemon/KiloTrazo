@@ -14,12 +14,12 @@ import javax.inject.Singleton
 /** La clave de este móvil, protegida por Android Keystore. */
 fun interface ClaveLocal { fun obtener(): ByteArray }
 
-/** Una copia automática guardada en el móvil. [motivo]: «restaurar» o «actualizar». */
+/** Una copia automática guardada en el móvil. [motivo]: «restaurar», «actualizar» o «sincronizar». */
 data class CopiaPrevia(val archivo: File, val motivo: String, val fecha: Long)
 
 /**
- * Copias de lo que hay antes de restaurar o de actualizar, en la carpeta privada de la app. Se conservan las tres últimas de
- * antes de restaurar y la última de antes de actualizar.
+ * Copias de lo que hay antes de restaurar, de actualizar o de recibir correcciones de la hoja de Google, en la carpeta privada de la app. Se conservan las tres últimas de
+ * cada motivo, salvo de antes de actualizar: solo la última.
  * Van cifradas (AES-256-GCM) con una clave que solo sirve en este móvil: por eso no piden contraseña.
  *
  * Formato: «KILOTRAZO-LOCAL-1\n» + iv (12) + datos cifrados con su etiqueta.
@@ -87,6 +87,6 @@ class CopiasPrevias @Inject constructor(@ApplicationContext private val ctx: Con
         const val BITS = 128
         const val IV = 12
         val MAGIA = "KILOTRAZO-LOCAL-1\n".toByteArray(Charsets.US_ASCII)
-        val NOMBRE = Regex("""antes_de_(restaurar|actualizar)_(\d+)\.kilotrazo""")
+        val NOMBRE = Regex("""antes_de_(restaurar|actualizar|sincronizar)_(\d+)\.kilotrazo""")
     }
 }
