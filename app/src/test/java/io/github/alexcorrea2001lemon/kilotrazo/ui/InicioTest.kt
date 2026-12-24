@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class InicioTest : BaseUi() {
     private suspend fun inicio(cumple: (InicioUi) -> Boolean = { true }) =
-        crear(InicioViewModel(pesos, ajustes, reloj)).ui.hasta { !it.cargando && cumple(it) }
+        crear(InicioViewModel(pesos, ajustes, drive, reloj)).ui.hasta { !it.cargando && cumple(it) }
 
     @Test fun vacio() = runBlocking {
         val u = inicio()
@@ -84,7 +84,7 @@ class InicioTest : BaseUi() {
 
     @Test fun alCambiarElDiaCambiaLaSemana() = runBlocking {
         conPeso(15, 78_400)
-        val vm = crear(InicioViewModel(pesos, ajustes, reloj))
+        val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj))
         vm.ui.hasta { it.semana?.media == "78,4 kg" }
         reloj.fecha = d(18)
         vm.alVolver()

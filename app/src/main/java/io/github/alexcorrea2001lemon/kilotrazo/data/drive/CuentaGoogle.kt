@@ -29,12 +29,22 @@ sealed interface ResultadoConexion {
     data class Error(val mensaje: String) : ResultadoConexion
 }
 
+/** El permiso de Google. En las pruebas, uno de mentira. */
+interface PermisoGoogle {
+    suspend fun conectar(correo: String?, elegirCarpeta: Boolean): ResultadoConexion
+    /** Lo que ha pasado en la ventana de Google. */
+    suspend fun resultado(datos: Intent?): ResultadoConexion
+    /** Para trabajar en segundo plano, sin enseñar nada. */
+    suspend fun token(correo: String?, renovar: Boolean): String
+    fun olvidar()
+}
+
 /**
  * Permiso de Google solo para lo que crea la app y la carpeta que se elija (`drive.file`). No hace falta ningún identificador en el
  * código: Google reconoce la app por su paquete y su firma. El permiso vive en memoria: nunca se guarda.
  */
 @Singleton
-class CuentaGoogle @Inject constructor(@ApplicationContext private val context: Context) {
+class CuentaGoogle @Inject constructor(@ApplicationContext private val context: Context) : PermisoGoogle {
     private val cliente get() = Identity.getAuthorizationClient(context)
     @Volatile private var ultimo: String? = null
 
@@ -51,10 +61,9 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
             }
         }.build()
 
-    suspend fun conectar(correo: String?, elegirCarpeta: Boolean): ResultadoConexion = seguro { leer(cliente.authorize(peticion(correo, elegirCarpeta)).await()) }
+    override suspend fun conectar(correo: String?, elegirCarpeta: Boolean): ResultadoConexion = seguro { leer(cliente.authorize(peticion(correo, elegirCarpeta)).await()) }
 
-    /** Lo que ha pasado en la ventana de Google. */
-    suspend fun resultado(datos: Intent?): ResultadoConexion = seguro { leer(cliente.getAuthorizationResultFromIntent(datos)) }
+    override suspend fun resultado(datos: Intent?): ResultadoConexion = seguro { leer(cliente.getAuthorizationResultFromIntent(datos)) }
 
     private fun leer(r: AuthorizationResult): ResultadoConexion {
         val ventana = r.pendingIntent
@@ -63,8 +72,7 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
         return ResultadoConexion.Conectado(r.tokenResponseParams?.getString("picked_file_ids")?.split(',')?.firstOrNull { it.isNotBlank() }?.trim())
     }
 
-    /** Para trabajar en segundo plano, sin enseñar nada. */
-    suspend fun token(correo: String?, renovar: Boolean): String {
+    override suspend fun token(correo: String?, renovar: Boolean): String {
         ultimo?.let { t -> if (!renovar) return t else runCatching { cliente.clearToken(ClearTokenRequest.builder().setToken(t).build()).await() } }
         ultimo = null
         return when (val r = conectar(correo, elegirCarpeta = false)) {
@@ -74,7 +82,7 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
         }
     }
 
-    fun olvidar() { ultimo = null }
+    override fun olvidar() { ultimo = null }
 
     private suspend fun seguro(bloque: suspend () -> ResultadoConexion): ResultadoConexion = try {
         bloque()

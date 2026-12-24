@@ -6,12 +6,18 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.alexcorrea2001lemon.kilotrazo.data.RelojFijo
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.KiloTrazoDb
 import io.github.alexcorrea2001lemon.kilotrazo.data.dbPrueba
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.FakeNube
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Sincronizador
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.SyncDb
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DeshacerRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
@@ -50,6 +56,10 @@ abstract class BaseUi {
     protected lateinit var deshacer: DeshacerRepo
     protected lateinit var ajustes: AjustesRepo
 
+    protected val nube = FakeNube()
+    protected lateinit var dbSync: SyncDb
+    protected lateinit var drive: Sincronizador
+
     @Before fun prepararBase() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = dbPrueba()
@@ -59,6 +69,8 @@ abstract class BaseUi {
         papelera = PapeleraRepo(db, reloj) {}
         deshacer = DeshacerRepo(db, reloj) {}
         ajustes = AjustesRepo(PreferenceDataStoreFactory.create { File(tmp.root, "ajustes.preferences_pb") })
+        dbSync = Room.inMemoryDatabaseBuilder(ctx, SyncDb::class.java).allowMainThreadQueries().build()
+        drive = Sincronizador(db, dbSync.sync(), reloj, CopiaLocal(db, ajustes) {}, CopiasPrevias(ctx) { ByteArray(32) }) { nube }
         runBlocking { medidas.prepararTipos() }
     }
 
@@ -72,7 +84,7 @@ abstract class BaseUi {
     @After fun cerrarBase() {
         vivos.clear()
         runBlocking { withTimeoutOrNull(10_000) { tareas.joinAll() } }
-        db.close(); Dispatchers.resetMain()
+        db.close(); dbSync.close(); Dispatchers.resetMain()
     }
 
     protected suspend fun conPeso(dia: Int, gramos: Int) =

@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -78,6 +79,10 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Hecho
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.IconosDeSistema
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.fondoTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.ConflictosScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.DriveScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.DriveViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.resumenDrive
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleScreen
@@ -107,7 +112,9 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
     val esPrincipal = ruta in Rutas.PRINCIPALES
     LaunchedEffect(destino) { if (destino != null) { nav.navigate(destino) { launchSingleTop = true }; alLlegar() } }
     val conBarra = ruta == Rutas.INICIO
-    IconosDeSistema(conBarra, sobreCabecera = esPrincipal && !LocalBloqueada.current)
+    // Las que tienen arriba la cabecera azul, de lado a lado.
+    val conCabecera = esPrincipal || ruta == Rutas.DRIVE
+    IconosDeSistema(conBarra, sobreCabecera = conCabecera && !LocalBloqueada.current)
     // Tablet, plegable abierto o móvil en horizontal: barra lateral y contenido centrado.
     val ancha = LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
@@ -125,7 +132,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
         val c = LocalColoresKiloTrazo.current
         // En pantallas anchas la hora y la batería caen sobre partes claras: detrás sigue la cabecera de lado a lado.
         Column(Modifier.fillMaxSize().background(c.hoja)) {
-        val franja = ancha && esPrincipal
+        val franja = ancha && conCabecera
         if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (conBarra) Modifier.background(c.fondoTrazo()) else Modifier.background(c.cabecera)))
         // En horizontal, los botones de Android y la cámara quedan a los lados.
         Row(Modifier.weight(1f).fillMaxWidth().then(if (franja) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
@@ -184,7 +191,7 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
     composable(Rutas.INICIO) {
         InicioScreen(
             hiltViewModel(), relleno, alAjustes = { nav.navigate(Rutas.AJUSTES) }, alPeso = { nav.navigate(Rutas.peso()) { launchSingleTop = true } }, alAltura = { nav.navigate(Rutas.ALTURA) },
-            alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) }, alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) },
+            alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) }, alDrive = { nav.navigate(Rutas.DRIVE) }, alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) },
         )
     }
     composable(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
@@ -200,7 +207,12 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
         val id = e.arguments?.getString("id").orEmpty()
         DetalleScreen(hiltViewModel(), volver, alEditar = { nav.navigate(Rutas.peso(id)) }, alBorrar = alCambiar)
     }
-    pantalla(Rutas.AJUSTES) { AjustesScreen(hiltViewModel(), volver) { nav.navigate(it) } }
+    pantalla(Rutas.AJUSTES) {
+        val drive by hiltViewModel<DriveViewModel>().ui.collectAsStateWithLifecycle()
+        AjustesScreen(hiltViewModel(), resumenDrive(drive.e), volver) { nav.navigate(it) }
+    }
+    composable(Rutas.DRIVE) { DriveScreen(hiltViewModel(), volver) { nav.navigate(Rutas.CONFLICTOS) { launchSingleTop = true } } }
+    pantalla(Rutas.CONFLICTOS) { ConflictosScreen(hiltViewModel(), volver) }
     pantalla(Rutas.ACERCA) { AcercaScreen(hiltViewModel(), hiltViewModel(), volver) }
     pantalla(Rutas.APARIENCIA) { AparienciaScreen(hiltViewModel(), volver) }
     pantalla(Rutas.UNIDADES) { UnidadesScreen(hiltViewModel(), volver) { nav.navigate(Rutas.ALTURA) } }

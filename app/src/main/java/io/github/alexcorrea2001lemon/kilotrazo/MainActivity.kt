@@ -77,7 +77,7 @@ class MainActivity : FragmentActivity() {
                         Box(if (cerrada) Modifier.clearAndSetSemantics { } else Modifier) {
                             val destino by vm.destino.collectAsStateWithLifecycle()
                             if (a.bienvenidaVista) AppKiloTrazo(destino, alLlegar = { vm.destino.value = null }, alDeshacer = vm::ofrecerDeshacer)
-                            else Bienvenida(a, hiltViewModel(), alTerminar = { vm.terminarBienvenida(Rutas.ALTURA) }, alRestaurar = { vm.terminarBienvenida(Rutas.DATOS) })
+                            else Bienvenida(a, hiltViewModel(), alTerminar = { vm.terminarBienvenida(Rutas.ALTURA) }, alDrive = { vm.terminarBienvenida(Rutas.DRIVE) }, alRestaurar = { vm.terminarBienvenida(Rutas.DATOS) })
                         }
                         if (!cerrada) CapaHecho() else PantallaBloqueo(a.icono)
                     }

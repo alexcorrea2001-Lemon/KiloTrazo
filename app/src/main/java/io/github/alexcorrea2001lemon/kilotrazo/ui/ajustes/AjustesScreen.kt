@@ -11,7 +11,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
 @Composable
-fun AjustesScreen(vm: AjustesViewModel, alVolver: () -> Unit, ir: (String) -> Unit) = PantallaAjustes("Ajustes", alVolver) {
+fun AjustesScreen(vm: AjustesViewModel, drive: String, alVolver: () -> Unit, ir: (String) -> Unit) = PantallaAjustes("Ajustes", alVolver) {
     val a by vm.ajustes.collectAsStateWithLifecycle()
     Tarjeta(relleno = false) {
         OpcionAjuste(Iconos.Paleta, "Apariencia", "Tema, color, icono y texto") { ir(Rutas.APARIENCIA) }
@@ -19,7 +19,9 @@ fun AjustesScreen(vm: AjustesViewModel, alVolver: () -> Unit, ir: (String) -> Un
         OpcionAjuste(Iconos.Medida, "Unidades y altura", "kg o lb, y tu altura para el IMC") { ir(Rutas.UNIDADES) }
     }
     Tarjeta(relleno = false) {
-        OpcionAjuste(Iconos.Descargar, "Copias de seguridad", "Guarda y recupera todos tus datos") { ir(Rutas.DATOS) }
+        OpcionAjuste(Iconos.Nube, "Google Drive", drive) { ir(Rutas.DRIVE) }
+        Linea()
+        OpcionAjuste(Iconos.Descargar, "Copias en un archivo", "Guarda y recupera todos tus datos") { ir(Rutas.DATOS) }
         Linea()
         OpcionAjuste(Iconos.Papelera, "Papelera", "Recupera lo que hayas borrado") { ir(Rutas.PAPELERA) }
         Linea()

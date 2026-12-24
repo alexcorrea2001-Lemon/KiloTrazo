@@ -31,7 +31,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
 /** Primera vez: qué hace la app, dónde están los datos y las unidades. Una sola pantalla. */
 @Composable
-fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit, alRestaurar: () -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit, alDrive: () -> Unit, alRestaurar: () -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.l, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
@@ -40,11 +40,13 @@ fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit, a
         ImagenLogo(ajustes.icono, Modifier.size(104.dp))
         Text("KiloTrazo", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Text("Apunta tu peso y mira cómo evoluciona. Sin objetivos ni recordatorios.", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Text("Tus datos se guardan cifrados en este móvil. Nadie más los ve.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = suave)
+        Text("Tus datos se guardan cifrados en este móvil. Si quieres, también en tu Google Drive.", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = suave)
         Unidades("Peso") { UnidadPeso.entries.forEach { u -> FilterChip(ajustes.unidadPeso == u, { vm.unidadPeso(u) }, { Text(u.simbolo) }) } }
         Unidades("Altura") { UnidadLongitud.entries.forEach { u -> FilterChip(ajustes.unidadLongitud == u, { vm.unidadLongitud(u) }, { Text(u.nombre) }) } }
         BotonPrincipal("Empezar", alPulsar = alTerminar)
-        TextButton(onClick = alRestaurar) { Text("Ya tengo una copia") }
+        Text("¿Ya la usabas en otro móvil?", style = MaterialTheme.typography.bodyMedium, color = suave)
+        TextButton(onClick = alDrive) { Text("Recuperar desde Google Drive") }
+        TextButton(onClick = alRestaurar) { Text("Recuperar desde un archivo") }
     }
 }
 

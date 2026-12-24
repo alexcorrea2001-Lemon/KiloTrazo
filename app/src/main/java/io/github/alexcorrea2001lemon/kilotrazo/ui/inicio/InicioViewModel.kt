@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.convieneCopia
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.EstadoDrive
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Sincronizador
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
@@ -30,8 +32,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 internal const val SIN_REGISTROS = "Sin registros"
@@ -59,12 +64,15 @@ data class InicioUi(
     val primerRegistro: LocalDate? = null,
     /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
     val avisoCopia: Boolean = false,
+    /** Algo de Drive que no puede esperar a que se entre en Ajustes. */
+    val avisoDrive: String? = null,
 )
 
 @HiltViewModel
 class InicioViewModel @Inject constructor(
     pesos: PesosRepo,
     ajustes: AjustesRepo,
+    drive: Sincronizador,
     private val reloj: Reloj,
 ) : ViewModel() {
     /** Cambia si la app sigue abierta al pasar la medianoche. */
@@ -94,9 +102,15 @@ class InicioViewModel @Inject constructor(
             hoy = hoy,
             primerRegistro = ps.lastOrNull()?.fecha,
         )
-    }.combine(ajustes.ultimaCopia) { u, copia ->
-        u.copy(avisoCopia = convieneCopia(copia?.let(LocalDate::ofEpochDay), u.primerRegistro, reloj.hoy()))
+    }.combine(combine(ajustes.ultimaCopia, drive.estado, ::Pair)) { u, (archivo, e) ->
+        val enDrive = e.ultimaCopia?.let(::dia)
+        u.copy(
+            avisoCopia = convieneCopia(listOfNotNull(archivo?.let(LocalDate::ofEpochDay), enDrive).maxOrNull(), u.primerRegistro, reloj.hoy()),
+            avisoDrive = avisoDrive(e, e.ultima?.let { ChronoUnit.DAYS.between(dia(it), reloj.hoy()) }),
+        )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUi())
+
+    private fun dia(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
 
     private fun resumenCorto(titulo: String, puntos: List<Punto>, p: Periodo, hoy: LocalDate, f: Formato): ResumenCorto? {
         if (puntos.isEmpty()) return null
@@ -115,4 +129,16 @@ class InicioViewModel @Inject constructor(
 
         fun ultimosDias(hoy: LocalDate): ClosedRange<LocalDate> = hoy.minusDays(DIAS_GRAFICA - 1)..hoy
     }
+}
+
+private const val DIAS_SIN_GUARDAR = 3L
+
+/** Un fallo suelto no se cuenta: se arregla solo. [dias]: desde la última vez que se guardó bien. */
+internal fun avisoDrive(e: EstadoDrive, dias: Long?): String? = when {
+    !e.conectado -> null
+    e.reconectar -> "Google pide que vuelvas a dar permiso para guardar en tu Drive."
+    e.faltan > 0 -> "En tu hoja de Drive faltan ${e.faltan} pesos. Elige qué hacer con ellos."
+    e.conflictos > 0 -> if (e.conflictos == 1) "Un peso no coincide con el de tu hoja de Drive." else "${e.conflictos} pesos no coinciden con los de tu hoja de Drive."
+    e.error != null && dias != null && dias >= DIAS_SIN_GUARDAR -> "Hace $dias días que no se guarda nada en tu Drive."
+    else -> null
 }

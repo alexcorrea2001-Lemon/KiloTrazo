@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.CambioEntity
+import io.github.alexcorrea2001lemon.kilotrazo.data.db.Origen
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
@@ -55,7 +56,7 @@ class DetalleViewModel @Inject constructor(
         DetalleUi(
             id, x.nombre, f.valor(x.tipoId, x.valor), fechaLarga(x.fecha), x.hora?.let(::textoHora),
             if (x.diferencia != null && anterior != null) "${f.diferencia(x.tipoId, x.diferencia)} desde el ${fechaCorta(anterior)}" else null,
-            a.altura?.let { f.imc(imcMilesimas(x.valor, it)) }, x.notas, cambios.map { CambioUi(texto(it, x.nombre, x.tipoId, f), momento(it.momento, reloj.hoy())) },
+            a.altura?.let { f.imc(imcMilesimas(x.valor, it)) }, x.notas, cambios.map { CambioUi(texto(it, x.nombre, x.tipoId, f), momento(it.momento, reloj.hoy()) + if (it.origen == Origen.ORDENADOR) ", desde la hoja de Drive" else "") },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

@@ -13,6 +13,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.drive.AbrirNube
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.ApiGoogle
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.AvisoDrive
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.CuentaGoogle
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.PermisoGoogle
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.SyncDao
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.SyncDb
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.AvisoCambios
@@ -31,7 +32,10 @@ object DriveModule {
     }
 
     @Provides
-    fun nube(cliente: OkHttpClient, cuenta: CuentaGoogle): AbrirNube = AbrirNube { correo -> ApiGoogle(cliente, BuildConfig.APPLICATION_ID, { renovar -> cuenta.token(correo, renovar) }) }
+    fun nube(cliente: OkHttpClient, cuenta: PermisoGoogle): AbrirNube = AbrirNube { correo -> ApiGoogle(cliente, BuildConfig.APPLICATION_ID, { renovar -> cuenta.token(correo, renovar) }) }
+
+    @Provides
+    fun permiso(c: CuentaGoogle): PermisoGoogle = c
 
     /** Cada cambio en los registros se guarda en Drive un poco después, si está conectado. */
     @Provides

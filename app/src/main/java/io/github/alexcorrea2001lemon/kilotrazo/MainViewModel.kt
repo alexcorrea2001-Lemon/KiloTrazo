@@ -14,6 +14,8 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.esMasNueva
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Sincronizador
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.TrabajoSync
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DeshacerRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
@@ -42,6 +44,7 @@ class MainViewModel @Inject constructor(
     private val reloj: Reloj,
     private val actualizador: Actualizador,
     private val copiasPrevias: CopiasPrevias,
+    drive: Sincronizador,
 ) : ViewModel() {
     /** Nulo mientras se leen los ajustes (la pantalla de inicio de Android sigue visible). */
     val ajustes: StateFlow<Ajustes?> = ajustesRepo.ajustes.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -62,6 +65,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             ajustesRepo.ajustes.map { it.buscarActualizaciones }.distinctUntilChanged().collect { TrabajoActualizaciones.programar(ctx, it && BuildConfig.SE_ACTUALIZA) }
         }
+        viewModelScope.launch { drive.estado.map { it.conectado to it.soloWifi }.distinctUntilChanged().collect { (conectado, wifi) -> TrabajoSync.programar(ctx, conectado, wifi) } }
     }
 
     fun alVolver() { viewModelScope.launch(Dispatchers.IO) { mantenimientoDiario() } }

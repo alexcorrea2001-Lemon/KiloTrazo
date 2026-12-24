@@ -17,6 +17,8 @@ object Rutas {
     const val SEGURIDAD = "ajustes/seguridad"
     const val UNIDADES = "ajustes/unidades"
     const val DATOS = "ajustes/copias"
+    const val DRIVE = "ajustes/drive"
+    const val CONFLICTOS = "ajustes/drive/conflictos"
     const val PAPELERA = "ajustes/papelera"
     const val ACERCA = "ajustes/acerca"
 

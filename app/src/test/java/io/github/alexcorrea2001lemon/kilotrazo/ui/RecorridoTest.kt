@@ -42,12 +42,12 @@ class RecorridoTest : BaseUi() {
         var pantalla by mutableStateOf("peso")
         var ultimo: Deshacer? = null
         val form = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj))
-        val inicio = crear(InicioViewModel(pesos, ajustes, reloj))
+        val inicio = crear(InicioViewModel(pesos, ajustes, drive, reloj))
         val historial = crear(HistorialViewModel(pesos, ajustes, reloj))
         compose.setContent {
             when (pantalla) {
                 "peso" -> FormularioPesoScreen(form, alVolver = { pantalla = "inicio" }, alGuardar = { _, d -> ultimo = d })
-                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {})
+                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {}, {})
                 else -> HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d })
             }
         }

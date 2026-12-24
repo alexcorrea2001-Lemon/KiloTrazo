@@ -53,7 +53,7 @@ import java.time.YearMonth
 
 @Composable
 fun InicioScreen(
-    vm: InicioViewModel, relleno: PaddingValues, alAjustes: () -> Unit, alPeso: () -> Unit, alAltura: () -> Unit, alDetalle: (String) -> Unit, alCopias: () -> Unit, alPeriodo: (Periodo) -> Unit,
+    vm: InicioViewModel, relleno: PaddingValues, alAjustes: () -> Unit, alPeso: () -> Unit, alAltura: () -> Unit, alDetalle: (String) -> Unit, alCopias: () -> Unit, alDrive: () -> Unit, alPeriodo: (Periodo) -> Unit,
 ) {
     val u by vm.ui.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
@@ -84,7 +84,8 @@ fun InicioScreen(
                     Altura(u, alAltura)
                 }
             }
-            if (u.avisoCopia) AvisoCopia(alCopias)
+            u.avisoDrive?.let { AvisoInicio("Google Drive", it, "Ver qué pasa", alDrive) }
+            if (u.avisoCopia) AvisoInicio("Guarda una copia", "Hace un mes o más que no guardas una copia. Si pierdes el móvil sin ella, perderías tus registros.", "Guardar una copia", alCopias)
             if (!u.cargando) BotonPrincipal(u.textoBoton, alPulsar = alPeso)
         },
     )
@@ -126,10 +127,10 @@ private fun UltimoPeso(u: InicioUi, alDetalle: () -> Unit) {
 }
 
 @Composable
-private fun AvisoCopia(alCopias: () -> Unit) = Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
-    Text("Guarda una copia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Text("Hace un mes o más que no guardas una copia. Si pierdes el móvil sin ella, perderías tus registros.")
-    TextButton(onClick = alCopias) { Text("Guardar una copia") }
+private fun AvisoInicio(titulo: String, texto: String, boton: String, alPulsar: () -> Unit) = Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
+    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(texto)
+    TextButton(onClick = alPulsar) { Text(boton) }
 }
 
 /** Dos datos, uno al lado del otro; con el texto grande, uno debajo del otro. */

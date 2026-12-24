@@ -44,7 +44,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
         if (uri != null) vm.guardar(uri)
     }
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> if (uri != null) vm.abrir(uri) }
-    PantallaAjustes("Copias de seguridad", alVolver) {
+    PantallaAjustes("Copias en un archivo", alVolver) {
         if (e.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
         Tarjeta(relleno = false) {
             OpcionAjuste(Iconos.Descargar, "Guardar una copia", textoUltimaCopia(dias)) { vm.preparar(null); guardar.launch(vm.nombreArchivo()) }
