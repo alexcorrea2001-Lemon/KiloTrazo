@@ -189,10 +189,12 @@ class Sincronizador @Inject constructor(
     private suspend fun crearDentro(n: Nube, nombre: String, tipo: TipoArchivo): String {
         val elegida = sync.meta(Meta.CARPETA)
         if (elegida != null) try {
-            return n.crear(nombre, tipo, elegida)
+            // En una carpeta que está en la papelera se puede crear, pero lo creado nace borrado.
+            n.crear(nombre, tipo, elegida).let { if (n.archivo(it) != null) return it }
+            sync.meta(Meta.NOTA, OTRA_CARPETA)
         } catch (e: ErrorDrive) {
             if (!noDeja(e)) throw e
-            sync.meta(Meta.NOTA, "No se ha podido guardar en la carpeta que habías elegido. Ahora todo está en «$CARPETA», en Mi unidad; desde Drive puedes moverla a donde quieras.")
+            sync.meta(Meta.NOTA, OTRA_CARPETA)
         }
         val propia = n.propios(TipoArchivo.CARPETA).firstOrNull { it.id != elegida } ?: ArchivoDrive(n.crear(CARPETA, TipoArchivo.CARPETA, null), CARPETA)
         sync.meta(Meta.CARPETA, propia.id)
@@ -349,5 +351,6 @@ class Sincronizador @Inject constructor(
         const val CARPETA = "KiloTrazo"
         const val CARPETA_COPIAS = "Copias de seguridad"
         private const val INTENTOS = 3
+        private const val OTRA_CARPETA = "No se ha podido guardar en la carpeta que habías elegido. Ahora todo está en «$CARPETA», en Mi unidad; desde Drive puedes moverla a donde quieras."
     }
 }

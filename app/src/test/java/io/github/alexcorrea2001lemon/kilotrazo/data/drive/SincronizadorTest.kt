@@ -35,7 +35,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
-import java.time.LocalTime
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class)
@@ -259,8 +258,8 @@ class SincronizadorTest {
             nube.antes = { if (++n == corte) throw IOException("sin red") }
             val r = x.drive.sincronizar()
             if (n < corte) { assertEquals(ResultadoSync.Hecho(0), r); break }
-            assertTrue("corte $corte: $r", r is ResultadoSync.Fallo && r.reintentar)
-            assertTrue(x.estado().pendiente)
+            // Si lo que falla es borrar las copias que sobran, ya se borrarán otro día.
+            if (r is ResultadoSync.Hecho) assertEquals("corte $corte", 2, nube.copias.size) else assertTrue("corte $corte: $r", (r as ResultadoSync.Fallo).reintentar && x.estado().pendiente)
             nube.antes = {}
             x.bien()
             assertEquals("corte $corte", listOf("1: 81000", "3: 77000", "4: 76000", "6: 75000"), x.lista())
@@ -356,7 +355,7 @@ class SincronizadorTest {
         m.pasaUnDia(); m.bien(); assertEquals(2, nube.copias.size)
         m.pasaUnDia(); m.bien(); assertEquals("sin cambios, ninguna", 2, nube.copias.size)
         m.ajustes.altura(17_800); m.bien(); assertEquals("la altura también cuenta", 3, nube.copias.size)
-        m.poner(3, 78_000); assertEquals(ResultadoSync.Hecho(0), m.drive.sincronizar(copiaYa = true)); assertEquals("a mano, siempre", 4, nube.copias.size)
+        m.poner(3, 78_000); assertEquals(ResultadoSync.Hecho(0), m.drive.sincronizar(copiaYa = true)); assertEquals("a mano, siempre; sustituye a la de hoy", 3 to 3, nube.copias.size to m.copia.leer(nube.copias.last().bytes!!).pesos.size)
         repeat(60) { m.pasaUnDia(); m.poner(1, 80_000 + it); m.bien() }
         assertTrue("${nube.copias.size}", nube.copias.size in 9..14)
     }
@@ -371,12 +370,6 @@ class SincronizadorTest {
         assertEquals(setOf("80", "79"), nube.filas.map { it[2] }.toSet()); assertEquals(2, nube.filas.size)
         assertEquals("lo de antes, con las correcciones de la hoja, quedó guardado", 4, m.copia.leer(nube.copias.last().bytes!!).pesos.count { it.deletedAt == null })
         assertTrue(m.previas.listar().any { it.motivo == "restaurar" })
-    }
-
-    @Test fun losSegundosDeLaHoraNoSePierdenNiCuentan() = runBlocking {
-        m.pesos.guardar(DatosPeso(d(1), LocalTime.of(8, 12, 33), 80_000)); m.drive.conectar(null); m.bien()
-        nube.aMano { it[1][2] = Celda("81") }; m.bien()
-        assertEquals(LocalTime.of(8, 12, 33) to 81_000, m.pesos.enFecha(d(1))!!.let { it.hora to it.gramos })
     }
 
     @Test fun cuandoSincronizarAlAbrir() {

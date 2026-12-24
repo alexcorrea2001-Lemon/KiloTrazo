@@ -36,11 +36,9 @@ class PesosSync(private val db: KiloTrazoDb, private val reloj: Reloj) {
                 p == null -> if (previo != null) { db.pesos().actualizar(previo.borrado(ahora)); anotar(id, ahora, Anotacion("borrado")) }
                 previo == null -> { db.pesos().guardarNuevo(PesoEntity(id, p.fecha, p.hora, p.gramos, p.notas, ahora, ahora)); anotar(id, ahora, Anotacion("creado", null, p.gramos)) }
                 else -> {
-                    // La hoja no lleva los segundos: si la hora no ha cambiado, se conserva la que había.
-                    val hora = if (previo.comoHoja().hora == p.hora) previo.hora else p.hora
-                    db.pesos().actualizar(previo.copy(fecha = p.fecha, hora = hora, gramos = p.gramos, notas = p.notas, updatedAt = ahora, deletedAt = null, fechaActiva = p.fecha))
+                    db.pesos().actualizar(previo.copy(fecha = p.fecha, hora = p.hora, gramos = p.gramos, notas = p.notas, updatedAt = ahora, deletedAt = null, fechaActiva = p.fecha))
                     if (previo.deletedAt != null) anotar(id, ahora, Anotacion("recuperado"))
-                    anotar(id, ahora, *diferencias(Anotacion("valor", previo.gramos, p.gramos), Anotacion("fecha", previo.fecha, p.fecha), Anotacion("hora", previo.hora, hora), Anotacion("notas", previo.notas, p.notas)))
+                    anotar(id, ahora, *diferencias(Anotacion("valor", previo.gramos, p.gramos), Anotacion("fecha", previo.fecha, p.fecha), Anotacion("hora", previo.hora, p.hora), Anotacion("notas", previo.notas, p.notas)))
                 }
             }
         }
