@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearPeso
@@ -59,6 +60,7 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
     LaunchedEffect(Unit) {
         vm.hecho.collect { d -> alGuardar(if (d.creados.isNotEmpty()) "Peso guardado" else "Peso actualizado", d); alVolver() }
     }
+    LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
     val gestor = LocalFocusManager.current
     var enNotas by remember { mutableStateOf(false) }
     val conTecladoMovil = enNotas && WindowInsets.isImeVisible
@@ -95,14 +97,14 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
         is AvisoForm.CambioRaro -> Dialogo(
             onDismissRequest = vm::cerrarAviso,
             title = { Text("¿Está bien el peso?") },
-            text = { Text("${e.texto} ${e.unidad.simbolo} es muy distinto de los ${formatearPeso(a.cercano.gramos, e.unidad)} del ${fechaCorta(a.cercano.fecha)}.") },
+            text = { Text("${e.texto} ${e.unidad.simbolo} es muy distinto ${if (e.discreto) "del" else "de los ${formatearPeso(a.cercano.gramos, e.unidad)} del"} ${fechaCorta(a.cercano.fecha)}.") },
             confirmButton = { Button(onClick = { vm.guardar(confirmado = true) }) { Text("Está bien") } },
             dismissButton = { TextButton(onClick = vm::cerrarAviso) { Text("Corregir") } },
         )
         is AvisoForm.Ocupado -> Dialogo(
             onDismissRequest = vm::cerrarAviso,
             title = { Text("Ese día ya tiene un peso") },
-            text = { Text("El ${fechaCorta(a.existente.fecha)} apuntaste ${formatearPeso(a.existente.gramos, e.unidad)}. Si lo sustituyes, el anterior irá a la papelera.") },
+            text = { Text("El ${fechaCorta(a.existente.fecha)} ya apuntaste ${if (e.discreto) "tu peso" else formatearPeso(a.existente.gramos, e.unidad)}. Si lo sustituyes, el anterior irá a la papelera.") },
             confirmButton = { Button(onClick = { vm.guardar(confirmado = true, sustituir = true) }) { Text("Sustituir") } },
             dismissButton = {
                 Row {
@@ -127,12 +129,16 @@ private fun ValorGrande(e: EstadoFormPeso, alTocar: (Int) -> Unit) {
         Row(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.semantics(mergeDescendants = true) {
-                contentDescription = if (e.texto.isEmpty()) "Peso vacío" else "Peso: ${e.texto} ${e.unidad.simbolo}"
+                contentDescription = when {
+                    e.texto.isEmpty() -> "Peso vacío"
+                    e.tapado -> "Peso oculto"
+                    else -> "Peso: ${e.texto} ${e.unidad.simbolo}"
+                }
                 liveRegion = LiveRegionMode.Polite
             },
         ) {
             Text(
-                e.texto.ifEmpty { "0,0" }, fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                if (e.tapado) "••" else e.texto.ifEmpty { "0,0" }, fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 color = if (suave) c.textoSuave else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.displayMedium, onTextLayout = { disposicion = it },
                 modifier = Modifier.clearAndSetSemantics {}
@@ -149,6 +155,7 @@ private fun ValorGrande(e: EstadoFormPeso, alTocar: (Int) -> Unit) {
             Text(" ${e.unidad.simbolo}", style = MaterialTheme.typography.headlineSmall, color = c.textoSuave, modifier = Modifier.clearAndSetSemantics {}.padding(bottom = Espacio.s))
         }
         val nota = e.error ?: when {
+            e.tapado -> "Oculto. Escribe el nuevo para cambiarlo"
             e.esSugerencia -> "Tu último peso. Escribe el nuevo o ajústalo con ±0,1"
             e.intacto -> "Escribe el nuevo o toca una cifra para cambiarla"
             else -> null

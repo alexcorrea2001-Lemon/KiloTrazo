@@ -2,6 +2,8 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +48,7 @@ class DatosViewModel @Inject constructor(
     private val copia: CopiaLocal,
     private val ajustes: AjustesRepo,
     private val reloj: Reloj,
+    private val guardado: SavedStateHandle,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoDatos())
     val estado: StateFlow<EstadoDatos> = _estado
@@ -58,7 +61,20 @@ class DatosViewModel @Inject constructor(
 
     fun nombreArchivo(): String = "KiloTrazo_copia_${LocalDateTime.of(reloj.hoy(), reloj.hora()).format(FORMATO)}.kilotrazo"
 
-    fun guardar(destino: Uri, contrasena: String?) = trabajar {
+    /** Solo en memoria: una contraseña no debe quedar escrita en ningún sitio. */
+    private var clave: String? = null
+
+    /** Antes de elegir dónde se guarda. Se anota si la copia debía ir protegida, aunque Android cierre la app mientras tanto. */
+    fun preparar(contrasena: String?) { clave = contrasena; guardado[PROTEGIDA] = contrasena != null }
+
+    fun guardar(destino: Uri) = trabajar {
+        val contrasena = clave
+        clave = null
+        if (guardado.get<Boolean>(PROTEGIDA) == true && contrasena == null) {
+            // Se ha perdido la contraseña: nunca se guarda sin proteger lo que se pidió protegido.
+            withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(ctx.contentResolver, destino) } }
+            throw CopiaInvalida("No se ha guardado la copia porque Android cerró la app a medias. Vuelve a escribir la contraseña.")
+        }
         val bytes = copia.exportar(reloj.ahoraMs(), contrasena)
         withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(destino, "wt")!!.use { it.write(bytes) } }
         ajustes.ultimaCopiaLocal(reloj.hoy().toEpochDay())
@@ -132,6 +148,7 @@ class DatosViewModel @Inject constructor(
     }
 
     private companion object {
+        const val PROTEGIDA = "copia_protegida"
         val FORMATO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm")
         val PREVIA = Regex("""antes_de_(restaurar|actualizar)_(\d+)\.kilotrazo""")
     }

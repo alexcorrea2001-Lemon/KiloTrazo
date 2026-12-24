@@ -1,6 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
@@ -106,6 +107,8 @@ fun PantallaBloqueo(logo: Logo) {
     var error by remember { mutableStateOf("") }
     fun pedir() = actividad?.let { Bloqueo.pedir(it, "Desbloquear KiloTrazo", alConseguir = { Cerrojo.desbloquear() }, alFallar = { m -> error = m }) }
     LaunchedEffect(Unit) { pedir() }
+    // «Atrás» sale de la app. Sin esto cerraría la pantalla escondida detrás y se perdería lo que se estaba escribiendo.
+    BackHandler { actividad?.moveTaskToBack(true) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().padding(Espacio.xxl),

@@ -16,6 +16,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +33,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
 /** Primera vez: qué hace la app, dónde están los datos y las unidades. Una sola pantalla. */
 @Composable
-fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit, alRestaurar: () -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Espacio.xxl),
         verticalArrangement = Arrangement.spacedBy(Espacio.l, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
@@ -45,6 +46,7 @@ fun Bienvenida(ajustes: Ajustes, vm: AjustesViewModel, alTerminar: () -> Unit) =
         Unidades("Peso") { UnidadPeso.entries.forEach { u -> FilterChip(ajustes.unidadPeso == u, { vm.unidadPeso(u) }, { Text(u.simbolo) }) } }
         Unidades("Medidas") { UnidadLongitud.entries.forEach { u -> FilterChip(ajustes.unidadLongitud == u, { vm.unidadLongitud(u) }, { Text(u.simbolo) }) } }
         Button(onClick = alTerminar, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Empezar") }
+        TextButton(onClick = alRestaurar) { Text("Ya tengo una copia") }
     }
 }
 

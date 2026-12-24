@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
@@ -29,6 +30,7 @@ fun FormularioMedidasScreen(vm: FormularioMedidasViewModel, alVolver: () -> Unit
     LaunchedEffect(Unit) {
         vm.hecho.collect { d -> alGuardar(if (d.creados.isNotEmpty()) "Medidas guardadas" else "Medidas actualizadas", d); alVolver() }
     }
+    LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
     PantallaConBarra(
         if (e.id != null) "Corregir medida" else "Apuntar medidas", alVolver,
         acciones = { if (e.id == null) TextButton(onClick = alTipos) { Text("Elegir medidas") } },
@@ -46,6 +48,7 @@ fun FormularioMedidasScreen(vm: FormularioMedidasViewModel, alVolver: () -> Unit
                 label = { Text(c.nombre) }, suffix = { Text(e.unidad.simbolo) },
                 supportingText = when {
                     c.error != null -> { { Text(c.error) } }
+                    c.yaGuardada && e.discreto && c.texto.isBlank() -> { { Text("Ya apuntada. Escribe para cambiarla.") } }
                     c.yaGuardada && c.texto.isBlank() -> { { Text("Vacía no se borra. Puedes borrarla desde el historial.") } }
                     c.anterior != null -> { { Text("Anterior: ${c.anterior}") } }
                     else -> null

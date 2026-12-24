@@ -139,4 +139,20 @@ class FormularioMedidasTest : BaseUi() {
         assertEquals(listOf("", ""), campos.take(2).map { it.texto })
         assertEquals(listOf<String?>(null, null), campos.take(2).map { it.anterior })
     }
+
+    @Test fun alPasarAPulgadasLoEscritoSigueSiendoLaMismaMedida() = runBlocking {
+        val vm = form()
+        vm.escribir("cintura", "84")
+        ajustes.unidadLongitud(io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud.IN)
+        vm.estado.hasta { it.campos.first().texto == "33,07" }
+        vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(8_400, medidas.enFecha(d(15)).single().decimasMm)
+    }
+
+    @Test fun cambiarLaHoraSiAlcanzaALasDelDia() = runBlocking {
+        apuntar("cintura", 8_450, 7, "")
+        val vm = form()
+        vm.hora(java.time.LocalTime.of(9, 30)); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(java.time.LocalTime.of(9, 30), medidas.enFecha(d(15)).single().hora)
+    }
 }

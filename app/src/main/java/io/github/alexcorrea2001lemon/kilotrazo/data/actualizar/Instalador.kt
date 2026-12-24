@@ -27,26 +27,24 @@ object Instalador {
         )
     }
 
+    /** Todas las firmas que da Android, por los dos caminos: el nuevo no funciona con archivos APK en Android 9 y 10. */
     @Suppress("DEPRECATION")
     private fun huellas(info: PackageInfo?): Set<String> {
         if (info == null) return emptySet()
-        val firmas = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val nuevas = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.signingInfo?.let { if (it.hasMultipleSigners()) it.apkContentsSigners else it.signingCertificateHistory }
-        } else {
-            info.signatures
-        } ?: return emptySet()
-        return firmas.map { s -> MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
+        } else null
+        return (nuevas.orEmpty().toList() + info.signatures.orEmpty().toList())
+            .map { s -> MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) } }.toSet()
     }
 
     @Suppress("DEPRECATION")
     fun mismaFirma(context: Context, apk: File): Boolean {
         val pm = context.packageManager
-        val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val nueva = pm.getPackageArchiveInfo(apk.absolutePath, flag)
+        val flags = PackageManager.GET_SIGNATURES or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
+        val nueva = pm.getPackageArchiveInfo(apk.absolutePath, flags)
         if (nueva?.packageName != context.packageName) return false
-        val instalada = huellas(pm.getPackageInfo(context.packageName, flag))
-        val archivo = huellas(nueva)
-        return instalada.isNotEmpty() && archivo.isNotEmpty() && instalada.intersect(archivo).isNotEmpty()
+        return huellas(pm.getPackageInfo(context.packageName, flags)).intersect(huellas(nueva)).isNotEmpty()
     }
 
     /** Lanza la instalación. El resultado llega a [ReceptorInstalacion], que borra el archivo. */

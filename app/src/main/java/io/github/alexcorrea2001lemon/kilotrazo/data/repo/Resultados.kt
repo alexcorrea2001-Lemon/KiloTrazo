@@ -16,7 +16,10 @@ data class Deshacer(
     val pesos: List<PesoEntity> = emptyList(),
     val medidas: List<MedidaEntity> = emptyList(),
     val creados: List<String> = emptyList(),
-)
+) {
+    /** No hubo ningún cambio. */
+    val vacio get() = pesos.isEmpty() && medidas.isEmpty() && creados.isEmpty()
+}
 
 sealed interface ResultadoGuardar {
     data class Guardado(val ids: List<String>, val deshacer: Deshacer) : ResultadoGuardar

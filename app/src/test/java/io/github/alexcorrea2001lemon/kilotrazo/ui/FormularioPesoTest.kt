@@ -194,4 +194,23 @@ class FormularioPesoTest : BaseUi() {
         ajustes.modoDiscreto(true)
         assertEquals("", form().texto())
     }
+
+    @Test fun alVolverAlDiaSiguienteHoyEsHoyYLaFechaNoCambia() = runBlocking {
+        val vm = form()
+        vm.escribir("78,4")
+        reloj.fecha = d(16)
+        vm.alVolver()
+        assertEquals(listOf(d(16), d(15), "78,4"), vm.estado.value.let { listOf(it.hoy, it.fecha, it.texto) })
+    }
+
+    @Test fun conLosValoresOcultosSeCorrigeSinEnsenarNada() = runBlocking {
+        val a = conPeso(15, 78_400)
+        ajustes.modoDiscreto(true)
+        val vm = form()
+        assertTrue(vm.estado.value.tapado)
+        vm.teclear("+"); vm.cursor(1)
+        assertTrue("ajustar o tocar no lo descubre", vm.estado.value.tapado)
+        vm.notas("en ayunas"); vm.guardar(); vm.hecho.hasta { true }
+        assertEquals(78_400 to "en ayunas", db.pesos().obtener(a)!!.let { it.gramos to it.notas })
+    }
 }

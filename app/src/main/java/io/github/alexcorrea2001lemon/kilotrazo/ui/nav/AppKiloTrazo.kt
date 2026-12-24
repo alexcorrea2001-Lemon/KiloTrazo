@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -86,9 +88,9 @@ private data class Pestana(val ruta: String, val nombre: String, val icono: Imag
 
 private val pestanas = listOf(Pestana(Rutas.INICIO, "Inicio", Iconos.Inicio), Pestana(Rutas.HISTORIAL, "Historial", Iconos.Historial))
 
-/** [alDeshacer] muestra el aviso con «Deshacer»; vive fuera para que siga aunque cambie la pantalla. */
+/** [destino]: pantalla a la que ir nada más abrir. [alDeshacer] muestra el aviso con «Deshacer»; vive fuera para que siga aunque cambie la pantalla. */
 @Composable
-fun AppKiloTrazo(alDeshacer: (SnackbarHostState, String, Deshacer) -> Unit) {
+fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHostState, String, Deshacer) -> Unit) {
     val nav = rememberNavController()
     val avisos = remember { SnackbarHostState() }
     val entrada by nav.currentBackStackEntryAsState()
@@ -97,11 +99,13 @@ fun AppKiloTrazo(alDeshacer: (SnackbarHostState, String, Deshacer) -> Unit) {
     var menuAbierto by rememberSaveable { mutableStateOf(false) }
     val haptica = rememberHaptica()
     LaunchedEffect(ruta) { if (ruta != null) menuAbierto = false }
+    LaunchedEffect(destino) { if (destino != null) { nav.navigate(destino) { launchSingleTop = true }; alLlegar() } }
     // Tablet, plegable abierto o móvil en horizontal: barra lateral y contenido centrado.
     val ancha = LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(avisos) },
+        // Sin la barra de abajo, el aviso y el botón deben apartarse de los botones de Android y del teclado.
+        snackbarHost = { SnackbarHost(avisos, if (esPrincipal && !ancha) Modifier else Modifier.navigationBarsPadding().imePadding()) },
         bottomBar = {
             AnimatedVisibility(esPrincipal && !ancha, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -110,7 +114,7 @@ fun AppKiloTrazo(alDeshacer: (SnackbarHostState, String, Deshacer) -> Unit) {
             }
         },
         floatingActionButton = {
-            AnimatedVisibility(esPrincipal, enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = 500f)) + fadeIn(), exit = scaleOut(tween(150)) + fadeOut(tween(150))) {
+            AnimatedVisibility(esPrincipal, enter = scaleIn(spring(dampingRatio = 0.7f, stiffness = 500f)) + fadeIn(), exit = scaleOut(tween(150)) + fadeOut(tween(150)), modifier = if (ancha) Modifier.navigationBarsPadding() else Modifier) {
                 MenuAnadir(menuAbierto, alAlternar = { haptica(); menuAbierto = !menuAbierto }) { menuAbierto = false; nav.navigate(it) { launchSingleTop = true } }
             }
         },
@@ -156,7 +160,7 @@ private fun irAPestana(nav: NavHostController, ruta: String) = nav.navigate(ruta
 private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues, alCambiar: (String, Deshacer) -> Unit) {
     // «Atrás» solo si aún hay algo detrás: un doble toque no deja la app en blanco.
     val volver: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
-    val guardado: (String, Deshacer) -> Unit = { texto, d -> Hecho.avisar(texto); alCambiar(texto, d) }
+    val guardado: (String, Deshacer) -> Unit = { texto, d -> if (!d.vacio) { Hecho.avisar(texto); alCambiar(texto, d) } }
     val formulario = listOf(navArgument("id") { defaultValue = "" }, navArgument("fecha") { defaultValue = "" })
     composable(Rutas.INICIO) {
         InicioScreen(

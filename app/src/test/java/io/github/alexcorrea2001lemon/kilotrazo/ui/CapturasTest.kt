@@ -95,6 +95,6 @@ class CapturasTest : BaseUi() {
     }
     @Test fun apariencia() { val vm = crear(AjustesViewModel(ajustes)); capturar("9_apariencia", oscuro) { AparienciaScreen(vm) {} } }
     @Test fun tipos() { val vm = crear(TiposMedidaViewModel(medidas)); val a = crear(AjustesViewModel(ajustes)); capturar("a_medidas_y_unidades", claro) { TiposMedidaScreen(vm, a) {} } }
-    @Test fun copias() { val vm = crear(DatosViewModel(ctx, CopiaLocal(db, ajustes) {}, ajustes, reloj)); capturar("b_copias", oscuro) { DatosScreen(vm) {} } }
-    @Test fun bienvenida() { val vm = crear(AjustesViewModel(ajustes)); capturar("c_bienvenida", oscuro) { Bienvenida(oscuro, vm) {} } }
+    @Test fun copias() { val vm = crear(DatosViewModel(ctx, CopiaLocal(db, ajustes) {}, ajustes, reloj, SavedStateHandle())); capturar("b_copias", oscuro) { DatosScreen(vm) {} } }
+    @Test fun bienvenida() { val vm = crear(AjustesViewModel(ajustes)); capturar("c_bienvenida", oscuro) { Bienvenida(oscuro, vm, {}, {}) } }
 }

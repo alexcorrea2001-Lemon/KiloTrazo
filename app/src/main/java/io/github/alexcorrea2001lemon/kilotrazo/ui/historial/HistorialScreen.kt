@@ -26,20 +26,23 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Barra
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
@@ -110,7 +114,7 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
             }
         }
     }
-    if (eligiendoFechas) RangoFechas(filtro.desde, filtro.hasta, alCerrar = { eligiendoFechas = false }) { a, b ->
+    if (eligiendoFechas && !LocalBloqueada.current) RangoFechas(filtro.desde, filtro.hasta, alCerrar = { eligiendoFechas = false }) { a, b ->
         vm.filtrar { it.copy(desde = a, hasta = b) }
         eligiendoFechas = false
     }
@@ -125,7 +129,10 @@ private fun textoFechas(a: LocalDate?, b: LocalDate?): String = when {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FilaBorrable(f: FilaUi, alPulsar: () -> Unit, alBorrar: () -> Unit) {
-    val estado = rememberSwipeToDismissBoxState()
+    // No se guarda entre pantallas: si al deshacer volviera el estado «deslizado», la fila se borraría otra vez.
+    val densidad = LocalDensity.current
+    val umbral = SwipeToDismissBoxDefaults.positionalThreshold
+    val estado = remember(f.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, densidad, positionalThreshold = umbral) }
     LaunchedEffect(estado.currentValue) {
         if (estado.currentValue == SwipeToDismissBoxValue.EndToStart) { alBorrar(); estado.reset() } // si se deshace, la fila vuelve a su sitio
     }

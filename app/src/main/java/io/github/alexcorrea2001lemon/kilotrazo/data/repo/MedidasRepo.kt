@@ -110,10 +110,12 @@ class MedidasRepo @Inject constructor(
     /**
      * Guarda varias medidas de un día, todas o ninguna. [valores]: tipo → décimas de milímetro. Las de [editando] son las
      * que el formulario ya mostraba y se corrigen; cualquier otra que ya exista ese día hace falta [sustituir]la.
+     * Las que se corrigen solo cambian de hora o de notas si se pide con [cambiarHora] y [cambiarNotas].
      */
     suspend fun guardar(
         fecha: LocalDate, hora: LocalTime?, valores: Map<String, Int>, notas: String,
         editando: Set<String> = emptySet(), sustituir: Boolean = false,
+        cambiarHora: Boolean = true, cambiarNotas: Boolean = true,
     ): ResultadoGuardar {
         require(valores.values.all { it in LIMITES_LONGITUD }) { "Medida fuera de los límites" }
         if (fecha > reloj.hoy()) return ResultadoGuardar.FechaFutura
@@ -129,7 +131,7 @@ class MedidasRepo @Inject constructor(
                 val previa = delDia[tipo]?.takeIf { it.id in editando }
                 if (previa != null) {
                     antes += previa
-                    corregir(previa, fecha, hora, valor, notas, ahora)
+                    corregir(previa, fecha, if (cambiarHora) hora else previa.hora, valor, if (cambiarNotas) notas else previa.notas, ahora)
                     previa.id
                 } else {
                     val m = MedidaEntity(UUID.randomUUID().toString(), tipo, fecha, hora, valor, notas.trim(), ahora, ahora)

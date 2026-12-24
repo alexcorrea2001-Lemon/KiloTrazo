@@ -26,6 +26,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalAlternarValores
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.AppKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 
 @AndroidEntryPoint
@@ -62,7 +63,9 @@ class MainActivity : FragmentActivity() {
                     Box(Modifier.fillMaxSize()) {
                         // Mientras está bloqueada, lo de debajo no se lee con TalkBack.
                         Box(if (cerrada) Modifier.clearAndSetSemantics { } else Modifier) {
-                            if (a.bienvenidaVista) AppKiloTrazo(alDeshacer = vm::ofrecerDeshacer) else Bienvenida(a, hiltViewModel(), vm::terminarBienvenida)
+                            val destino by vm.destino.collectAsStateWithLifecycle()
+                            if (a.bienvenidaVista) AppKiloTrazo(destino, alLlegar = { vm.destino.value = null }, alDeshacer = vm::ofrecerDeshacer)
+                            else Bienvenida(a, hiltViewModel(), alTerminar = { vm.terminarBienvenida() }, alRestaurar = { vm.terminarBienvenida(Rutas.DATOS) })
                         }
                         if (!cerrada) CapaHecho() else PantallaBloqueo(a.icono)
                     }

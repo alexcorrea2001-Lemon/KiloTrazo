@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
@@ -137,7 +138,7 @@ fun CampoNotas(notas: String, alCambiar: (String) -> Unit, modifier: Modifier = 
 fun SelectorFecha(fecha: LocalDate, hoy: LocalDate, alCambiar: (LocalDate) -> Unit) {
     var abierto by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Text("Fecha", style = MaterialTheme.typography.bodySmall, color = LocalColoresKiloTrazo.current.textoSuave, modifier = Modifier.padding(start = Espacio.xs))
+        Text("Fecha: ${fechaLarga(fecha).replaceFirstChar { it.lowercase() }}", style = MaterialTheme.typography.bodySmall, color = LocalColoresKiloTrazo.current.textoSuave, modifier = Modifier.padding(start = Espacio.xs))
         Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             FilterChip(selected = fecha == hoy, onClick = { alCambiar(hoy) }, label = { Text("Hoy") })
             FilterChip(selected = fecha == hoy.minusDays(1), onClick = { alCambiar(hoy.minusDays(1)) }, label = { Text("Ayer") })

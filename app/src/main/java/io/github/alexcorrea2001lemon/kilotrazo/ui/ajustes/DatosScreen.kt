@@ -40,17 +40,14 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
     val e by vm.estado.collectAsStateWithLifecycle()
     val dias by vm.dias.collectAsStateWithLifecycle()
     var protegiendo by rememberSaveable { mutableStateOf(false) }
-    // No se guarda si Android cierra la app: una contraseña no debe quedar escrita en ningún sitio.
-    var clave by remember { mutableStateOf<String?>(null) }
     val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
-        if (uri != null) vm.guardar(uri, clave)
-        clave = null
+        if (uri != null) vm.guardar(uri)
     }
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> if (uri != null) vm.abrir(uri) }
     PantallaAjustes("Copias de seguridad", alVolver) {
         if (e.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
         Tarjeta(relleno = false) {
-            OpcionAjuste(Iconos.Descargar, "Guardar una copia", textoUltimaCopia(dias)) { clave = null; guardar.launch(vm.nombreArchivo()) }
+            OpcionAjuste(Iconos.Descargar, "Guardar una copia", textoUltimaCopia(dias)) { vm.preparar(null); guardar.launch(vm.nombreArchivo()) }
             Linea()
             OpcionAjuste(Iconos.Escudo, "Guardar una copia con contraseña", "Nadie podrá abrirla sin ella") { protegiendo = true }
             Linea()
@@ -75,7 +72,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
     }
     if (protegiendo) DialogoContrasena("Protege la copia", dosVeces = true, "Guardar", alCerrar = { protegiendo = false }) { c ->
         protegiendo = false
-        clave = c
+        vm.preparar(c)
         guardar.launch(vm.nombreArchivo())
     }
     if (e.pideContrasena) DialogoContrasena("Escribe la contraseña de la copia", dosVeces = false, "Abrir", error = e.mensaje.takeIf { e.esError }, alCerrar = vm::cancelar) { vm.conContrasena(it) }

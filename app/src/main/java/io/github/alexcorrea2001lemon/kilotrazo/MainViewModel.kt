@@ -19,6 +19,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PapeleraRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -71,6 +72,7 @@ class MainViewModel @Inject constructor(
 
     /** Aviso con «Deshacer». Vive aquí para seguir aunque se cierre la pantalla que lo lanzó. */
     fun ofrecerDeshacer(snackbar: SnackbarHostState, texto: String, d: Deshacer) = viewModelScope.launch {
+        if (d.vacio) return@launch // un segundo toque en «Borrar» no debe quitar el «Deshacer» del primero
         snackbar.currentSnackbarData?.dismiss()
         if (snackbar.showSnackbar(texto, actionLabel = "Deshacer", duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
         if (!deshacer.deshacer(d)) snackbar.showSnackbar("No se ha podido deshacer: ese día ya tiene otro registro")
@@ -80,5 +82,8 @@ class MainViewModel @Inject constructor(
     /** Hasta salir de la app. */
     fun mostrarValores() { viewModelScope.launch { ajustesRepo.mostrarValoresTemporal() } }
 
-    fun terminarBienvenida() { viewModelScope.launch { ajustesRepo.bienvenidaVista() } }
+    /** Pantalla que hay que abrir al entrar. */
+    val destino = MutableStateFlow<String?>(null)
+
+    fun terminarBienvenida(ir: String? = null) { destino.value = ir; viewModelScope.launch { ajustesRepo.bienvenidaVista() } }
 }
