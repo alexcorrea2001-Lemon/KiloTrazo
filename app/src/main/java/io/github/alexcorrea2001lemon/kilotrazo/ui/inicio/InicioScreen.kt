@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,7 +40,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 @Composable
 fun InicioScreen(
     vm: InicioViewModel, relleno: PaddingValues, alAjustes: () -> Unit, alPeso: () -> Unit, alMedidas: () -> Unit,
-    alHistorial: () -> Unit, alDetalle: (String) -> Unit,
+    alHistorial: () -> Unit, alDetalle: (String) -> Unit, alCopias: () -> Unit,
 ) {
     val u by vm.ui.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
@@ -58,6 +59,13 @@ fun InicioScreen(
                     EstadoVacio(Iconos.Peso, "Apunta tu primer peso", "Solo tardas unos segundos. Tus datos se quedan en este móvil.", accion = u.textoBoton, alPulsar = alPeso)
                 }
                 else -> UltimoPeso(u, alPeso) { u.ultimoId?.let(alDetalle) }
+            }
+            if (u.avisoCopia) {
+                Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
+                    Text("Guarda una copia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Hace un mes o más que no guardas una copia. Si pierdes el móvil sin ella, perderías tus registros.")
+                    TextButton(onClick = alCopias) { Text("Guardar una copia") }
+                }
             }
             if (u.recientes.size > 1) {
                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {

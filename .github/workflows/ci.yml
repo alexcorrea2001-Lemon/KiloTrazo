@@ -22,7 +22,8 @@ jobs:
           java-version: 17
 
       # Robolectric descarga su Android de pruebas de Maven en cada ejecución: si la descarga falla, fallan las pruebas.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: robolectric
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
@@ -36,10 +37,19 @@ jobs:
           TAREAS="lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain"
           if ! timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log; then
             # Solo se reintenta si se cortó una descarga: repetir una prueba que falla no la arregla.
-            grep -qE 'Could not (GET|download|resolve)|Connection reset|Read timed out' build.log || exit 1
+            grep -qE 'Could not (GET|download|resolve)|Failed to fetch maven artifact|Connection reset|Read timed out' build.log || exit 1
+            sleep 60
             echo "::warning::Se cortó una descarga; se reintenta una vez."
             timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log
           fi
+
+      # Se guarda aunque fallen las pruebas: descargarlo cada vez hace que Maven corte la conexión.
+      - uses: actions/cache/save@v4
+        if: always() && steps.robolectric.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.cache-primary-key }}
 
       - name: Tamaño del APK final
         if: success()

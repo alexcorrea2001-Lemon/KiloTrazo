@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.convieneCopia
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import javax.inject.Inject
 
 data class PesoReciente(val id: String, val fecha: String, val valor: String, val diferencia: String?)
@@ -36,6 +38,9 @@ data class InicioUi(
     val recientes: List<PesoReciente> = emptyList(),
     val medidas: List<UltimaMedida> = emptyList(),
     val formato: Formato = Formato(),
+    val primerRegistro: LocalDate? = null,
+    /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
+    val avisoCopia: Boolean = false,
 )
 
 @HiltViewModel
@@ -68,7 +73,10 @@ class InicioViewModel @Inject constructor(
                 ms.firstOrNull { it.tipoId == t.id }?.let { UltimaMedida(it.id, t.nombre, f.longitud(it.decimasMm), fechaCabecera(it.fecha, hoy)) }
             },
             formato = f,
+            primerRegistro = listOfNotNull(ps.lastOrNull()?.fecha, ms.lastOrNull()?.fecha).minOrNull(),
         )
+    }.combine(ajustes.ultimaCopia) { u, copia ->
+        u.copy(avisoCopia = convieneCopia(copia?.let(LocalDate::ofEpochDay), u.primerRegistro, reloj.hoy()))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUi())
 
     private companion object { const val RECIENTES = 5 }

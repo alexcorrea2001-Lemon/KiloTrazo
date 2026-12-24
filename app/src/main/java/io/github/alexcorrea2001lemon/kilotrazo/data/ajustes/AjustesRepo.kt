@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.AjustesDto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Acento
@@ -141,6 +142,16 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
     suspend fun bloqueoTras(b: BloqueoTras) = store.edit { it[K.bloqueoTras] = b.name }
     suspend fun ocultarEnRecientes(v: Boolean) = store.edit { it[K.ocultarEnRecientes] = v }
 
+    /** Lo que viaja en las copias: aspecto y unidades. El bloqueo y la privacidad son de cada móvil y no se tocan. */
+    suspend fun restaurar(d: AjustesDto) = store.edit { p ->
+        fun poner(k: Preferences.Key<String>, v: String?) { if (v != null) p[k] = v }
+        poner(K.tema, d.tema); poner(K.modoAcento, d.modoAcento); poner(K.acento, d.acento); poner(K.icono, d.icono)
+        poner(K.letra, d.letra); poner(K.tamanoTexto, d.tamanoTexto); poner(K.formaTarjetas, d.formaTarjetas)
+        poner(K.unidadPeso, d.unidadPeso); poner(K.unidadLongitud, d.unidadLongitud)
+        d.acentoPersonalizado?.let { p[K.acentoPersonalizado] = it }
+        d.tinteFondo?.let { p[K.tinteFondo] = it }; d.compacto?.let { p[K.compacto] = it }; d.vibracion?.let { p[K.vibracion] = it }
+    }
+
     suspend fun vibracion(v: Boolean) = store.edit { it[K.vibracion] = v }
     suspend fun compacto(v: Boolean) = store.edit { it[K.compacto] = v }
     suspend fun formaTarjetas(f: FormaTarjetas) = store.edit { it[K.formaTarjetas] = f.name }
@@ -154,7 +165,7 @@ class AjustesRepo internal constructor(private val store: DataStore<Preferences>
     }
 
     /** Día (epoch) de la última copia guardada en archivo. */
-    suspend fun ultimaCopiaLocal(): Long? = store.data.first()[K.copiaLocal]
+    val ultimaCopia: Flow<Long?> = store.data.map { it[K.copiaLocal] }
     suspend fun ultimaCopiaLocal(dia: Long) = store.edit { it[K.copiaLocal] = dia }
 
     suspend fun ultimoMantenimiento(): Long? = store.data.first()[K.mantenimiento]

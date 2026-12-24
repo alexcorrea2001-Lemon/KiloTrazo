@@ -67,6 +67,7 @@ import androidx.navigation.navArgument
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.SeguridadScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Hecho
@@ -159,7 +160,7 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
     composable(Rutas.INICIO) {
         InicioScreen(
             hiltViewModel(), relleno, alAjustes = { nav.navigate(Rutas.AJUSTES) }, alPeso = { nav.navigate(Rutas.peso()) }, alMedidas = { nav.navigate(Rutas.medidas()) },
-            alHistorial = { irAPestana(nav, Rutas.HISTORIAL) }, alDetalle = { nav.navigate(Rutas.detalle(it)) },
+            alHistorial = { irAPestana(nav, Rutas.HISTORIAL) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) },
         )
     }
     composable(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
@@ -173,6 +174,7 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
     composable(Rutas.APARIENCIA) { AparienciaScreen(hiltViewModel(), volver) }
     composable(Rutas.TIPOS) { TiposMedidaScreen(hiltViewModel(), hiltViewModel(), volver) }
     composable(Rutas.SEGURIDAD) { SeguridadScreen(hiltViewModel(), volver) }
+    composable(Rutas.DATOS) { DatosScreen(hiltViewModel(), volver) }
     composable(Rutas.PAPELERA) { PapeleraScreen(hiltViewModel(), volver) }
 }
 

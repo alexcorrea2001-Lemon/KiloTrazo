@@ -15,6 +15,8 @@ fun AjustesScreen(alVolver: () -> Unit, ir: (String) -> Unit) = PantallaAjustes(
         OpcionAjuste(Iconos.Medida, "Medidas y unidades", "Qué mides y si usas kg o lb, cm o in") { ir(Rutas.TIPOS) }
     }
     Tarjeta(relleno = false) {
+        OpcionAjuste(Iconos.Descargar, "Copias de seguridad", "Guarda y recupera todos tus datos") { ir(Rutas.DATOS) }
+        Linea()
         OpcionAjuste(Iconos.Papelera, "Papelera", "Recupera lo que hayas borrado") { ir(Rutas.PAPELERA) }
         Linea()
         OpcionAjuste(Iconos.Escudo, "Seguridad", "Bloqueo, valores ocultos y capturas") { ir(Rutas.SEGURIDAD) }
