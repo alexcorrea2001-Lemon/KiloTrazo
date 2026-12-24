@@ -21,14 +21,28 @@ fun leerPeso(texto: String, u: UnidadPeso): Result<Int> = leer(texto, u.gramos, 
 /** «84,5» → 8450 décimas de milímetro. */
 fun leerLongitud(texto: String, u: UnidadLongitud): Result<Int> = leer(texto, u.decimasMm, u.simbolo, LIMITES_LONGITUD, "La medida")
 
-fun formatearPeso(gramos: Int, u: UnidadPeso, conUnidad: Boolean = true): String = formatear(gramos, u.gramos, u.simbolo, conUnidad)
+/** [unDecimal]: para las medias, que no necesitan más. */
+fun formatearPeso(gramos: Int, u: UnidadPeso, conUnidad: Boolean = true, unDecimal: Boolean = false): String =
+    formatear(gramos, u.gramos, u.simbolo, conUnidad, unDecimal)
 
-fun formatearLongitud(decimasMm: Int, u: UnidadLongitud, conUnidad: Boolean = true): String =
-    formatear(decimasMm, u.decimasMm, u.simbolo, conUnidad)
+fun formatearLongitud(decimasMm: Int, u: UnidadLongitud, conUnidad: Boolean = true, unDecimal: Boolean = false): String =
+    formatear(decimasMm, u.decimasMm, u.simbolo, conUnidad, unDecimal)
 
-fun formatearDiferenciaPeso(gramos: Int, u: UnidadPeso): String = conSigno(gramos, u.gramos, u.simbolo)
+fun formatearDiferenciaPeso(gramos: Int, u: UnidadPeso, unDecimal: Boolean = false): String = conSigno(gramos, u.gramos, u.simbolo, unDecimal)
 
-fun formatearDiferenciaLongitud(decimasMm: Int, u: UnidadLongitud): String = conSigno(decimasMm, u.decimasMm, u.simbolo)
+fun formatearDiferenciaLongitud(decimasMm: Int, u: UnidadLongitud, unDecimal: Boolean = false): String =
+    conSigno(decimasMm, u.decimasMm, u.simbolo, unDecimal)
+
+/** Centésimas de la unidad elegida: 78 400 g → 7840. Para dibujar los ejes en números redondos de esa unidad. */
+fun centesimasPeso(gramos: Int, u: UnidadPeso): Long = redondear(gramos, u.gramos, 2).unscaledValue().toLong()
+
+fun centesimasLongitud(decimasMm: Int, u: UnidadLongitud): Long = redondear(decimasMm, u.decimasMm, 2).unscaledValue().toLong()
+
+/** 7850 → «78,5» */
+fun textoCentesimas(c: Long): String = texto(BigDecimal.valueOf(c, 2))
+
+/** −8 → «−0,8 %» */
+fun textoPorcentaje(porMil: Int): String = signo(porMil) + texto(BigDecimal.valueOf(abs(porMil.toLong()), 1)) + " %"
 
 /** Más de un 10 % respecto al registro más cercano: suele ser una errata, así que se pregunta antes de guardar. */
 fun esCambioRaro(nuevo: Int, cercano: Int?): Boolean = cercano != null && abs(nuevo - cercano) * 10L > cercano
@@ -51,16 +65,17 @@ private fun leer(texto: String, porUnidad: BigDecimal, simbolo: String, limites:
 private fun limite(v: Int, porUnidad: BigDecimal, hacia: RoundingMode): String =
     BigDecimal(v).divide(porUnidad, 2, hacia).stripTrailingZeros().toPlainString().replace('.', ',')
 
-private fun centesimas(v: Int, porUnidad: BigDecimal): BigDecimal = BigDecimal(v).divide(porUnidad, 2, RoundingMode.HALF_UP)
+private fun redondear(v: Int, porUnidad: BigDecimal, decimales: Int): BigDecimal = BigDecimal(v).divide(porUnidad, decimales, RoundingMode.HALF_UP)
 
 /** Siempre un decimal; el segundo, solo si no es cero. */
-private fun texto(centesimas: BigDecimal): String = centesimas.toPlainString().removeSuffix("0").replace('.', ',')
+private fun texto(n: BigDecimal): String = n.toPlainString().let { if (n.scale() == 2) it.removeSuffix("0") else it }.replace('.', ',')
 
-private fun formatear(v: Int, porUnidad: BigDecimal, simbolo: String, conUnidad: Boolean): String =
-    texto(centesimas(v, porUnidad)) + if (conUnidad) " $simbolo" else ""
+private fun formatear(v: Int, porUnidad: BigDecimal, simbolo: String, conUnidad: Boolean, unDecimal: Boolean): String =
+    texto(redondear(v, porUnidad, if (unDecimal) 1 else 2)) + if (conUnidad) " $simbolo" else ""
 
-private fun conSigno(v: Int, porUnidad: BigDecimal, simbolo: String): String {
-    val c = centesimas(v, porUnidad)
-    val signo = when (c.signum()) { 1 -> "+"; -1 -> MENOS.toString(); else -> "" }
-    return "$signo${texto(c.abs())} $simbolo"
+private fun signo(s: Int): String = when { s > 0 -> "+"; s < 0 -> MENOS.toString(); else -> "" }
+
+private fun conSigno(v: Int, porUnidad: BigDecimal, simbolo: String, unDecimal: Boolean): String {
+    val n = redondear(v, porUnidad, if (unDecimal) 1 else 2)
+    return "${signo(n.signum())}${texto(n.abs())} $simbolo"
 }

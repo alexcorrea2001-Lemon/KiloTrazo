@@ -8,6 +8,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearDiferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearDiferenciaPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearPeso
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoPorcentaje
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 
 /** Si los valores están ocultos (modo discreto). Lo pone MainActivity para toda la app. */
@@ -23,6 +24,18 @@ data class Formato(val unidadPeso: UnidadPeso = UnidadPeso.KG, val unidadLongitu
         tipoId == TIPO_PESO -> formatearDiferenciaPeso(v, unidadPeso)
         else -> formatearDiferenciaLongitud(v, unidadLongitud)
     }
+    /** Las medias y sus diferencias, con un solo decimal. */
+    fun media(tipoId: String, v: Int): String = when {
+        oculto -> valor(tipoId, v)
+        tipoId == TIPO_PESO -> formatearPeso(v, unidadPeso, unDecimal = true)
+        else -> formatearLongitud(v, unidadLongitud, unDecimal = true)
+    }
+    fun diferenciaMedia(tipoId: String, v: Int): String = when {
+        oculto -> "••"
+        tipoId == TIPO_PESO -> formatearDiferenciaPeso(v, unidadPeso, unDecimal = true)
+        else -> formatearDiferenciaLongitud(v, unidadLongitud, unDecimal = true)
+    }
+    fun porcentaje(porMil: Int): String = if (oculto) "••" else textoPorcentaje(porMil)
 }
 
 fun Ajustes.formato() = Formato(unidadPeso, unidadLongitud, modoDiscreto)

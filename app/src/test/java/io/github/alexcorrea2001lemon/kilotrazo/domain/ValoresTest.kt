@@ -4,6 +4,8 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud.CM
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud.IN
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso.KG
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso.LB
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.centesimasLongitud
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.centesimasPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.esCambioRaro
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearDiferenciaLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearDiferenciaPeso
@@ -11,6 +13,8 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.formatearPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerPeso
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoCentesimas
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoPorcentaje
 import io.github.alexcorrea2001lemon.kilotrazo.domain.texto.claveTexto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,5 +111,32 @@ class ValoresTest {
     @Test fun claveSinTildesNiEspaciosSobrantes() {
         assertEquals("medico", claveTexto("  MÉDICO "))
         assertEquals(claveTexto("Brazo izquierdo"), claveTexto("brazo   izquierdo"))
+    }
+
+    @Test fun lasMediasSeMuestranConUnDecimal() {
+        assertEquals("78,6 kg", formatearPeso(78_550, KG, unDecimal = true))
+        assertEquals("80,0 kg", formatearPeso(80_000, KG, unDecimal = true))
+        assertEquals("78,55 kg", formatearPeso(78_550, KG))
+        assertEquals("84,3 cm", formatearLongitud(8_425, CM, unDecimal = true))
+        assertEquals("−0,4 kg", formatearDiferenciaPeso(-350, KG, unDecimal = true))
+        assertEquals("sin signo si se queda en cero", "0,0 kg", formatearDiferenciaPeso(-40, KG, unDecimal = true))
+        assertEquals("+0,1 cm", formatearDiferenciaLongitud(5, CM, unDecimal = true))
+    }
+
+    @Test fun porcentajes() {
+        assertEquals("−0,8 %", textoPorcentaje(-8))
+        assertEquals("+3,2 %", textoPorcentaje(32))
+        assertEquals("−12,0 %", textoPorcentaje(-120))
+        assertEquals("0,0 %", textoPorcentaje(0))
+    }
+
+    @Test fun centesimasParaElEje() {
+        assertEquals(7_840L, centesimasPeso(78_400, KG))
+        assertEquals(17_284L, centesimasPeso(78_400, LB))
+        assertEquals(8_450L, centesimasLongitud(8_450, CM))
+        assertEquals(3_327L, centesimasLongitud(8_450, IN))
+        assertEquals("78,5", textoCentesimas(7_850))
+        assertEquals("78,25", textoCentesimas(7_825))
+        assertEquals("80,0", textoCentesimas(8_000))
     }
 }
