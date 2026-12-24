@@ -26,6 +26,8 @@ sealed interface ResultadoGuardar {
     /** Ya hay otro registro ese día. No se ha cambiado nada: decide la persona. */
     data class DiaOcupado(val existentes: List<String>) : ResultadoGuardar
     data object FechaFutura : ResultadoGuardar
+    /** Lo que se quería corregir ya no está (se vació la papelera, por ejemplo). */
+    data object NoExiste : ResultadoGuardar
 }
 
 /** Una línea del historial de cambios de un registro. */

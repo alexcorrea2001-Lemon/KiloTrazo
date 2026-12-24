@@ -2,7 +2,8 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -92,7 +93,7 @@ class GraficaTest {
         listOf(datos(6 to 78_000), datos(1 to 78_000, 2 to 78_000, 6 to 78_000), datos(6 to 78_000, oculto = true)).let { casos ->
             compose.setContent { KiloTrazoTheme(Ajustes()) { androidx.compose.foundation.layout.Column { casos.forEach { Grafica(it) }; Grafica(datos()) } } }
         }
-        compose.onNodeWithContentDescription("Gráfica con 1 registro", substring = true).assertExists()
+        compose.onAllNodesWithContentDescription("Gráfica con 1 registro", substring = true).assertCountEquals(2)
         compose.onNodeWithText("Sin registros").assertExists()
     }
 }

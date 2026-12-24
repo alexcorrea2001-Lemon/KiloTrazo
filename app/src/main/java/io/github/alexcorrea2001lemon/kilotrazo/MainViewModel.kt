@@ -13,6 +13,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.TrabajoActualizac
 import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.esMasNueva
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DeshacerRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
@@ -40,6 +41,7 @@ class MainViewModel @Inject constructor(
     private val deshacer: DeshacerRepo,
     private val reloj: Reloj,
     private val actualizador: Actualizador,
+    private val copiasPrevias: CopiasPrevias,
 ) : ViewModel() {
     /** Nulo mientras se leen los ajustes (la pantalla de inicio de Android sigue visible). */
     val ajustes: StateFlow<Ajustes?> = ajustesRepo.ajustes.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -52,6 +54,7 @@ class MainViewModel @Inject constructor(
             medidas.prepararTipos()
             mantenimientoDiario()
             actualizador.limpiar()
+            runCatching { copiasPrevias.cifrarAntiguas() }
             // Si ya está instalada la versión que se anunciaba (o una posterior), se quita el aviso.
             val anunciada = ajustesRepo.ajustes.first().versionDisponible
             if (anunciada != null && !esMasNueva(anunciada, BuildConfig.VERSION_NAME)) ajustesRepo.versionDisponible(null)

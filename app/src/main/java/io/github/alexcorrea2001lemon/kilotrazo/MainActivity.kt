@@ -17,6 +17,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
+import io.github.alexcorrea2001lemon.kilotrazo.data.db.ClaveDb
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Bloqueo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Cerrojo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
@@ -27,22 +29,31 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.AppKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.SinClave
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private val vm: MainViewModel by viewModels()
 
+    /** Mientras sea false no se toca [vm]: crearlo abre la base de datos. */
+    private var hayClave = false
+
     /** Si la app llevaba abierta desde ayer, al volver se prepara el día nuevo. */
     override fun onStart() {
         super.onStart()
-        vm.alVolver()
+        if (hayClave) vm.alVolver()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val arranque = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        hayClave = ClaveDb.sePuedeAbrir(this)
+        if (!hayClave) {
+            setContent { KiloTrazoTheme(Ajustes()) { SinClave(alReintentar = ::recreate) { ClaveDb.apartar(this, System.currentTimeMillis()); recreate() } } }
+            return
+        }
         arranque.setKeepOnScreenCondition { vm.ajustes.value == null }
         setContent {
             val ajustes by vm.ajustes.collectAsStateWithLifecycle()

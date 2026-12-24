@@ -7,7 +7,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
@@ -84,7 +86,7 @@ class CalendarioTest : BaseUi() {
         compose.onNodeWithContentDescription("Sábado 16 de marzo: día futuro").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Jueves 14 de marzo: sin registros").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Apuntar peso").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Apuntar peso").performClick()
+        compose.onNodeWithText("Apuntar peso").performSemanticsAction(SemanticsActions.OnClick) // el panel es otra ventana: aquí los toques no le llegan
         compose.waitForIdle()
         assertEquals(null to d(14), pedido)
     }

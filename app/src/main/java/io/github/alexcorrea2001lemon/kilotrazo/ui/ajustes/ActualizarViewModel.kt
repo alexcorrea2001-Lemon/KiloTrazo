@@ -1,6 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes
 
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.net.ConnectivityManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +14,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.Instalador
 import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.Lanzamiento
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
-import io.github.alexcorrea2001lemon.kilotrazo.data.copia.guardarCopiaPrevia
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,17 +35,29 @@ sealed interface EstadoPantallaActualizar {
     data class Error(val mensaje: String) : EstadoPantallaActualizar
 }
 
+/** Si se cancela, la actualización sigue ahí; cualquier otro final es un fallo. */
+internal fun trasInstalar(resultado: Int, l: Lanzamiento): EstadoPantallaActualizar =
+    if (resultado == PackageInstaller.STATUS_FAILURE_ABORTED) EstadoPantallaActualizar.Disponible(l.etiqueta, l.notas)
+    else EstadoPantallaActualizar.Error("No se pudo instalar la actualización.")
+
 @HiltViewModel
 class ActualizarViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val actualizador: Actualizador,
     private val ajustes: AjustesRepo,
     private val copia: CopiaLocal,
+    private val copiasPrevias: CopiasPrevias,
     private val reloj: Reloj,
 ) : ViewModel() {
     private val _estado = MutableStateFlow<EstadoPantallaActualizar>(EstadoPantallaActualizar.Inicial)
     val estado = _estado.asStateFlow()
     private var lanzamiento: Lanzamiento? = null
+
+    init {
+        viewModelScope.launch {
+            Instalador.resultados.collect { r -> lanzamiento?.let { if (_estado.value == EstadoPantallaActualizar.Instalando) _estado.value = trasInstalar(r, it) } }
+        }
+    }
 
     fun comprobar() = viewModelScope.launch {
         _estado.value = EstadoPantallaActualizar.Comprobando
@@ -90,7 +103,7 @@ class ActualizarViewModel @Inject constructor(
                         // Antes de instalar se guarda en el móvil una copia de todo.
                         val ahora = reloj.ahoraMs()
                         val bytes = copia.exportar(ahora)
-                        withContext(Dispatchers.IO) { guardarCopiaPrevia(context.filesDir, "antes_de_actualizar_$ahora.kilotrazo", bytes); Instalador.instalar(context, apk) }
+                        withContext(Dispatchers.IO) { copiasPrevias.guardar("actualizar", ahora, bytes); Instalador.instalar(context, apk) }
                     }.onFailure {
                         apk.delete()
                         _estado.value = EstadoPantallaActualizar.Error("No se pudo instalar la actualización.")

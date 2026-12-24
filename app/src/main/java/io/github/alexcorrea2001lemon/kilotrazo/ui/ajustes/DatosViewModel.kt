@@ -13,7 +13,9 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.copia.Copia
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaCifrada
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaInvalida
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
-import io.github.alexcorrea2001lemon.kilotrazo.data.copia.guardarCopiaPrevia
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaPrevia
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.leerConLimite
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +26,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
-
-data class CopiaPrevia(val archivo: File, val motivo: String, val fecha: Long)
 
 data class EstadoDatos(
     val ocupado: Boolean = false,
@@ -46,6 +45,7 @@ data class EstadoDatos(
 class DatosViewModel @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val copia: CopiaLocal,
+    private val copiasPrevias: CopiasPrevias,
     private val ajustes: AjustesRepo,
     private val reloj: Reloj,
     private val guardado: SavedStateHandle,
@@ -82,7 +82,7 @@ class DatosViewModel @Inject constructor(
     }
 
     fun abrir(origen: Uri) = trabajar {
-        val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(origen)!!.use { it.readBytes() } }
+        val bytes = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(origen)!!.use { it.leerConLimite() } }
         elegida = bytes
         leerElegida(null)
         null
@@ -91,7 +91,7 @@ class DatosViewModel @Inject constructor(
     fun conContrasena(clave: String) = trabajar { leerElegida(clave); null }
 
     fun abrirPrevia(p: CopiaPrevia) = trabajar {
-        elegida = withContext(Dispatchers.IO) { p.archivo.readBytes() }
+        elegida = withContext(Dispatchers.IO) { copiasPrevias.leer(p) }
         leerElegida(null)
         null
     }
@@ -112,7 +112,7 @@ class DatosViewModel @Inject constructor(
         trabajar {
             val ahora = reloj.ahoraMs()
             val actual = copia.exportar(ahora)
-            withContext(Dispatchers.IO) { guardarCopiaPrevia(ctx.filesDir, "antes_de_restaurar_$ahora.kilotrazo", actual) }
+            withContext(Dispatchers.IO) { copiasPrevias.guardar("restaurar", ahora, actual) }
             copia.restaurar(c)
             cancelar()
             leerPrevias()
@@ -123,10 +123,8 @@ class DatosViewModel @Inject constructor(
     fun cancelar() { elegida = null; _estado.value = _estado.value.copy(porRestaurar = null, pideContrasena = false) }
 
     private suspend fun leerPrevias() {
-        val previas = withContext(Dispatchers.IO) {
-            File(ctx.filesDir, "copias").listFiles().orEmpty().mapNotNull { f -> PREVIA.find(f.name)?.let { CopiaPrevia(f, it.groupValues[1], it.groupValues[2].toLong()) } }
-        }
-        _estado.value = _estado.value.copy(previas = previas.sortedByDescending { it.fecha })
+        val previas = withContext(Dispatchers.IO) { copiasPrevias.listar() }
+        _estado.value = _estado.value.copy(previas = previas)
     }
 
     /** [accion] devuelve el mensaje final, o nulo si no hay nada que decir. */
@@ -150,6 +148,5 @@ class DatosViewModel @Inject constructor(
     private companion object {
         const val PROTEGIDA = "copia_protegida"
         val FORMATO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm")
-        val PREVIA = Regex("""antes_de_(restaurar|actualizar)_(\d+)\.kilotrazo""")
     }
 }

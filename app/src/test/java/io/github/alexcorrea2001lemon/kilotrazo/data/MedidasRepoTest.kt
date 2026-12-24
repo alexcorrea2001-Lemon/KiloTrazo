@@ -116,4 +116,8 @@ class MedidasRepoTest {
         assertFalse(repo.tipos().first().first { it.id == "cintura" }.visible)
         assertEquals(1, repo.medidas().first().size)
     }
+
+    @Test fun corregirUnaQueYaNoExisteSeDice() = runBlocking {
+        assertEquals(io.github.alexcorrea2001lemon.kilotrazo.data.repo.ResultadoGuardar.NoExiste, repo.editar("no-existe", d(15), null, 8_400, ""))
+    }
 }

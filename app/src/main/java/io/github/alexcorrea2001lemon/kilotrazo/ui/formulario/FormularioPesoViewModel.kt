@@ -193,6 +193,7 @@ class FormularioPesoViewModel @Inject constructor(
             is ResultadoGuardar.Guardado -> _hecho.send(r.deshacer)
             is ResultadoGuardar.DiaOcupado -> preguntar(repo.obtener(r.existentes.first())?.let(AvisoForm::Ocupado))
             ResultadoGuardar.FechaFutura -> fallo("La fecha no puede ser futura")
+            ResultadoGuardar.NoExiste -> fallo("Ese registro ya no existe")
         }
     }
 

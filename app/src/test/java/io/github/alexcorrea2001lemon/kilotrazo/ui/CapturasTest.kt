@@ -15,6 +15,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesViewModel
@@ -100,12 +101,12 @@ class CapturasTest : BaseUi() {
     }
     @Test fun apariencia() { val vm = crear(AjustesViewModel(ajustes)); capturar("9_apariencia", oscuro) { AparienciaScreen(vm) {} } }
     @Test fun tipos() { val vm = crear(TiposMedidaViewModel(medidas)); val a = crear(AjustesViewModel(ajustes)); capturar("a_medidas_y_unidades", claro) { TiposMedidaScreen(vm, a) {} } }
-    @Test fun copias() { val vm = crear(DatosViewModel(ctx, CopiaLocal(db, ajustes) {}, ajustes, reloj, SavedStateHandle())); capturar("b_copias", oscuro) { DatosScreen(vm) {} } }
+    @Test fun copias() { val vm = crear(DatosViewModel(ctx, CopiaLocal(db, ajustes) {}, CopiasPrevias(ctx) { ByteArray(32) }, ajustes, reloj, SavedStateHandle())); capturar("b_copias", oscuro) { DatosScreen(vm) {} } }
     @Test fun bienvenida() { val vm = crear(AjustesViewModel(ajustes)); capturar("c_bienvenida", oscuro) { Bienvenida(oscuro, vm, {}, {}) } }
 
     /** Un año largo, con un mes entero sin registros en medio. */
     private fun unAnio() = runBlocking {
-        (0L..420L step 3).filter { it !in 200L..235L }.forEach { n ->
+        (0L..405L step 3).filter { it !in 200L..235L }.forEach { n ->
             pesos.guardar(DatosPeso(d(12).minusDays(420).plusDays(n), LocalTime.of(8, 0), (82_600 - n * 9 + (n * 37 % 11) * 60).toInt()))
         }
     }

@@ -92,7 +92,10 @@ jobs:
 
       - name: Informe de errores
         if: failure()
-        run: python3 .github/scripts/informe_errores.py
+        run: |
+          python3 .github/scripts/informe_errores.py
+          # Lo que se escapa de una prueba falla en la siguiente: la causa solo está en el informe completo.
+          grep -hE 'Suppressed:|Caused by:' -A6 app/build/test-results/testDebugUnitTest/*.xml | head -60 || true
 
       - name: Guardar APK de depuración
         if: success()

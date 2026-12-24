@@ -206,6 +206,7 @@ class FormularioMedidasViewModel @Inject constructor(
                 poner(_estado.value.copy(guardando = false, ocupadas = e.campos.filter { it.tipoId in tipos }.map { it.nombre }))
             }
             ResultadoGuardar.FechaFutura -> poner(_estado.value.copy(guardando = false, error = "La fecha no puede ser futura"))
+            ResultadoGuardar.NoExiste -> poner(_estado.value.copy(guardando = false, error = "Ese registro ya no existe"))
         }
     }
 

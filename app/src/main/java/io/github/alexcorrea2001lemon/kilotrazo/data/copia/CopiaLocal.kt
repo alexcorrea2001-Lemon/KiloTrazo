@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -29,6 +30,21 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 class CopiaInvalida(motivo: String) : Exception(motivo)
+
+/** Muchísimo más de lo que ocupan décadas de registros, y cabe en la memoria de cualquier móvil. */
+private const val MAX_COPIA = 25 shl 20
+
+/** Un archivo elegido por error (un vídeo, por ejemplo) no debe llenar la memoria y cerrar la app: se deja de leer al pasarse. */
+fun InputStream.leerConLimite(max: Int = MAX_COPIA): ByteArray {
+    val salida = ByteArrayOutputStream()
+    val trozo = ByteArray(1 shl 16)
+    while (true) {
+        val n = read(trozo)
+        if (n < 0) return salida.toByteArray()
+        if (salida.size() + n > max) throw CopiaInvalida("El archivo es demasiado grande para ser una copia de KiloTrazo.")
+        salida.write(trozo, 0, n)
+    }
+}
 
 @Serializable
 data class PesoDto(
@@ -115,7 +131,9 @@ class CopiaLocal @Inject constructor(
             CifradoCopia.descifrar(bytes, contrasena)
         } else bytes
         val texto = try {
-            GZIPInputStream(ByteArrayInputStream(gz)).use { it.readBytes().toString(Charsets.UTF_8) }
+            GZIPInputStream(ByteArrayInputStream(gz)).use { it.leerConLimite().toString(Charsets.UTF_8) }
+        } catch (e: CopiaInvalida) {
+            throw e
         } catch (e: Exception) {
             throw CopiaInvalida("El archivo no es una copia de KiloTrazo o está dañado.")
         }

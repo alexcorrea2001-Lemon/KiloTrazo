@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import java.io.File
 import java.security.MessageDigest
 
@@ -17,6 +19,11 @@ import java.security.MessageDigest
 object Instalador {
     const val ACCION = "io.github.alexcorrea2001lemon.kilotrazo.INSTALACION"
     const val EXTRA_ARCHIVO = "archivo"
+
+    /** Cómo ha terminado la instalación (un `PackageInstaller.STATUS_…`). Si sale bien, Android cierra la app y no se llega a ver. */
+    private val _resultados = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val resultados = _resultados.asSharedFlow()
+    internal fun avisar(resultado: Int) { _resultados.tryEmit(resultado) }
 
     fun puedeInstalar(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
 
@@ -71,7 +78,7 @@ object Instalador {
 class ReceptorInstalacion : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val ruta = intent.getStringExtra(Instalador.EXTRA_ARCHIVO)
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        when (val resultado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirmar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -81,7 +88,7 @@ class ReceptorInstalacion : BroadcastReceiver() {
                 }
                 confirmar?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
             }
-            else -> ruta?.let { File(it).delete() }
+            else -> { ruta?.let { File(it).delete() }; Instalador.avisar(resultado) }
         }
     }
 }

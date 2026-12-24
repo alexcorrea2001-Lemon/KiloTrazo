@@ -19,6 +19,25 @@ object ClaveDb {
     private const val ALIAS = "kilotrazo_db"
     private const val ARCHIVO = "db.key"
     private const val GCM_BITS = 128
+    const val BASE = "kilotrazo.db"
+
+    /**
+     * false si hay datos pero no su clave. Entonces no se debe tocar la base de datos: se crearía otra clave y los datos quedarían ilegibles.
+     */
+    fun sePuedeAbrir(context: Context, leer: () -> ByteArray = { obtener(context) }): Boolean {
+        if (context.getDatabasePath(BASE).exists() && !File(context.noBackupFilesDir, ARCHIVO).exists()) return false
+        return runCatching { leer() }.isSuccess
+    }
+
+    /** Aparta los datos que no se pueden abrir, con su clave, para empezar de cero. No borra nada. Devuelve la carpeta. */
+    fun apartar(context: Context, ahora: Long): File {
+        val destino = File(context.noBackupFilesDir, "apartados_$ahora").apply { mkdirs() }
+        val base = context.getDatabasePath(BASE)
+        // La clave, la última: si se corta a medias, se vuelve a pedir y no se crea otra encima de los datos.
+        val archivos = listOf("", "-wal", "-shm", "-journal").map { File(base.path + it) } + File(context.noBackupFilesDir, ARCHIVO)
+        archivos.filter { it.exists() }.forEach { check(it.renameTo(File(destino, it.name))) { "No se pudo apartar ${it.name}" } }
+        return destino
+    }
 
     fun obtener(context: Context): ByteArray {
         val archivo = File(context.noBackupFilesDir, ARCHIVO)

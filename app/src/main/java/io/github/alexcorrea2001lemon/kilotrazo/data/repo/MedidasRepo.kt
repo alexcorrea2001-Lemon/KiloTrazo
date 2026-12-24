@@ -153,7 +153,7 @@ class MedidasRepo @Inject constructor(
         if (fecha > reloj.hoy()) return ResultadoGuardar.FechaFutura
         val r = db.withTransaction {
             val ahora = reloj.ahoraMs()
-            val previa = db.medidas().obtener(id) ?: return@withTransaction ResultadoGuardar.Guardado(emptyList(), Deshacer())
+            val previa = db.medidas().obtener(id) ?: return@withTransaction ResultadoGuardar.NoExiste
             val otra = db.medidas().activa(claveMedida(previa.tipoId, fecha))?.takeIf { it.id != id }
             if (otra != null) {
                 if (!sustituir) return@withTransaction ResultadoGuardar.DiaOcupado(listOf(otra.id))

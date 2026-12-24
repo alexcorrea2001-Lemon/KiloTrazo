@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CifradoCopia
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaInvalida
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosViewModel
 import kotlinx.coroutines.flow.first
@@ -24,7 +26,8 @@ import java.io.File
 @Config(sdk = [34], application = Application::class)
 class DatosViewModelTest : BaseUi() {
     private val copia get() = CopiaLocal(db, ajustes) {}
-    private fun vm(s: SavedStateHandle = SavedStateHandle()) = crear(DatosViewModel(ctx, copia, ajustes, reloj, s))
+    private val previas get() = CopiasPrevias(ctx) { ByteArray(32) { 7 } }
+    private fun vm(s: SavedStateHandle = SavedStateHandle()) = crear(DatosViewModel(ctx, copia, previas, ajustes, reloj, s))
     private fun archivo() = File(tmp.root, "copia.kilotrazo").apply { createNewFile() }
     private suspend fun DatosViewModel.fin() = estado.hasta { !it.ocupado && (it.mensaje != null || it.porRestaurar != null || it.pideContrasena) }
 
@@ -59,7 +62,26 @@ class DatosViewModelTest : BaseUi() {
         vm.confirmar()
         val e = vm.estado.hasta { it.mensaje == "Copia restaurada" }
         assertEquals(listOf(78_700), pesos.pesos().first().map { it.gramos })
-        assertEquals(2, copia.leer(e.previas.single().archivo.readBytes()).pesos.size)
+        assertEquals(2, copia.leer(previas.leer(e.previas.single())).pesos.size)
+        vm.abrirPrevia(e.previas.single())
+        assertEquals("y se puede volver a como estaba", 2, vm.estado.hasta { it.porRestaurar != null && !it.ocupado }.porRestaurar!!.pesos.size)
+    }
+
+    @Test fun unArchivoEnormeSeRechazaSinLeerloEntero() = runBlocking {
+        val f = archivo()
+        java.io.RandomAccessFile(f, "rw").use { it.setLength(3_000_000_000) } // no cabe en la memoria: leerlo entero cerraría la app
+        val vm = vm()
+        vm.abrir(Uri.fromFile(f))
+        val e = vm.fin()
+        assertEquals("El archivo es demasiado grande para ser una copia de KiloTrazo.", e.mensaje)
+        assertTrue(e.esError)
+    }
+
+    @Test fun unaCopiaComprimidaQueAlAbrirseEsEnormeSeRechaza() {
+        val salida = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(salida).use { z -> val cero = ByteArray(1 shl 20); repeat(200) { z.write(cero) } }
+        val error = org.junit.Assert.assertThrows(CopiaInvalida::class.java) { copia.leer(salida.toByteArray()) }
+        assertEquals("El archivo es demasiado grande para ser una copia de KiloTrazo.", error.message)
     }
 
     @Test fun conOtraContrasenaSeExplica() = runBlocking {
