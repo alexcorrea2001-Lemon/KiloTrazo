@@ -2,7 +2,24 @@
 
 App Android para apuntar el peso y las medidas corporales y ver su evolución. Sin objetivos, sin recordatorios, sin anuncios y sin servidores: tus datos están cifrados en tu móvil.
 
-**En desarrollo.** La primera versión (0.1) permitirá apuntar peso y medidas, corregir el historial y guardar copias. Después llegarán las estadísticas, la sincronización con tu Google Drive y los informes.
+## Qué hace
+
+- **Peso:** un registro por día, con fecha, hora y notas.
+- **Medidas:** cintura, pecho, cadera, brazo, muslo y las que tú crees.
+- **Historial** con buscador, filtros, papelera de 30 días y «Deshacer».
+- **Copias de seguridad** en archivo, con contraseña si quieres.
+- **Privacidad:** datos cifrados, bloqueo con huella, cara o PIN, y valores ocultos.
+- **A tu gusto:** kg o lb, cm o in, temas claro, oscuro y AMOLED, 12 colores y 3 iconos.
+
+Más adelante llegarán el calendario, las estadísticas, la sincronización con tu Google Drive y los informes.
+
+## Instalar
+
+1. Abre [la última versión](https://github.com/alexcorrea2001-Lemon/KiloTrazo/releases/latest) desde tu móvil Android (8.0 o posterior).
+2. Descarga el archivo `kilotrazo-vX.Y.Z.apk`.
+3. Ábrelo y permite instalar apps de esa fuente si Android te lo pide.
+
+Las siguientes versiones se instalan desde la propia app: **Ajustes → Acerca de → Buscar actualizaciones**.
 
 ## Compilar
 
@@ -16,7 +33,7 @@ El APK queda en `app/build/outputs/apk/debug/`.
 
 ## Documentación
 
-- [Diseño](https://claude.ai/artifact/S5Uqmwnnm9ctmj1zceR8np) (enlace privado del propietario)
+- [Política de privacidad](docs/privacidad.md)
 - [Plan de la versión 0.1](docs/superpowers/plans/2026-12-24-kilotrazo-v0.1.0.md)
 - [Novedades](CHANGELOG.md)
 - Los iconos se generan con `docs/identidad/fuente/dibujar.py` a partir de los diseños de `docs/identidad/`.
