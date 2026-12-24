@@ -47,3 +47,59 @@ fun agrupacionPara(r: ClosedRange<LocalDate>): Agrupacion = when (ChronoUnit.DAY
     in 93..731 -> Agrupacion.SEMANA
     else -> Agrupacion.MES
 }
+
+/** Agrupar por semanas una sola semana no dice nada: solo se ofrece lo que da más de un punto. */
+fun agrupacionesPara(r: ClosedRange<LocalDate>): List<Agrupacion> {
+    val dias = ChronoUnit.DAYS.between(r.start, r.endInclusive) + 1
+    return listOfNotNull(
+        Agrupacion.DIA,
+        Agrupacion.SEMANA.takeIf { dias > 7 },
+        Agrupacion.MES.takeIf { dias > 31 },
+        Agrupacion.ANIO.takeIf { dias > 366 },
+    )
+}
+
+enum class ClasePeriodo { SEMANA, MES, ANIO, TODO, FECHAS }
+
+val Periodo.clase: ClasePeriodo get() = when (this) {
+    is Periodo.Semana -> ClasePeriodo.SEMANA
+    is Periodo.Mes -> ClasePeriodo.MES
+    is Periodo.Anio -> ClasePeriodo.ANIO
+    Periodo.Todo -> ClasePeriodo.TODO
+    is Periodo.Fechas -> ClasePeriodo.FECHAS
+}
+
+/** Otra clase de periodo en la misma época: de enero de 2029 a «Año» se va a 2029, no al año de hoy. */
+fun Periodo.convertir(a: ClasePeriodo, primero: LocalDate, hoy: LocalDate): Periodo {
+    val r = rango(primero, hoy)
+    val fin = minOf(r.endInclusive, hoy)
+    return when (a) {
+        ClasePeriodo.SEMANA -> Periodo.Semana(lunesDe(fin))
+        ClasePeriodo.MES -> Periodo.Mes(YearMonth.from(fin))
+        ClasePeriodo.ANIO -> Periodo.Anio(fin.year)
+        ClasePeriodo.TODO -> Periodo.Todo
+        ClasePeriodo.FECHAS -> Periodo.Fechas(minOf(r.start, fin), fin)
+    }
+}
+
+/** Para guardarlo en el estado de la pantalla: «M_2030-03», «F_2030-03-01_2030-03-15»… */
+fun Periodo.aTexto(): String = when (this) {
+    is Periodo.Semana -> "S_$lunes"
+    is Periodo.Mes -> "M_$mes"
+    is Periodo.Anio -> "A_$anio"
+    Periodo.Todo -> "T"
+    is Periodo.Fechas -> "F_${desde}_$hasta"
+}
+
+/** null si el texto no es un periodo. */
+fun periodoDe(texto: String?): Periodo? = runCatching {
+    val p = texto.orEmpty().split('_')
+    when (p[0]) {
+        "S" -> Periodo.Semana(lunesDe(LocalDate.parse(p[1])))
+        "M" -> Periodo.Mes(YearMonth.parse(p[1]))
+        "A" -> Periodo.Anio(p[1].toInt())
+        "T" -> Periodo.Todo
+        "F" -> Periodo.Fechas(LocalDate.parse(p[1]), LocalDate.parse(p[2]))
+        else -> null
+    }
+}.getOrNull()

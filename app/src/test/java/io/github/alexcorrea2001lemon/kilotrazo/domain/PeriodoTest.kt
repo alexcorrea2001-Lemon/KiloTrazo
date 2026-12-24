@@ -1,17 +1,25 @@
 package io.github.alexcorrea2001lemon.kilotrazo.domain
 
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion.ANIO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion.DIA
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion.MES
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion.SEMANA
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ClasePeriodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Anio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Fechas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Mes
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Semana
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Todo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.aTexto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionPara
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionesPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.clase
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.convertir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.enCurso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.periodoDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.siguiente
 import java.time.LocalDate
@@ -72,5 +80,29 @@ class PeriodoTest {
         assertEquals(SEMANA, agrupacionPara(d(1)..d(1).plusDays(92)))
         assertEquals(SEMANA, agrupacionPara(d(1)..d(1).plusDays(730)))
         assertEquals(MES, agrupacionPara(d(1)..d(1).plusDays(731)))
+    }
+
+    @Test fun soloSeOfrecenLasAgrupacionesConSentido() {
+        assertEquals(listOf(DIA), agrupacionesPara(d(11)..d(17)))
+        assertEquals(listOf(DIA, SEMANA), agrupacionesPara(d(1)..d(31)))
+        assertEquals(listOf(DIA, SEMANA, MES), agrupacionesPara(d(1)..d(1).plusDays(364)))
+        assertEquals(listOf(DIA, SEMANA, MES, ANIO), agrupacionesPara(d(1)..d(1).plusDays(500)))
+    }
+
+    @Test fun seGuardaComoTextoYSeRecupera() {
+        listOf(Semana(d(11)), marzo, Anio(2030), Todo, Fechas(d(1), d(15))).forEach { assertEquals(it, periodoDe(it.aTexto())) }
+        listOf(null, "", "X", "M_", "M_2030-13", "F_2030-03-01", "S_ayer").forEach { assertNull(it, periodoDe(it)) }
+    }
+
+    @Test fun alCambiarDeClaseSeSigueEnLaMismaEpoca() {
+        val hoy = d(15)
+        fun Periodo.a(c: ClasePeriodo) = convertir(c, d(4), hoy)
+        assertEquals("del mes en curso, la semana de hoy", Semana(d(11)), marzo.a(ClasePeriodo.SEMANA))
+        assertEquals("de un mes pasado, su última semana", Semana(LocalDate.of(2029, 1, 29)), Mes(YearMonth.of(2029, 1)).a(ClasePeriodo.SEMANA))
+        assertEquals(Anio(2029), Mes(YearMonth.of(2029, 5)).a(ClasePeriodo.ANIO))
+        assertEquals(marzo, Todo.a(ClasePeriodo.MES))
+        assertEquals(Todo, marzo.a(ClasePeriodo.TODO))
+        assertEquals("sin pasar de hoy", Fechas(d(1), hoy), marzo.a(ClasePeriodo.FECHAS))
+        assertEquals(ClasePeriodo.SEMANA, Semana(d(4)).clase)
     }
 }
