@@ -154,20 +154,21 @@ private fun Comparacion(u: EstadisticasUi, alElegir: () -> Unit, alQuitar: () ->
     val c = u.comparado
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         EncabezadoSeccion("Comparación", accion = if (c == null) "Elegir fechas" else "Comparar con otro", alPulsar = alElegir)
-        if (c != null) Tarjeta {
-            FilaComparada("", u.titulo, c.titulo, titulo = true)
-            HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
+        if (c == null) Text("Elige unas fechas para compararlas con todos tus registros.", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave, modifier = Modifier.padding(horizontal = Espacio.xs))
+        else Tarjeta {
             val a = u.resumen
             val b = c.otro
-            FilaComparada("Media", a?.media, b?.media)
-            FilaComparada("Mínimo", a?.minimo, b?.minimo)
-            FilaComparada("Máximo", a?.maximo, b?.maximo)
-            FilaComparada("Cambio", a?.cambio, b?.cambio)
-            FilaComparada("Registros", "${a?.registros ?: 0}", "${b?.registros ?: 0}")
-            Text(
-                if (c.diferenciaMedia != null) "Diferencia entre las medias: ${c.diferenciaMedia}" else "Sin registros en uno de los dos periodos, no se pueden comparar.",
-                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Espacio.xs),
-            )
+            // Con uno de los dos vacío no hay nada que comparar: una tabla de guiones solo estorba.
+            if (a == null || b == null) Text("Sin registros en «${if (b == null) c.titulo else u.titulo}».", style = MaterialTheme.typography.bodyMedium) else {
+                FilaComparada("", u.titulo, c.titulo, titulo = true)
+                HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
+                FilaComparada("Media", a.media, b.media)
+                FilaComparada("Mínimo", a.minimo, b.minimo)
+                FilaComparada("Máximo", a.maximo, b.maximo)
+                FilaComparada("Cambio", a.cambio, b.cambio)
+                FilaComparada("Registros", "${a.registros}", "${b.registros}")
+                if (c.diferenciaMedia != null) Text("Diferencia entre las medias: ${c.diferenciaMedia}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Espacio.xs))
+            }
             if (c.elegido) TextButton(onClick = alQuitar) { Text(if (u.periodo == Periodo.Todo) "Quitar la comparación" else "Comparar con el anterior") }
         }
     }

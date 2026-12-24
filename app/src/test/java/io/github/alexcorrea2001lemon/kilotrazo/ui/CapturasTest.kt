@@ -117,7 +117,7 @@ class CapturasTest : BaseUi() {
 
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun inicioEntero() = inicio("d_inicio_entero", oscuro)
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi") fun inicioEnTablet() = inicio("e_inicio_tablet", claro)
-    @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasDelMes() = estadisticas("f_estadisticas_mes", oscuro)
+    @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasDelMes() { unAnio(); estadisticas("f_estadisticas_mes", oscuro) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasDeTodo() { unAnio(); estadisticas("g_estadisticas_todo", claro, SavedStateHandle(mapOf("periodo" to "T"))) }
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasConTextoMuyGrande() =
         estadisticas("h_estadisticas_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE), SavedStateHandle(mapOf("tipo" to "cintura")))
