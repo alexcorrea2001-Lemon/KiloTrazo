@@ -1,0 +1,25 @@
+package io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes
+
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
+
+@Composable
+fun AjustesScreen(alVolver: () -> Unit, ir: (String) -> Unit) = PantallaAjustes("Ajustes", alVolver) {
+    Tarjeta(relleno = false) {
+        OpcionAjuste(Iconos.Paleta, "Apariencia", "Tema, color, icono y texto") { ir(Rutas.APARIENCIA) }
+        Linea()
+        OpcionAjuste(Iconos.Medida, "Medidas y unidades", "Qué mides y si usas kg o lb, cm o in") { ir(Rutas.TIPOS) }
+    }
+    Tarjeta(relleno = false) {
+        OpcionAjuste(Iconos.Papelera, "Papelera", "Recupera lo que hayas borrado") { ir(Rutas.PAPELERA) }
+        Linea()
+        OpcionAjuste(Iconos.Escudo, "Seguridad", "Bloqueo, valores ocultos y capturas") { ir(Rutas.SEGURIDAD) }
+    }
+}
+
+@Composable
+internal fun Linea() = HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)

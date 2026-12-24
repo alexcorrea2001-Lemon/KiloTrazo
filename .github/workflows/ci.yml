@@ -57,12 +57,10 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-      # El esquema de la base de datos se genera al compilar. Se guarda para añadirlo al repositorio cuando cambie.
-      - name: Guardar el esquema de la base de datos
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: esquema-bd
-          path: app/schemas/
-          retention-days: 7
-          if-no-files-found: ignore
+      # El esquema de la base de datos se genera al compilar y debe estar en el repositorio: con él se prueban las migraciones.
+      - name: Esquema de la base de datos
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::warning::Falta subir el esquema de la base de datos (app/schemas)."
+            for f in $(git ls-files -mo app/schemas); do echo "ESQUEMA $f"; base64 -w0 "$f"; echo; done
+          fi

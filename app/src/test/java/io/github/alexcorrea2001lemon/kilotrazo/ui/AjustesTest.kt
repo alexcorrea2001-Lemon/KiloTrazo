@@ -1,0 +1,65 @@
+package io.github.alexcorrea2001lemon.kilotrazo.ui
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Logo
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
+class AjustesTest : BaseUi() {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun cambiarDeUnidadNoTocaLoGuardado() = runBlocking {
+        conPeso(15, 78_400); conMedida("cintura", 15, 8_400)
+        val vm = AjustesViewModel(ajustes)
+        vm.unidadPeso(UnidadPeso.LB); vm.unidadLongitud(UnidadLongitud.IN)
+        ajustes.ajustes.hasta { it.unidadPeso == UnidadPeso.LB && it.unidadLongitud == UnidadLongitud.IN }
+        assertEquals(78_400, db.pesos().volcar().single().gramos)
+        assertEquals(8_400, db.medidas().volcar().single().decimasMm)
+    }
+
+    @Test fun losTresIconosSePuedenElegir() {
+        val vm = AjustesViewModel(ajustes)
+        compose.setContent { AparienciaScreen(vm, alVolver = {}) }
+        listOf("Báscula", "Silueta", "Cinta métrica").forEach { compose.onNodeWithText(it).performScrollTo() }
+        compose.onNodeWithText("Silueta").performClick()
+        runBlocking { ajustes.ajustes.hasta { it.icono == Logo.SILUETA } }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Silueta").assertIsSelected() }.isSuccess }
+    }
+
+    @Test fun tiposDeMedidaMoverYNombreRepetido() = runBlocking {
+        val vm = TiposMedidaViewModel(medidas)
+        vm.tipos.hasta { it.size == 5 }
+        vm.mover("pecho", -1)
+        vm.tipos.hasta { l -> l.first().id == "pecho" }
+        vm.mover("pecho", -1)
+        vm.crear("cintura")
+        assertEquals("Ya hay una medida con ese nombre", vm.mensaje.first())
+        vm.borrar("cintura")
+        assertEquals("Las medidas de serie no se borran. Puedes ocultarla.", vm.mensaje.first())
+        assertEquals(listOf("pecho", "cintura", "cadera", "brazo", "muslo"), medidas.tipos().first().map { it.id })
+    }
+
+    @Test fun laPantallaDeTiposSeDibuja() {
+        compose.setContent { TiposMedidaScreen(TiposMedidaViewModel(medidas), AjustesViewModel(ajustes), alVolver = {}) }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Cadera").performScrollTo() }.isSuccess }
+    }
+}

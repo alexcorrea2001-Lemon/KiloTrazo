@@ -1,38 +1,63 @@
 package io.github.alexcorrea2001lemon.kilotrazo
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
-import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Cerrojo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.PantallaBloqueo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.CapaHecho
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.AppKiloTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-    @Inject lateinit var ajustesRepo: AjustesRepo
+    private val vm: MainViewModel by viewModels()
+
+    /** Si la app llevaba abierta desde ayer, al volver se prepara el día nuevo. */
+    override fun onStart() {
+        super.onStart()
+        vm.alVolver()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val arranque = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        arranque.setKeepOnScreenCondition { vm.ajustes.value == null }
         setContent {
-            val ajustes by ajustesRepo.ajustes.collectAsStateWithLifecycle(Ajustes())
-            KiloTrazoTheme(ajustes) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(contentAlignment = Alignment.Center) { Text("KiloTrazo", style = MaterialTheme.typography.headlineMedium) }
+            val ajustes by vm.ajustes.collectAsStateWithLifecycle()
+            val a = ajustes ?: return@setContent
+            val bloqueada by Cerrojo.bloqueada.collectAsStateWithLifecycle()
+            val cerrada = a.bloqueo && bloqueada
+            SideEffect {
+                Cerrojo.esperaMs = a.bloqueoTras.ms
+                if (a.ocultarEnRecientes) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            KiloTrazoTheme(a) {
+                CompositionLocalProvider(LocalDiscreto provides a.modoDiscreto) {
+                    Box(Modifier.fillMaxSize()) {
+                        // Mientras está bloqueada, lo de debajo no se lee con TalkBack.
+                        Box(if (cerrada) Modifier.clearAndSetSemantics { } else Modifier) {
+                            if (a.bienvenidaVista) AppKiloTrazo(alDeshacer = vm::ofrecerDeshacer) else Bienvenida(a, hiltViewModel(), vm::terminarBienvenida)
+                        }
+                        if (!cerrada) CapaHecho() else PantallaBloqueo(a.icono)
+                    }
                 }
             }
         }

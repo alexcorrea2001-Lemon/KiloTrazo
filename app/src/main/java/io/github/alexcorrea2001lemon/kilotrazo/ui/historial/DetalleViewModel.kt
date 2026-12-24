@@ -1,0 +1,85 @@
+package io.github.alexcorrea2001lemon.kilotrazo.ui.historial
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.db.CambioEntity
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.construirHistorial
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
+import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
+
+data class CambioUi(val texto: String, val cuando: String)
+
+data class DetalleUi(
+    val id: String, val esPeso: Boolean, val nombre: String, val valor: String, val fecha: String, val hora: String?,
+    val variacion: String?, val notas: String, val cambios: List<CambioUi>,
+)
+
+@HiltViewModel
+class DetalleViewModel @Inject constructor(
+    s: SavedStateHandle,
+    private val pesos: PesosRepo,
+    private val medidas: MedidasRepo,
+    ajustes: AjustesRepo,
+    reloj: Reloj,
+) : ViewModel() {
+    private val id: String = checkNotNull(s["id"])
+    private val filas = combine(pesos.pesos(), medidas.medidas(), medidas.tipos(), ::construirHistorial)
+
+    /** Nulo mientras carga y también si el registro se borra: la pantalla se cierra. */
+    val ui: StateFlow<DetalleUi?> = combine(filas, pesos.cambios(id), ajustes.ajustes) { filas, cambios, a ->
+        val f = a.formato()
+        val x = filas.firstOrNull { it.id == id } ?: return@combine null
+        val anterior = filas.filter { it.tipoId == x.tipoId && it.fecha < x.fecha }.maxOfOrNull { it.fecha }
+        DetalleUi(
+            id, x.esPeso, x.nombre, f.valor(x.tipoId, x.valor), fechaLarga(x.fecha), x.hora?.let(::textoHora),
+            if (x.diferencia != null && anterior != null) textoVariacion(f.diferencia(x.tipoId, x.diferencia), anterior, x.fecha) else null,
+            x.notas, cambios.map { CambioUi(texto(it, x.nombre, x.tipoId, f), momento(it.momento, reloj.hoy())) },
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    suspend fun borrar(esPeso: Boolean): Deshacer = if (esPeso) pesos.borrar(id) else medidas.borrar(id)
+
+    private fun momento(ms: Long, hoy: LocalDate): String =
+        Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { textoFecha(it.toLocalDate(), it.toLocalTime(), hoy) }
+
+    private fun texto(c: CambioEntity, nombre: String, tipoId: String, f: Formato): String {
+        fun valor(v: String?) = v?.toIntOrNull()?.let { f.valor(tipoId, it) } ?: "—"
+        fun fecha(v: String?) = v?.let { fechaCorta(LocalDate.parse(it)) } ?: "—"
+        fun hora(v: String?) = v?.let { textoHora(LocalTime.parse(it)) } ?: "sin hora"
+        fun nota(v: String?) = if (v.isNullOrBlank()) "sin notas" else "«$v»"
+        return when (c.campo) {
+            "creado" -> "Creado con ${valor(c.despues)}"
+            "valor" -> "$nombre: ${valor(c.antes)} → ${valor(c.despues)}"
+            "fecha" -> "Fecha: ${fecha(c.antes)} → ${fecha(c.despues)}"
+            "hora" -> "Hora: ${hora(c.antes)} → ${hora(c.despues)}"
+            "notas" -> "Notas: ${nota(c.antes)} → ${nota(c.despues)}"
+            "borrado" -> "Enviado a la papelera"
+            "recuperado" -> "Recuperado de la papelera"
+            "deshecho" -> "Último cambio deshecho"
+            else -> c.campo
+        }
+    }
+}
