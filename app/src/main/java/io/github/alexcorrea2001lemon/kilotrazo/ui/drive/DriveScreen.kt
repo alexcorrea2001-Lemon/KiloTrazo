@@ -1,5 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.drive
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +52,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Recibido
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
@@ -77,7 +81,7 @@ private fun DriveContenido(u: DriveUi, vm: DriveViewModel, alVolver: () -> Unit,
             Column(Modifier.padding(start = Espacio.xxl, end = Espacio.xxl, top = Espacio.s, bottom = Espacio.xxl + Espacio.s)) {
                 when {
                     u.cargando -> Unit
-                    u.e.conectado -> CabeceraConectado(u, { vm.conectar(elegirCarpeta = true) }) { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://docs.google.com/spreadsheets/d/${u.e.hoja}"))) }
+                    u.e.conectado -> CabeceraConectado(u, { vm.conectar(elegirCarpeta = true) }) { abrir(ctx, "https://docs.google.com/spreadsheets/d/${u.e.hoja}") }
                     else -> CabeceraSinConectar()
                 }
             }
@@ -91,7 +95,7 @@ private fun DriveContenido(u: DriveUi, vm: DriveViewModel, alVolver: () -> Unit,
             when {
                 u.cargando -> Unit
                 u.e.conectado -> Conectado(u, vm, alConflictos) { dejando = true }
-                else -> SinConectar(u.ocupado, vm::conectar, alVolver)
+                else -> SinConectar(u.ocupado, { vm.conectar(elegirCarpeta = it) }, { vm.conectar(elegirCarpeta = false, recuperar = true) }, alVolver)
             }
         },
     )
@@ -112,12 +116,12 @@ private fun CabeceraSinConectar() {
 }
 
 @Composable
-private fun ColumnScope.SinConectar(ocupado: Boolean, alConectar: (Boolean) -> Unit, alVolver: () -> Unit) {
+private fun ColumnScope.SinConectar(ocupado: Boolean, alConectar: (Boolean) -> Unit, alRecuperar: () -> Unit, alVolver: () -> Unit) {
     Opcion("Elegir una carpeta mía", "Se abrirá tu Drive para que toques la que quieras.", !ocupado) { alConectar(true) }
     Raya()
     Opcion("Crear una carpeta nueva", "Se llamará KiloTrazo y estará en Mi unidad.", !ocupado) { alConectar(false) }
     Raya()
-    Opcion("Ya usaba KiloTrazo", "Busca tus datos en tu Drive y los recupera en este móvil.", !ocupado) { alConectar(false) }
+    Opcion("Ya usaba KiloTrazo", "Busca tus datos en tu Drive y los recupera en este móvil.", !ocupado, alRecuperar)
     Raya()
     Suave("La app solo podrá ver lo que ella misma guarde, no el resto de tu Drive. Podrás corregir tus pesos en la hoja, también desde un ordenador.")
     TextButton(onClick = alVolver, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Seguir sin Drive") }
@@ -136,7 +140,7 @@ private fun Opcion(titulo: String, texto: String, activa: Boolean, alPulsar: () 
 private fun CabeceraConectado(u: DriveUi, alCambiar: () -> Unit, alVer: () -> Unit) {
     val c = LocalColoresKiloTrazo.current
     Text("Se guarda en", style = MaterialTheme.typography.bodyLarge, color = c.cabeceraSuave)
-    Text(u.e.carpeta ?: "La carpeta que elegiste", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Espacio.xs, bottom = Espacio.xl))
+    Text(u.e.carpeta ?: "Una carpeta de tu Drive", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Espacio.xs, bottom = Espacio.xl))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.m), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         val alto = Modifier.heightIn(min = 48.dp)
         Button(alCambiar, alto, enabled = !u.ocupado, colors = ButtonDefaults.buttonColors(containerColor = c.accion, contentColor = c.sobreTrazo)) { Text("Cambiar carpeta") }
@@ -152,7 +156,9 @@ private fun ColumnScope.Conectado(u: DriveUi, vm: DriveViewModel, alConflictos: 
     e.recibido?.let { Suave("Lo último que llegó de la hoja: ${textoRecibido(it)} (${vm.cuando(it.cuando).minuscula()}).") }
     if (e.avisos.isNotEmpty()) Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
         Text(if (e.avisos.size == 1) "Una fila de la hoja no se ha tenido en cuenta" else "${e.avisos.size} filas de la hoja no se han tenido en cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        e.avisos.take(MAX_AVISOS).forEach { Text(it) }
+        // Con los valores ocultos, tampoco se enseña lo que pone en la celda.
+        val oculto = LocalDiscreto.current
+        e.avisos.take(MAX_AVISOS).forEach { Text(if (oculto) it.sinCitas() else it) }
         if (e.avisos.size > MAX_AVISOS) Text("Y ${e.avisos.size - MAX_AVISOS} más.")
     }
     Raya()
@@ -160,9 +166,9 @@ private fun ColumnScope.Conectado(u: DriveUi, vm: DriveViewModel, alConflictos: 
     if (e.ultimaCopia != null) TextButton(vm::verCopias, enabled = !u.ocupado) { Text("Volver a una copia anterior") }
     Raya()
     Dato("Tu cuenta", e.cuenta.orEmpty())
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Switch) { vm.soloWifi(!e.soloWifi) }.semantics(mergeDescendants = true) {}.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(e.soloWifi, role = Role.Switch, onValueChange = vm::soloWifi).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Guardar solo con wifi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Switch(e.soloWifi, { vm.soloWifi(it) })
+        Switch(e.soloWifi, onCheckedChange = null)
     }
     BotonPrincipal(if (u.ocupado) "Guardando…" else "Guardar ahora", activo = !u.ocupado, alPulsar = vm::guardarAhora)
     TextButton(onClick = alDejar, enabled = !u.ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Dejar de usar Drive") }
@@ -176,7 +182,7 @@ private fun Decisiones(e: EstadoDrive, ocupado: Boolean, vm: DriveViewModel, alC
         e.reconectar -> Aviso("Google pide que vuelvas a dar permiso", "Mientras tanto, tus pesos se siguen guardando en este móvil.") { Button({ vm.conectar(elegirCarpeta = false) }, enabled = !ocupado) { Text("Volver a conectar") } }
         e.error != null -> Aviso("No se ha podido guardar en Drive", e.error) {}
     }
-    e.nota?.let { Aviso("Sobre la carpeta", it) {} }
+    e.nota?.let { Aviso("Sobre la carpeta", it) { TextButton(vm::notaLeida) { Text("Entendido") } } }
     if (e.faltan > 0) Aviso("En la hoja faltan ${e.faltan} pesos", "No se ha borrado nada en el móvil. ¿Los has quitado a propósito?") {
         Button(vm::reponerLosQueFaltan, enabled = !ocupado) { Text("Volver a ponerlos") }
         OutlinedButton(vm::borrarLosQueFaltan, enabled = !ocupado) { Text("Borrarlos también aquí") }
@@ -224,6 +230,12 @@ private fun Copias(copias: List<CopiaDrive>, vm: DriveViewModel) {
 }
 
 private const val MAX_AVISOS = 5
+
+private val CITA = Regex(" «[^»]*»")
+internal fun String.sinCitas() = replace(CITA, "")
+
+/** Sin ninguna app que abra enlaces no pasa nada. */
+private fun abrir(ctx: Context, enlace: String) { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace))) } catch (e: ActivityNotFoundException) { Unit } }
 
 private fun String.minuscula() = replaceFirstChar(Char::lowercase)
 

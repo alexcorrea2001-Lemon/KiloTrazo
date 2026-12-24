@@ -21,7 +21,7 @@ class RetencionTest {
 
     @Test fun dosAniosDeCopiasDiarias() {
         val quedan = ArrayList<LocalDateTime>()
-        for (n in 730L downTo 0L) { quedan += hoy.minusDays(n); quedan -= copiasQueSobran(quedan) { it }.toSet() }
+        for (n in 730L downTo 0L) { quedan += hoy.minusDays(n); quedan -= copiasQueSobran(quedan) { nombreCopia(it) }.toSet() }
         val dias = quedan.map { it.toLocalDate() }
         assertTrue("los 7 últimos días", (0L..6L).all { hoy.toLocalDate().minusDays(it) in dias })
         assertEquals("12 meses distintos", 12, dias.map { it.year to it.month }.toSet().size)
@@ -29,7 +29,10 @@ class RetencionTest {
     }
 
     @Test fun variasElMismoDiaYNombresCambiados() {
-        val copias = listOf("a" to hoy, "b" to hoy.minusHours(2), "c" to null)
-        assertEquals(listOf("b" to hoy.minusHours(2)), copiasQueSobran(copias) { it.second })
+        val copias = listOf(nombreCopia(hoy), nombreCopia(hoy.minusHours(2)), "La buena.kilotrazo")
+        assertEquals(listOf(copias[1]), copiasQueSobran(copias) { it })
+        val antes = List(5) { nombreCopia(hoy.minusHours(3L + it), antesDeVolver = true) }
+        assertEquals("las de antes de volver, aparte", listOf(copias[1], antes[3], antes[4]), copiasQueSobran(copias + antes) { it })
+        assertEquals(hoy.minusHours(3), fechaDeCopia(antes[0]))
     }
 }

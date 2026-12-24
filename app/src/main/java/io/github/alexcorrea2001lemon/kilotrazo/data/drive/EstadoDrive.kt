@@ -16,6 +16,8 @@ data class EstadoDrive(
     val hoja: String? = null,
     val ultima: Long? = null,
     val ultimaCopia: Long? = null,
+    /** Cuándo se comprobó por última vez que la copia tiene lo mismo que el móvil. */
+    val copiaVista: Long? = null,
     val pendiente: Boolean = false,
     val error: String? = null,
     val reconectar: Boolean = false,
@@ -36,7 +38,7 @@ data class EstadoDrive(
 }
 
 internal fun estadoDrive(m: Map<Meta, String>, conflictos: Int, ocupado: Boolean) = EstadoDrive(
-    cuenta = m[Meta.CUENTA], carpeta = m[Meta.CARPETA_NOMBRE], hoja = m[Meta.HOJA], ultima = m[Meta.ULTIMA]?.toLongOrNull(), ultimaCopia = m[Meta.ULTIMA_COPIA]?.toLongOrNull(),
+    cuenta = m[Meta.CUENTA], carpeta = m[Meta.CARPETA_NOMBRE], hoja = m[Meta.HOJA], ultima = m[Meta.ULTIMA]?.toLongOrNull(), ultimaCopia = m[Meta.ULTIMA_COPIA]?.toLongOrNull(), copiaVista = m[Meta.COPIA_VISTA]?.toLongOrNull(),
     pendiente = Meta.PENDIENTE in m, error = m[Meta.ERROR], reconectar = Meta.RECONECTAR in m, nota = m[Meta.NOTA], avisos = m[Meta.AVISOS]?.lines().orEmpty(),
     faltan = m[Meta.FALTAN]?.toIntOrNull() ?: 0, recibido = m[Meta.RECIBIDO]?.let(Recibido::de), soloWifi = Meta.SOLO_WIFI in m, conflictos = conflictos, ocupado = ocupado,
 )

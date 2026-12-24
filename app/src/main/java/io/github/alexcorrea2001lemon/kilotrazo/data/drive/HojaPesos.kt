@@ -22,13 +22,13 @@ import java.time.ZoneId
 object HojaPesos {
     const val PESTANA = "Peso"
     const val RESUMEN = "Resumen"
-    /** Lo que se añada a la derecha de estas columnas no se lee ni se toca. */
+    /** Lo que se añada a la derecha de estas columnas no se lee ni se cambia. Pero al borrar un peso se borra su fila entera. */
     const val RANGO = "Peso!A:E"
     private const val COLUMNA_ID = 4
 
-    /** La consulta crece sola con los meses. Va en español: los argumentos se separan con punto y coma. */
-    const val FORMULA_RESUMEN = "=IFERROR(QUERY(Peso!A2:C;\"select year(A), month(A)+1, avg(C), min(C), max(C), count(C) where A is not null group by year(A), month(A)+1 " +
-        "order by year(A) desc, month(A)+1 desc label year(A) 'Año', month(A)+1 'Mes', avg(C) 'Media (kg)', min(C) 'Mínimo (kg)', max(C) 'Máximo (kg)', count(C) 'Registros'\";0);\"\")"
+    /** La consulta crece sola con los meses. Con las columnas enteras, insertar una fila arriba no la descuadra. Va en español: los argumentos se separan con punto y coma. */
+    const val FORMULA_RESUMEN = "=IFERROR(QUERY(Peso!A:C;\"select year(A), month(A)+1, avg(C), min(C), max(C), count(C) where A is not null group by year(A), month(A)+1 " +
+        "order by year(A) desc, month(A)+1 desc label year(A) 'Año', month(A)+1 'Mes', avg(C) 'Media (kg)', min(C) 'Mínimo (kg)', max(C) 'Máximo (kg)', count(C) 'Registros'\";1);\"\")"
 
     /** Formato de las tres primeras columnas: fecha, hora y peso. */
     private val FORMATOS = listOf("DATE" to "dd/mm/yyyy", "TIME" to "hh:mm", "NUMBER" to "0.0##")

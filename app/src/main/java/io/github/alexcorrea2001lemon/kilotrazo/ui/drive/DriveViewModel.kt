@@ -19,6 +19,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.Conflicto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.PesoHoja
+import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.esAntesDeVolver
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
 import kotlinx.coroutines.CancellationException
@@ -71,9 +72,11 @@ class DriveViewModel @Inject constructor(
     val ventana: StateFlow<IntentSender?> = _ventana
     fun ventanaAbierta() { _ventana.value = null }
 
-    fun conectar(elegirCarpeta: Boolean) = trabajar {
+    /** [recuperar]: solo si en esa cuenta ya hay datos de la app. */
+    fun conectar(elegirCarpeta: Boolean, recuperar: Boolean = false) = trabajar {
         // Android puede cerrar la app mientras se elige la carpeta.
         guardado[ELEGIR] = elegirCarpeta
+        guardado[RECUPERAR] = recuperar
         seguir(permiso.conectar(drive.estado.first().cuenta, elegirCarpeta))
     }
 
@@ -85,18 +88,19 @@ class DriveViewModel @Inject constructor(
         is ResultadoConexion.Error -> Aviso(r.mensaje, true)
         is ResultadoConexion.Conectado ->
             if (guardado.get<Boolean>(ELEGIR) == true && r.carpeta == null) Aviso("No has elegido ninguna carpeta. Toca una y pulsa «Insertar».", true)
-            else { guardado[ELEGIR] = false; contar(drive.conectar(r.carpeta), "Tus datos ya están en tu Drive") }
+            else { val recuperar = guardado.get<Boolean>(RECUPERAR) == true; guardado[ELEGIR] = false; contar(drive.conectar(r.carpeta, soloSiHayDatos = recuperar), if (recuperar) "Tus datos ya están en este móvil" else "Tus datos ya están en tu Drive") }
     }
 
     fun guardarAhora() = trabajar { contar(drive.sincronizar(copiaYa = true), "Todo guardado") }
     fun borrarLosQueFaltan() = trabajar { contar(drive.sincronizar(Modo.BORRAR_LOS_QUE_FALTAN), "Hecho. Están en la papelera") }
     fun reponerLosQueFaltan() = trabajar { contar(drive.sincronizar(Modo.REPONER_LOS_QUE_FALTAN), "Hecho. Vuelven a estar en la hoja") }
+    fun notaLeida() { viewModelScope.launch { drive.notaLeida() } }
     fun soloWifi(v: Boolean) { viewModelScope.launch { drive.soloWifi(v) } }
 
     fun desconectar() = trabajar { drive.desconectar(); permiso.olvidar(); null }
 
     fun verCopias() = trabajar {
-        val l = drive.copias().map { (a, f) -> CopiaDrive(a.id, cuando(f)) }
+        val l = drive.copias().map { (a, f) -> CopiaDrive(a.id, cuando(f) + if (esAntesDeVolver(a.nombre)) ", antes de volver a otra copia" else "") }
         propio.value = propio.value.copy(copias = l)
         null
     }
@@ -144,7 +148,7 @@ class DriveViewModel @Inject constructor(
     private fun lado(p: PesoHoja?, f: Formato): List<String> =
         if (p == null) listOf("Borrado") else listOfNotNull(f.peso(p.gramos), fechaCorta(p.fecha) + p.hora?.let { ", ${textoHora(it)}" }.orEmpty(), p.notas.takeIf { it.isNotEmpty() }?.let { "«$it»" })
 
-    private companion object { const val ELEGIR = "eligiendo_carpeta" }
+    private companion object { const val ELEGIR = "eligiendo_carpeta"; const val RECUPERAR = "recuperando" }
 }
 
 /** Lo que se lee en la lista de Ajustes. */
@@ -153,5 +157,5 @@ internal fun resumenDrive(e: EstadoDrive): String = when {
     e.reconectar -> "Google pide que vuelvas a dar permiso"
     e.faltan > 0 || e.conflictos > 0 -> "Hay algo que tienes que decidir"
     e.error != null -> "No se ha podido guardar la última vez"
-    else -> "Guardando en «${e.carpeta ?: "la carpeta que elegiste"}»"
+    else -> e.carpeta?.let { "Guardando en «$it»" } ?: "Guardando en tu Drive"
 }

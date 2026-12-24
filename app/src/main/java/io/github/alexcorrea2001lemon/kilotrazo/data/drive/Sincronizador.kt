@@ -1,9 +1,11 @@
 package io.github.alexcorrea2001lemon.kilotrazo.data.drive
 
+import io.github.alexcorrea2001lemon.kilotrazo.data.copia.Copia
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaInvalida
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiasPrevias
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.KiloTrazoDb
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.AvisoCambios
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.AvisoFila
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.Conflicto
@@ -17,7 +19,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.leerFilas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.nombreCopia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.pesoHoja
 import io.github.alexcorrea2001lemon.kilotrazo.domain.sync.reconciliar
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +66,7 @@ class Sincronizador @Inject constructor(
     private val copia: CopiaLocal,
     private val copiasPrevias: CopiasPrevias,
     private val nubes: AbrirNube,
+    private val aviso: AvisoCambios,
 ) {
     private val pesos = PesosSync(db, reloj)
     private val turno = Mutex()
@@ -77,10 +79,11 @@ class Sincronizador @Inject constructor(
 
     /**
      * Tras dar permiso. Si esa cuenta ya tenía datos de la app y en este móvil no se ha apuntado nada, se recupera la última copia.
-     * [carpeta]: la elegida; null para usar la que hubiera o crear una.
+     * [carpeta]: la elegida; null para usar la que hubiera o crear una. Con [soloSiHayDatos], si en esa cuenta no hay nada, no se crea nada.
      */
-    suspend fun conectar(carpeta: String?): ResultadoSync = trabajar(sinCuenta = true) { n ->
+    suspend fun conectar(carpeta: String?, soloSiHayDatos: Boolean = false): ResultadoSync = trabajar(sinCuenta = true) { n ->
         val correo = n.correo() ?: throw IOException("Google no ha dicho de quién es la cuenta.")
+        if (soloSiHayDatos && n.propios(TipoArchivo.HOJA).isEmpty() && n.propios(TipoArchivo.COPIA).isEmpty()) return@trabajar ResultadoSync.Fallo("En la cuenta $correo no hay datos de KiloTrazo. Si los guardaste con otra, vuelve a intentarlo y elígela.", false)
         if (sync.meta(Meta.CUENTA) != correo) sync.olvidar()
         sync.meta(Meta.CUENTA, correo)
         sync.meta(Meta.RECONECTAR, null)
@@ -102,10 +105,11 @@ class Sincronizador @Inject constructor(
             if (!pesos.aplicar(mapOf(id to h), movil)) return "Ese peso ha cambiado mientras tanto. Inténtalo otra vez."
         }
         sync.resuelto(c)
-        sync.meta(Meta.PENDIENTE, "1")
+        aviso.cambio() // para que llegue a la hoja aunque se cierre la app
         null
     }
 
+    suspend fun notaLeida() = sync.meta(Meta.NOTA, null)
     suspend fun soloWifi(v: Boolean) = sync.meta(Meta.SOLO_WIFI, if (v) "1" else null)
 
     // ---- Copias
@@ -122,31 +126,30 @@ class Sincronizador @Inject constructor(
         // Lo que se haya corregido en la hoja y aún no esté en el móvil también tiene que quedar en la copia de ahora.
         val antes = alDia(n, Modo.NORMAL)
         if (antes !is ResultadoSync.Hecho) return@trabajar antes
-        guardarCopia(n, ya = true)
+        guardarCopia(n, ya = true, antesDeVolver = true)
         guardarPrevia("restaurar")
         copia.restaurar(elegida)
-        alDia(n, Modo.MANDA_EL_MOVIL)
+        alDia(n, Modo.MANDA_EL_MOVIL).also { if (it is ResultadoSync.Hecho) guardarCopia(n, ya = true) }
     }
 
     private fun guardarPrevia(motivo: String, bytes: ByteArray, ahora: Long) = copiasPrevias.guardar(motivo, ahora, bytes)
     private suspend fun guardarPrevia(motivo: String) { val ahora = reloj.ahoraMs(); guardarPrevia(motivo, copia.exportar(ahora), ahora) }
 
     /** Una al día y solo si ha cambiado algo; con [ya], también si hoy ya hay otra. */
-    private suspend fun guardarCopia(n: Nube, ya: Boolean) {
+    private suspend fun guardarCopia(n: Nube, ya: Boolean, antesDeVolver: Boolean = false) {
         if (pesos.nuncaUsado()) return
-        val ultima = sync.meta(Meta.ULTIMA_COPIA)?.toLongOrNull()?.let { momento(it).toLocalDate() }
-        if (!ya && ultima == momento(reloj.ahoraMs()).toLocalDate()) return
         val ahora = reloj.ahoraMs()
+        if (!ya && sync.meta(Meta.COPIA_VISTA)?.toLongOrNull()?.let { momento(it).toLocalDate() } == momento(ahora).toLocalDate()) return
         val bytes = copia.exportar(ahora)
         val huella = huella(copia.leer(bytes).copy(creada = 0).toString())
-        if (huella == sync.meta(Meta.HUELLA_COPIA)) return
-        val id = n.crear(nombreCopia(momento(ahora)), TipoArchivo.COPIA, carpetaCopias(n), bytes)
+        // La de otro día sigue valiendo si no ha cambiado nada y sigue ahí.
+        if (!antesDeVolver && huella == sync.meta(Meta.HUELLA_COPIA) && sync.meta(Meta.COPIA)?.let { n.archivo(it) } != null) { sync.meta(Meta.COPIA_VISTA, ahora.toString()); return }
+        val id = n.crear(nombreCopia(momento(ahora), antesDeVolver), TipoArchivo.COPIA, carpetaCopias(n), bytes)
         // Una copia que no se puede leer no sirve, y no debe hacer que se borren las buenas.
         if (!n.descargar(id).contentEquals(bytes)) { runCatching { n.borrar(id) }; throw IOException("La copia no ha llegado bien a Drive.") }
-        sync.meta(Meta.ULTIMA_COPIA, ahora.toString())
-        sync.meta(Meta.HUELLA_COPIA, huella)
+        if (!antesDeVolver) mapOf(Meta.ULTIMA_COPIA to ahora.toString(), Meta.COPIA_VISTA to ahora.toString(), Meta.COPIA to id, Meta.HUELLA_COPIA to huella).forEach { (c, v) -> sync.meta(c, v) }
         try {
-            copiasQueSobran(n.propios(TipoArchivo.COPIA)) { fechaDeCopia(it.nombre) }.forEach { n.borrar(it.id) }
+            copiasQueSobran(n.propios(TipoArchivo.COPIA)) { it.nombre }.forEach { n.borrar(it.id) }
         } catch (e: IOException) {
             // Ya se borrarán otro día.
         }
@@ -155,16 +158,13 @@ class Sincronizador @Inject constructor(
     private fun huella(texto: String) = MessageDigest.getInstance("SHA-256").digest(texto.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun momento(ms: Long): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), ZoneId.systemDefault())
 
-    /** En un móvil recién estrenado. Si la última copia estuviera dañada, vale la anterior. */
-    private suspend fun recuperar(n: Nube) {
-        for (a in n.propios(TipoArchivo.COPIA)) {
-            val c = try { copia.leer(n.descargar(a.id)) } catch (e: CopiaInvalida) { continue }
-            copia.restaurar(c)
-            // Lo que haya cambiado en la hoja desde esa copia se aplicará como cualquier corrección.
-            sync.ponerSoloBase(c.pesos.filter { it.deletedAt == null }.associate { p -> p.id to pesoHoja(LocalDate.ofEpochDay(p.fecha), p.hora?.let { LocalTime.of(it / 60, it % 60) }, p.gramos, p.notas) })
-            return
-        }
+    /** En un móvil recién estrenado, la última copia; si estuviera dañada, vale la anterior. */
+    private suspend fun ultimaQueSeAbre(n: Nube): Copia? {
+        for (a in n.propios(TipoArchivo.COPIA)) try { return copia.leer(n.descargar(a.id)) } catch (e: CopiaInvalida) { continue }
+        return null
     }
+
+    private fun Copia.activos() = pesos.filter { it.deletedAt == null }.associate { p -> p.id to pesoHoja(LocalDate.ofEpochDay(p.fecha), p.hora?.let { LocalTime.of(it / 60, it % 60) }, p.gramos, p.notas) }
 
     // ---- Carpetas y hoja
 
@@ -211,26 +211,41 @@ class Sincronizador @Inject constructor(
     /** La hoja de la app: la de siempre, la que ya hubiera en esa cuenta o una nueva. */
     private suspend fun hoja(n: Nube): ArchivoDrive {
         val conocida = sync.meta(Meta.HOJA)
-        conocida?.let { id -> n.archivo(id)?.let { return it } }
-        sync.ponerSoloBase(emptyMap()) // aún no hay nada con lo que comparar
-        if (conocida == null && pesos.nuncaUsado()) recuperar(n)
-        sync.meta(Meta.HOJA_VISTA, null); sync.meta(Meta.RESUMEN, null)
-        val id = n.propios(TipoArchivo.HOJA).firstOrNull()?.id ?: crearDentro(n, CARPETA, TipoArchivo.HOJA).also { sync.ponerSoloBase(emptyMap()) }
-        val a = n.archivo(id) ?: throw IOException("Google aún no encuentra la hoja.")
-        if (sync.meta(Meta.CARPETA) == null && a.padre != null) { sync.meta(Meta.CARPETA, a.padre); sync.meta(Meta.CARPETA_NOMBRE, n.archivo(a.padre)?.nombre) }
-        sync.meta(Meta.HOJA, id)
+        val a = conocida?.let { n.archivo(it) } ?: estrenarHoja(n, movilNuevo = conocida == null && pesos.nuncaUsado())
+        if (a.padre != null && a.padre != sync.meta(Meta.CARPETA)) {
+            // Se ha movido desde Drive, o es la que ya había.
+            sync.meta(Meta.CARPETA_NOMBRE, n.archivo(a.padre)?.nombre)
+            sync.meta(Meta.CARPETA, a.padre)
+        }
         return a
+    }
+
+    private suspend fun estrenarHoja(n: Nube, movilNuevo: Boolean): ArchivoDrive {
+        val hallada = n.propios(TipoArchivo.HOJA).firstOrNull()
+        val recuperada = if (movilNuevo) ultimaQueSeAbre(n) else null
+        // Desde aquí hasta apuntarlo no hay nada que se pueda cortar: a medias, lo corregido en la hoja parecería un conflicto.
+        if (recuperada != null) copia.restaurar(recuperada)
+        // Lo que haya cambiado en la hoja desde esa copia se aplicará como cualquier corrección. Sin copia, o con otra hoja, no hay con qué comparar.
+        if (hallada != null) sync.estrenar(hallada.id, recuperada?.activos().orEmpty())
+        val a = hallada ?: crearDentro(n, CARPETA, TipoArchivo.HOJA).let { id -> sync.estrenar(id, emptyMap()); n.archivo(id) }
+        return a ?: throw IOException("Google aún no encuentra la hoja.")
     }
 
     /** Devuelve el identificador de la pestaña «Peso», que se crea si falta. */
     private suspend fun pestana(n: Nube, hoja: String): Int {
         var hay = n.pestanas(hoja)
-        if (HojaPesos.PESTANA !in hay) { reponerPestana(n, hoja, hay); hay = n.pestanas(hoja) }
+        val conocida = sync.meta(Meta.PESTANA)?.toIntOrNull()
+        // Google no distingue mayúsculas en los nombres de las pestañas: con una «peso», no deja crear otra «Peso».
+        val suya = hay.entries.firstOrNull { it.value == conocida } ?: hay.entries.firstOrNull { it.key.equals(HojaPesos.PESTANA, ignoreCase = true) }
+        if (suya != null && suya.key != HojaPesos.PESTANA) throw HojaCambiada("La pestaña de la hoja con tus pesos tiene que llamarse «${HojaPesos.PESTANA}» y ahora se llama «${suya.key}». Cámbiale el nombre para seguir guardando.")
+        if (suya == null) { reponerPestana(n, hoja, hay); hay = n.pestanas(hoja) }
         if (sync.meta(Meta.RESUMEN) == null) {
             if (HojaPesos.RESUMEN in hay) n.formula(hoja, "${HojaPesos.RESUMEN}!A1", HojaPesos.FORMULA_RESUMEN)
             sync.meta(Meta.RESUMEN, "1") // si luego se borra esa pestaña, no se vuelve a crear
         }
-        return hay[HojaPesos.PESTANA] ?: throw IOException("Google aún no ha preparado la hoja.")
+        val id = hay[HojaPesos.PESTANA] ?: throw IOException("Google aún no ha preparado la hoja.")
+        if (id != conocida) sync.meta(Meta.PESTANA, id.toString())
+        return id
     }
 
     /** Que falte la pestaña entera no es haber borrado los pesos: se rellena con los del móvil. */
@@ -238,6 +253,7 @@ class Sincronizador @Inject constructor(
         sync.ponerSoloBase(emptyMap())
         val vacia = hay.keys.singleOrNull()?.let { t -> n.leer(hoja, "'${t.replace("'", "''")}'!A1:Z50").all { f -> f.all { it.texto.isBlank() } } } ?: false
         n.cambiar(hoja, HojaPesos.preparar(hay, recien = vacia, conResumen = sync.meta(Meta.RESUMEN) == null))
+        if (HojaPesos.RESUMEN in hay) sync.meta(Meta.RESUMEN, null) // su fórmula se ha quedado sin la pestaña de la que leía
     }
 
     // ---- La sincronización
@@ -276,30 +292,29 @@ class Sincronizador @Inject constructor(
         val plan = reconciliar(movil, filas, base, permitirBorrado = modo == Modo.BORRAR_LOS_QUE_FALTAN) { UUID.randomUUID().toString() }
         if (plan.faltan > 0) { sync.meta(Meta.FALTAN, plan.faltan.toString()); return ResultadoSync.Pregunta(plan.faltan) }
 
-        if (plan.enMovil.isNotEmpty()) {
+        if (plan.enMovil.isNotEmpty() || plan.renombrar.isNotEmpty()) {
             if (plan.enMovil.keys.any { it in movil }) guardarPrevia("sincronizar")
-            if (!pesos.aplicar(plan.enMovil, movil)) return null
+            if (!pesos.aplicar(plan.enMovil, movil, plan.renombrar)) return null
+            sync.avanzar(plan.enMovil, plan.renombrar.keys)
         }
         if (plan.enHoja.isNotEmpty()) {
-            // Alguien puede haber ordenado o insertado filas desde que se leyó: no se escribe en la fila equivocada.
+            // Alguien puede haber ordenado o insertado filas desde que se leyó: no se escribe en la fila equivocada. Entre esta lectura y la
+            // escritura queda menos de un segundo que Google no permite cerrar; si algo se cuela, lo que falte acaba en la papelera, no se pierde.
             if (n.leer(hoja.id, HojaPesos.RANGO) != celdas) return null
             n.cambiar(hoja.id, HojaPesos.cambios(pestana, plan.enHoja))
         }
-        // Lo que se ha escrito ya está escrito: aunque se cierre la app, hay que apuntarlo.
-        return withContext(NonCancellable) {
-            sync.terminar(plan.base, plan.conflictos)
-            apuntar(plan, movil)
-            // Si se ha escrito en la hoja, su fecha cambia; la próxima vez se leerá entera por si alguien más la tocó a la vez.
-            sync.meta(Meta.HOJA_VISTA, hoja.modificado.takeIf { plan.enHoja.isEmpty() })
-            hecho(plan.conflictos.size)
-        }
+        sync.terminar(plan.base, plan.conflictos)
+        apuntar(plan, movil)
+        // Si se ha escrito en la hoja, su fecha cambia; la próxima vez se leerá entera por si alguien más la tocó a la vez.
+        sync.meta(Meta.HOJA_VISTA, hoja.modificado.takeIf { plan.enHoja.isEmpty() })
+        return hecho(plan.conflictos.size)
     }
 
     private suspend fun apuntar(plan: Plan, movil: Map<String, PesoHoja>) {
         sync.meta(Meta.AVISOS, plan.avisos.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.enTexto() })
         if (plan.enMovil.isEmpty()) return
         val (cambiados, borrados) = plan.enMovil.entries.partition { it.value != null }
-        val corregidos = cambiados.count { it.key in movil }
+        val corregidos = cambiados.count { it.key in movil || it.key in plan.renombrar.values }
         sync.meta(Meta.RECIBIDO, Recibido(cambiados.size - corregidos, corregidos, borrados.size, reloj.ahoraMs()).aTexto())
     }
 
@@ -311,17 +326,17 @@ class Sincronizador @Inject constructor(
         return ResultadoSync.Hecho(conflictos)
     }
 
-    /** De uno en uno, fuera del hilo principal y sin dejar escapar ningún error. */
-    private suspend fun trabajar(sinCuenta: Boolean = false, bloque: suspend (Nube) -> ResultadoSync): ResultadoSync = withContext(Dispatchers.Default) {
+    /**
+     * De una en una, fuera del hilo principal y sin dejar escapar ningún error. Una vez empezada, termina aunque se cierre la pantalla o
+     * llegue otro cambio: cada llamada a Google tiene su límite de tiempo.
+     */
+    private suspend fun trabajar(sinCuenta: Boolean = false, bloque: suspend (Nube) -> ResultadoSync): ResultadoSync = withContext(Dispatchers.Default + NonCancellable) {
         turno.withLock {
             val cuenta = sync.meta(Meta.CUENTA)
             if (cuenta == null && !sinCuenta) return@withLock ResultadoSync.NoConectado
             ocupado.value = true
             try {
                 bloque(nubes.de(if (sinCuenta) null else cuenta))
-            } catch (e: CancellationException) {
-                withContext(NonCancellable) { sync.meta(Meta.PENDIENTE, "1") }
-                throw e
             } catch (e: NecesitaReconectar) {
                 sync.meta(Meta.RECONECTAR, "1")
                 fallo(e.message!!, false)

@@ -18,6 +18,8 @@ data class AvisoFila(val fila: Int, val motivo: String)
 data class Plan(
     /** Lo que cambia en el móvil; null = a la papelera. */
     val enMovil: Map<String, PesoHoja?> = emptyMap(),
+    /** Antes de nada, registros del móvil que toman el identificador que ya tenía su fila (la creó otro móvil). Si lo tenía otro de la papelera, se lo cambian. */
+    val renombrar: Map<String, String> = emptyMap(),
     val enHoja: List<CambioHoja> = emptyList(),
     val conflictos: List<Conflicto> = emptyList(),
     val avisos: List<AvisoFila> = emptyList(),
@@ -31,6 +33,8 @@ private enum class Paso { IGUAL, SUBIR, BAJAR, CONFLICTO, QUIETO }
 
 /** Un registro visto desde los tres sitios. [fila]: la suya en la hoja, aunque tenga las celdas borradas. */
 private class Caso(val id: String?, val movil: PesoHoja?, var hoja: PesoHoja?, val base: PesoHoja?, var fila: Int?) {
+    /** El que tenía su fila, si no era el suyo. */
+    var adoptado: String? = null
     /** Hay que escribir su identificador en la fila. */
     var enlazar = id == null
     var paso = decidir()
@@ -46,7 +50,11 @@ private class Caso(val id: String?, val movil: PesoHoja?, var hoja: PesoHoja?, v
     /** Cómo quedará en el móvil. */
     val queda get() = if (paso == Paso.BAJAR) hoja else movil
 
-    fun tomarFila(de: Caso) { hoja = de.hoja; fila = de.fila; enlazar = true; paso = decidir() }
+    /** Esa fila es la suya. Si ya tenía identificador, se respeta: si no, dos móviles se lo quitarían uno a otro sin parar. */
+    fun tomarFila(de: Caso) {
+        hoja = de.hoja; fila = de.fila; paso = decidir()
+        if (de.id != null) adoptado = de.id else enlazar = true
+    }
 }
 
 private const val POCOS = 10
@@ -117,12 +125,14 @@ fun reconciliar(movil: Map<String, PesoHoja>, hoja: List<FilaHoja>, base: Map<St
     if (!permitirBorrado && faltan >= MINIMO_PARA_PREGUNTAR && (faltan == base.size || (base.size > POCOS && faltan * 2 > base.size))) return Plan(base = base, faltan = faltan)
 
     val enMovil = LinkedHashMap<String, PesoHoja?>()
+    val renombrar = LinkedHashMap<String, String>()
     val cambios = ArrayList<CambioHoja>()
     val altas = ArrayList<CambioHoja.Anadir>()
     val conflictos = ArrayList<Conflicto>()
     val nuevaBase = LinkedHashMap<String, PesoHoja>()
     for (c in casos.values + sueltas) {
-        val id = c.id ?: nuevoId()
+        val id = c.adoptado ?: c.id ?: nuevoId()
+        if (c.adoptado != null) renombrar[c.id!!] = id
         val fila = c.fila
         if (c.enlazar && fila != null && c.paso != Paso.SUBIR) cambios += CambioHoja.Id(fila, id)
         when (c.paso) {
@@ -138,7 +148,7 @@ fun reconciliar(movil: Map<String, PesoHoja>, hoja: List<FilaHoja>, base: Map<St
     }
     // Los números de fila que verá la persona, cuando ya no estén las que se borran.
     val alFinal = avisos.map { a -> a.copy(fila = a.fila - borrarFilas.count { it < a.fila }) }.sortedBy { it.fila }
-    return Plan(enMovil, cambios + altas.sortedBy { it.peso.fecha } + borrarFilas.sortedDescending().map { CambioHoja.Borrar(it) }, conflictos, alFinal, nuevaBase)
+    return Plan(enMovil, renombrar, cambios + altas.sortedBy { it.peso.fecha } + borrarFilas.sortedDescending().map { CambioHoja.Borrar(it) }, conflictos, alFinal, nuevaBase)
 }
 
 private fun quitar(c: Caso, casos: MutableMap<String, Caso>, sueltas: MutableList<Caso>) { if (c.id == null) sueltas.remove(c) else casos.remove(c.id) }

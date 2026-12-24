@@ -56,7 +56,7 @@ private fun leerFecha(c: Celda, hoy: LocalDate): LocalDate {
     if (t.isEmpty()) throw NoVale("falta la fecha")
     val f = if (c.esNumero) t.toDoubleOrNull()?.takeIf { it in 0.0..100_000.0 }?.let { ORIGEN.plusDays(it.toLong()) }
     else FECHAS.firstNotNullOfOrNull { runCatching { LocalDate.parse(t, it) }.getOrNull() }
-    if (f == null || f.year < PRIMER_ANIO) throw NoVale("la fecha «$t» no se entiende")
+    if (f == null || f.year < PRIMER_ANIO) throw NoVale("la fecha «${breve(t)}» no se entiende")
     if (f > hoy) throw NoVale("la fecha es futura")
     return f
 }
@@ -68,17 +68,20 @@ private fun leerHora(c: Celda): LocalTime? {
         val n = t.toDoubleOrNull()
         if (n != null && n >= 0.0 && n < 1.0) return Math.round(n * MINUTOS_DIA).toInt().coerceAtMost(MINUTOS_DIA - 1).let { LocalTime.of(it / 60, it % 60) }
     } else HORA.matchEntire(t)?.destructured?.let { (h, m) -> if (h.toInt() < 24 && m.toInt() < 60) return LocalTime.of(h.toInt(), m.toInt()) }
-    throw NoVale("la hora «$t» no se entiende")
+    throw NoVale("la hora «${breve(t)}» no se entiende")
 }
 
 private fun leerGramos(c: Celda): Int {
     val t = c.texto.trim()
     if (t.isEmpty()) throw NoVale("falta el peso")
     val n = if (c.esNumero) t.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { t.toBigDecimalOrNull() } else PESO.matchEntire(t)?.groupValues?.get(1)?.replace(',', '.')?.toBigDecimalOrNull()
-    if (n == null) throw NoVale("el peso «$t» no se entiende")
+    if (n == null) throw NoVale("el peso «${breve(t)}» no se entiende")
     if (n < BigDecimal(2) || n > BigDecimal(500)) throw NoVale("el peso debe estar entre 2 y 500 kg")
     return (n * MIL).setScale(0, RoundingMode.HALF_UP).toInt().also { check(it in LIMITES_PESO) }
 }
+
+/** Para enseñarlo en un aviso: en una línea y sin alargarse. */
+private fun breve(t: String) = t.replace(Regex("\\s+"), " ").let { if (it.length > 20) it.take(20) + "…" else it }
 
 private fun limpia(notas: String) = notas.replace("\r\n", "\n").trim()
 

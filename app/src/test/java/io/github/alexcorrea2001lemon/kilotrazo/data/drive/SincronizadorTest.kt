@@ -52,7 +52,7 @@ class SincronizadorTest {
         val pesos = PesosRepo(db, reloj) {}
         val copia = CopiaLocal(db, ajustes) {}
         val previas = CopiasPrevias(ctx) { ByteArray(32) }
-        val drive = Sincronizador(db, dbSync.sync(), reloj, copia, previas) { nube }
+        val drive = Sincronizador(db, dbSync.sync(), reloj, copia, previas, { nube }, {})
 
         suspend fun poner(dia: Int, gramos: Int, notas: String = "") = (pesos.guardar(DatosPeso(d(dia), null, gramos, notas), sustituir = true) as ResultadoGuardar.Guardado).ids.single()
         suspend fun corregir(id: String, dia: Int, gramos: Int) = assertTrue(pesos.guardar(DatosPeso(d(dia), null, gramos), id) is ResultadoGuardar.Guardado)
@@ -82,7 +82,7 @@ class SincronizadorTest {
         assertEquals(listOf(listOf(num(3), "", "80.125", "=1+1"), listOf(num(14), "", "79", "", id)), nube.filas.map { if (it.last() == id) it else it.dropLast(1) })
         assertEquals(listOf("KiloTrazo", "KiloTrazo", "Copias de seguridad"), nube.archivos.values.filter { it.tipo != TipoArchivo.COPIA }.map { it.nombre })
         assertEquals(listOf("Peso", "Resumen"), nube.hoja.pestanas.map { it.nombre })
-        assertTrue(nube.hoja.pestanas[1].filas.single().single().texto.startsWith("=IFERROR(QUERY(Peso!A2:C"))
+        assertTrue(nube.hoja.pestanas[1].filas.single().single().texto.startsWith("=IFERROR(QUERY(Peso!A:C"))
         val e = m.estado()
         assertEquals(listOf("ana@example.com", "KiloTrazo", nube.hoja.id, null, false), listOf(e.cuenta, e.carpeta, e.hoja, e.error, e.pendiente))
         assertEquals("y una copia que se puede abrir", 2, m.copia.leer(nube.copias.single().bytes!!).pesos.size)
@@ -270,6 +270,73 @@ class SincronizadorTest {
         assertTrue("$corte", corte > 8)
     }
 
+    /** Estrenar un móvil con la conexión cortándose en cada llamada, y la hoja corregida después de la última copia. */
+    @Test fun unCorteAlEstrenarMovilNoCreaConflictosNiDevuelveLoBorrado() = runBlocking {
+        var corte = 1
+        while (true) {
+            nube.archivos.clear(); nube.antes = {}
+            val viejo = otroMovil()
+            for (n in 1..4) viejo.poner(n, 80_000)
+            viejo.drive.conectar(null)
+            nube.aMano { f -> f[2][2] = Celda("75"); f.removeAt(1) }
+            val nuevo = otroMovil(); var n = 0
+            nube.antes = { if (++n == corte) throw IOException("sin red") }
+            nuevo.drive.conectar(null)
+            nube.antes = {}
+            assertEquals("corte $corte", ResultadoSync.Hecho(0), nuevo.drive.conectar(null))
+            assertEquals("corte $corte", listOf("2: 75000", "3: 80000", "4: 80000") to 3, nuevo.lista() to nube.filas.size)
+            if (n < corte) break
+            corte++
+        }
+        assertTrue("$corte", corte > 6)
+    }
+
+    /** Lo que llegó de la hoja y no se pudo terminar no cuenta como un cambio de la persona. */
+    @Test fun trasUnCorteLaHojaPuedeSeguirCambiando() = runBlocking {
+        val a = m.poner(1, 80_000); m.drive.conectar(null)
+        nube.aMano { f -> f[1][2] = Celda("81"); f += fila(5, "70") }
+        nube.antes = { if (it == "cambiar") throw IOException("sin red") }
+        m.drive.sincronizar(); assertEquals(listOf("1: 81000", "5: 70000"), m.lista())
+        nube.antes = {}
+        nube.aMano { f -> f[1][2] = Celda("82"); f[2][0] = Celda("6/3/2030") }
+        m.bien()
+        assertEquals(listOf("1: 82000", "6: 70000") to 2, m.lista() to nube.filas.size); assertEquals(a, nube.filas.first()[4])
+    }
+
+    @Test fun dosMovilesConLaMismaHoja() = runBlocking {
+        val a = m.poner(1, 80_000); m.drive.conectar(null)
+        val b = otroMovil(); val suyo = b.poner(1, 80_000); b.drive.conectar(null)
+        assertEquals("comparten el identificador, con su historial", a to "creado", b.pesos.enFecha(d(1))!!.id to b.pesos.cambios(a).first().single().campo)
+        assertNull(b.pesos.obtener(suyo))
+        m.bien(); b.bien(); assertEquals(a, nube.filas.single()[4])
+        m.pesos.borrar(a); m.bien(); b.bien()
+        assertEquals("lo que borra uno, se borra en el otro", emptyList<String>() to emptyList<String>(), m.lista() to b.lista())
+    }
+
+    @Test fun cambiarElNombreDeLaPestanaNoCreaOtra() = runBlocking {
+        m.poner(1, 80_000); m.drive.conectar(null)
+        nube.peso.nombre = "Mis pesos"; nube.hoja.version++
+        assertTrue((m.drive.sincronizar() as ResultadoSync.Fallo).mensaje.contains("«Mis pesos»")); assertEquals(2, nube.hoja.pestanas.size)
+        nube.hoja.pestanas.first().nombre = "peso"; nube.hoja.version++
+        assertTrue(m.drive.sincronizar() is ResultadoSync.Fallo)
+        nube.hoja.pestanas.first().nombre = "Peso"; nube.hoja.version++
+        m.bien(); assertNull(m.estado().error)
+    }
+
+    @Test fun recuperarSoloSiHayDatos() = runBlocking {
+        val r = m.drive.conectar(null, soloSiHayDatos = true) as ResultadoSync.Fallo
+        assertTrue(r.mensaje.contains("ana@example.com")); assertTrue(nube.archivos.isEmpty()); assertFalse(m.estado().conectado)
+        m.poner(1, 80_000); m.drive.conectar(null)
+        val nuevo = otroMovil()
+        assertEquals(ResultadoSync.Hecho(0) to listOf("1: 80000"), nuevo.drive.conectar(null, soloSiHayDatos = true) to nuevo.lista())
+    }
+
+    @Test fun moverLaHojaDesdeDriveSeVeEnLaApp() = runBlocking {
+        m.poner(1, 80_000); m.drive.conectar(null)
+        nube.hoja.padre = nube.crear("Salud", TipoArchivo.CARPETA, null); nube.hoja.version++
+        m.bien(); assertEquals("Salud", m.estado().carpeta)
+    }
+
     @Test fun conectarSinRedSePuedeRepetir() = runBlocking {
         m.poner(1, 80_000); m.drive.conectar(null)
         val nuevo = otroMovil()
@@ -354,6 +421,8 @@ class SincronizadorTest {
         assertEquals("una al día", 1, nube.copias.size)
         m.pasaUnDia(); m.bien(); assertEquals(2, nube.copias.size)
         m.pasaUnDia(); m.bien(); assertEquals("sin cambios, ninguna", 2, nube.copias.size)
+        assertTrue("pero se sabe que sigue valiendo", m.estado().copiaVista!! > m.estado().ultimaCopia!!)
+        nube.copias.last().enPapelera = true; m.pasaUnDia(); m.bien(); assertEquals("si se ha borrado, se hace otra", 2, nube.copias.count { !it.enPapelera }); nube.archivos.values.removeAll { it.enPapelera }
         m.ajustes.altura(17_800); m.bien(); assertEquals("la altura también cuenta", 3, nube.copias.size)
         m.poner(3, 78_000); assertEquals(ResultadoSync.Hecho(0), m.drive.sincronizar(copiaYa = true)); assertEquals("a mano, siempre; sustituye a la de hoy", 3 to 3, nube.copias.size to m.copia.leer(nube.copias.last().bytes!!).pesos.size)
         repeat(60) { m.pasaUnDia(); m.poner(1, 80_000 + it); m.bien() }
@@ -368,7 +437,10 @@ class SincronizadorTest {
         assertEquals(ResultadoSync.Hecho(0), m.drive.volverA(elegida))
         assertEquals(listOf("1: 80000", "2: 79000"), m.lista())
         assertEquals(setOf("80", "79"), nube.filas.map { it[2] }.toSet()); assertEquals(2, nube.filas.size)
-        assertEquals("lo de antes, con las correcciones de la hoja, quedó guardado", 4, m.copia.leer(nube.copias.last().bytes!!).pesos.count { it.deletedAt == null })
+        fun cuantos(a: FakeNube.Archivo) = m.copia.leer(a.bytes!!).pesos.count { it.deletedAt == null }
+        assertEquals("la última copia es la de cómo ha quedado", 2, cuantos(nube.copias.last()))
+        m.poner(9, 60_000); m.drive.sincronizar(copiaYa = true)
+        assertEquals("lo de antes, con las correcciones de la hoja, sigue guardado", 4, cuantos(nube.copias.single { it.nombre.startsWith("KiloTrazo_antes_de_volver") }))
         assertTrue(m.previas.listar().any { it.motivo == "restaurar" })
     }
 

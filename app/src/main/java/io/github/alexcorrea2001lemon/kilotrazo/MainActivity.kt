@@ -1,5 +1,6 @@
 package io.github.alexcorrea2001lemon.kilotrazo
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -52,7 +53,7 @@ class MainActivity : FragmentActivity() {
         hayClave = claveComprobada || ClaveDb.sePuedeAbrir(this)
         claveComprobada = hayClave
         if (!hayClave) {
-            setContent { KiloTrazoTheme(Ajustes()) { SinClave(alReintentar = ::recreate) { ClaveDb.empezarDeCero(this, System.currentTimeMillis()).also { if (it) recreate() } } } }
+            setContent { KiloTrazoTheme(Ajustes()) { SinClave(alReintentar = ::recreate) { ClaveDb.empezarDeCero(this, System.currentTimeMillis()).also { if (it) volverAAbrir() } } } }
             return
         }
         arranque.setKeepOnScreenCondition { vm.ajustes.value == null }
@@ -84,6 +85,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /** En un proceso nuevo: en este puede quedar abierta la base de datos de antes, con su clave. */
+    private fun volverAAbrir() {
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Runtime.getRuntime().exit(0)
     }
 
     private companion object {

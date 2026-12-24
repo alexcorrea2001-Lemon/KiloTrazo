@@ -103,7 +103,7 @@ class InicioViewModel @Inject constructor(
             primerRegistro = ps.lastOrNull()?.fecha,
         )
     }.combine(combine(ajustes.ultimaCopia, drive.estado, ::Pair)) { u, (archivo, e) ->
-        val enDrive = e.ultimaCopia?.let(::dia)
+        val enDrive = e.copiaVista?.let(::dia)
         u.copy(
             avisoCopia = convieneCopia(listOfNotNull(archivo?.let(LocalDate::ofEpochDay), enDrive).maxOrNull(), u.primerRegistro, reloj.hoy()),
             avisoDrive = avisoDrive(e, e.ultima?.let { ChronoUnit.DAYS.between(dia(it), reloj.hoy()) }),

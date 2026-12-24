@@ -18,6 +18,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.ConflictoUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.DriveUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.DriveViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.resumenDrive
+import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.sinCitas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.drive.textoRecibido
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.avisoDrive
@@ -81,6 +82,11 @@ class DriveTest : BaseUi() {
         assertEquals("Salud", otro.listo { it.e.conectado }.e.carpeta)
     }
 
+    @Test fun recuperarEnUnaCuentaSinDatosNoCreaNada() = runBlocking {
+        val vm = crearVm(); vm.conectar(elegirCarpeta = false, recuperar = true)
+        assertTrue(vm.listo { it.mensaje != null }.let { it.esError && !it.e.conectado && it.mensaje!!.contains("no hay datos") }); assertTrue(nube.archivos.isEmpty())
+    }
+
     @Test fun cancelarNoEsUnError() = runBlocking {
         permiso.alConectar = ResultadoConexion.Cancelado
         val vm = crearVm(); vm.conectar(true)
@@ -139,6 +145,7 @@ class DriveTest : BaseUi() {
     }
 
     @Test fun textos() {
+        assertEquals("Fila 3: el peso no se entiende", "Fila 3: el peso «78,,4» no se entiende".sinCitas())
         assertEquals("1 peso nuevo, 2 corregidos, 1 borrado, que está en la papelera", textoRecibido(Recibido(1, 2, 1, 0)))
         assertEquals("3 pesos nuevos", textoRecibido(Recibido(3, 0, 0, 0)))
         assertEquals("Guardando en «Salud»", resumenDrive(EstadoDrive(cuenta = "a", carpeta = "Salud")))

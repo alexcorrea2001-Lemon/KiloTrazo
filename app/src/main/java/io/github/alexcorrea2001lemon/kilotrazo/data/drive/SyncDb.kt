@@ -28,9 +28,14 @@ data class MetaEntity(@PrimaryKey val clave: String, val valor: String)
 
 enum class Meta {
     CUENTA, CARPETA, CARPETA_NOMBRE, HOJA, COPIAS,
+    /** El identificador de la pestaña «Peso»: si le cambian el nombre, no se crea otra. */
+    PESTANA,
     /** Cuándo se había modificado la hoja la última vez que se leyó entera sin nada pendiente. */
     HOJA_VISTA, RESUMEN,
-    ULTIMA, PENDIENTE, ERROR, RECONECTAR, NOTA, AVISOS, FALTAN, RECIBIDO, ULTIMA_COPIA, HUELLA_COPIA, SOLO_WIFI,
+    ULTIMA, PENDIENTE, ERROR, RECONECTAR, NOTA, AVISOS, FALTAN, RECIBIDO,
+    /** Cuándo se hizo la última copia, cuál es, qué llevaba y cuándo se comprobó que seguía valiendo. */
+    ULTIMA_COPIA, COPIA, HUELLA_COPIA, COPIA_VISTA,
+    SOLO_WIFI,
 }
 
 @Dao
@@ -69,6 +74,21 @@ abstract class SyncDao {
 
     @Transaction
     open suspend fun ponerSoloBase(base: Map<String, PesoHoja>) { vaciarBase(); ponerBase(base.map { BaseEntity(it.key, it.value.aTexto()) }) }
+
+    /** Lo que ha llegado de la hoja ya está en el móvil. Se apunta enseguida: si se corta después, no parecerá que lo cambió la persona. */
+    @Transaction
+    open suspend fun avanzar(cambios: Map<String, PesoHoja?>, renombrados: Set<String>) {
+        (renombrados + cambios.filterValues { it == null }.keys).forEach { quitarBase(it) }
+        ponerBase(cambios.mapNotNull { (id, p) -> p?.let { BaseEntity(id, it.aTexto()) } })
+    }
+
+    /** Se empieza a usar esa hoja. */
+    @Transaction
+    open suspend fun estrenar(hoja: String, base: Map<String, PesoHoja>) {
+        ponerSoloBase(base)
+        listOf(Meta.HOJA_VISTA, Meta.RESUMEN, Meta.PESTANA).forEach { quitarMeta(it.name) }
+        ponerMeta(MetaEntity(Meta.HOJA.name, hoja))
+    }
 
     /** La base pasa a ser la versión de la hoja: lo que tenga el móvil manda sobre ella. */
     @Transaction

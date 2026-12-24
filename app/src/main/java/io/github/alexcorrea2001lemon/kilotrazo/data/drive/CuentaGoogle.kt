@@ -16,9 +16,10 @@ import com.google.android.gms.common.api.Scope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+
+enum class MotivoError { SIN_CONEXION, CUENTA, OTRO }
 
 sealed interface ResultadoConexion {
     /** [carpeta]: la que se ha elegido, si se pidió elegirla. */
@@ -26,7 +27,8 @@ sealed interface ResultadoConexion {
     /** Hay que enseñar una ventana de Google. */
     data class PideConsentimiento(val ventana: PendingIntent) : ResultadoConexion
     data object Cancelado : ResultadoConexion
-    data class Error(val mensaje: String) : ResultadoConexion
+    /** [motivo]: para decidir si vale la pena volver a intentarlo solo o hay que pedir permiso otra vez. */
+    data class Error(val mensaje: String, val motivo: MotivoError = MotivoError.OTRO) : ResultadoConexion
 }
 
 /** El permiso de Google. En las pruebas, uno de mentira. */
@@ -52,9 +54,11 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
         .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.file")))
         .apply {
             if (correo != null) setAccount(Account(correo, "com.google"))
+            // Sin decir la cuenta, que se pueda elegir: si no, Google usa la de la última vez.
+            val ventana = (if (correo == null) Prompt.SELECT_ACCOUNT else Prompt.NOT_SET) or (if (elegirCarpeta) Prompt.CONSENT else Prompt.NOT_SET)
+            if (ventana != Prompt.NOT_SET) setPrompt(ventana)
             if (elegirCarpeta) {
                 setOptOutIncludingGrantedScopes(true)
-                setPrompt(if (correo == null) Prompt.CONSENT or Prompt.SELECT_ACCOUNT else Prompt.CONSENT)
                 addResourceParameter(ResourceParameter.PICKER_OAUTH_TRIGGER, "true")
                 addResourceParameter(ResourceParameter.PICKER_ALLOW_FOLDER_SELECTION, "true")
                 addResourceParameter(ResourceParameter.PICKER_MIMETYPES, "application/vnd.google-apps.folder")
@@ -78,7 +82,11 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
         return when (val r = conectar(correo, elegirCarpeta = false)) {
             is ResultadoConexion.Conectado -> ultimo ?: throw NecesitaReconectar()
             is ResultadoConexion.PideConsentimiento, ResultadoConexion.Cancelado -> throw NecesitaReconectar()
-            is ResultadoConexion.Error -> throw IOException(r.mensaje)
+            is ResultadoConexion.Error -> throw when (r.motivo) {
+                MotivoError.CUENTA -> NecesitaReconectar()
+                MotivoError.SIN_CONEXION -> ErrorDrive(0, "ocupado", r.mensaje)
+                MotivoError.OTRO -> ErrorDrive(0, "cuenta", r.mensaje)
+            }
         }
     }
 
@@ -94,7 +102,9 @@ class CuentaGoogle @Inject constructor(@ApplicationContext private val context: 
             codigo == CommonStatusCodes.CANCELED -> ResultadoConexion.Cancelado
             codigo == CommonStatusCodes.DEVELOPER_ERROR || "UNREGISTERED_ON_API_CONSOLE" in e.message.orEmpty() ->
                 ResultadoConexion.Error("Google no reconoce esta app. Falta crearla en Google Cloud, o se acaba de crear y hay que esperar unos minutos.")
-            codigo == CommonStatusCodes.NETWORK_ERROR || codigo == CommonStatusCodes.TIMEOUT -> ResultadoConexion.Error("No hay conexión.")
+            codigo == CommonStatusCodes.NETWORK_ERROR || codigo == CommonStatusCodes.TIMEOUT -> ResultadoConexion.Error("No hay conexión.", MotivoError.SIN_CONEXION)
+            codigo == CommonStatusCodes.SIGN_IN_REQUIRED || codigo == CommonStatusCodes.INVALID_ACCOUNT || codigo == CommonStatusCodes.RESOLUTION_REQUIRED ->
+                ResultadoConexion.Error("Google ya no encuentra esa cuenta en el móvil.", MotivoError.CUENTA)
             else -> ResultadoConexion.Error("No se ha podido conectar con Google${codigo?.let { " (código $it)" }.orEmpty()}.")
         }
     }

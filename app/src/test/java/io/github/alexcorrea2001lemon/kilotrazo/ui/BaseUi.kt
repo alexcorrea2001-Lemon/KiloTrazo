@@ -70,7 +70,7 @@ abstract class BaseUi {
         deshacer = DeshacerRepo(db, reloj) {}
         ajustes = AjustesRepo(PreferenceDataStoreFactory.create { File(tmp.root, "ajustes.preferences_pb") })
         dbSync = Room.inMemoryDatabaseBuilder(ctx, SyncDb::class.java).allowMainThreadQueries().build()
-        drive = Sincronizador(db, dbSync.sync(), reloj, CopiaLocal(db, ajustes) {}, CopiasPrevias(ctx) { ByteArray(32) }) { nube }
+        drive = Sincronizador(db, dbSync.sync(), reloj, CopiaLocal(db, ajustes) {}, CopiasPrevias(ctx) { ByteArray(32) }, { nube }, {})
         runBlocking { medidas.prepararTipos() }
     }
 

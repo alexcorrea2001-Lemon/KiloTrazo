@@ -56,6 +56,7 @@ class FilaPesoTest {
         assertEquals("el peso debe estar entre 2 y 500 kg", error(n("47557"), t(""), n("-78")))
         assertEquals("el peso «mucho» no se entiende", error(n("47557"), t(""), t("mucho")))
         assertEquals("el peso «#REF!» no se entiende", error(n("47557"), t(""), t("#REF!")))
+        assertEquals("en una línea y corto", "el peso «setenta y ocho con c…» no se entiende", error(n("47557"), t(""), t("setenta y ocho\n con cuatro")))
         assertEquals("la hora «25:00» no se entiende", error(n("47557"), t("25:00"), n("78")))
         assertEquals("la hora «8» no se entiende", error(n("47557"), n("8"), n("78")))
         assertEquals("el peso «1e999999999» no se entiende", error(n("47557"), t(""), n("1e999999999")))

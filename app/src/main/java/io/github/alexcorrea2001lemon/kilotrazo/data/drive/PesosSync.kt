@@ -25,8 +25,12 @@ class PesosSync(private val db: KiloTrazoDb, private val reloj: Reloj) {
      * Aplica lo que llega de la hoja (null = a la papelera). Si el móvil ya no está como en [esperado], porque se ha apuntado algo
      * mientras tanto, no cambia nada y devuelve false.
      */
-    suspend fun aplicar(cambios: Map<String, PesoHoja?>, esperado: Map<String, PesoHoja>): Boolean = db.withTransaction {
+    suspend fun aplicar(cambios: Map<String, PesoHoja?>, esperado: Map<String, PesoHoja>, renombrar: Map<String, String> = emptyMap()): Boolean = db.withTransaction {
         if (actuales() != esperado) return@withTransaction false
+        for ((id, nuevo) in renombrar) {
+            // Si ese identificador lo tiene otro de la papelera, se lo cambian: ninguno pierde nada.
+            cambiarId(nuevo, APARTE); cambiarId(id, nuevo); cambiarId(APARTE, id)
+        }
         val ahora = reloj.ahoraMs()
         // Primero se liberan los días: así dos pesos pueden intercambiar sus fechas.
         cambios.keys.chunked(TANDA).forEach { db.pesos().liberar(it) }
@@ -45,7 +49,9 @@ class PesosSync(private val db: KiloTrazoDb, private val reloj: Reloj) {
         true
     }
 
+    private suspend fun cambiarId(id: String, nuevo: String) { db.pesos().cambiarId(id, nuevo); db.cambios().cambiarId(id, nuevo) }
+
     private suspend fun anotar(id: String, momento: Long, vararg a: Anotacion) = db.anotar(id, momento, *a, origen = Origen.ORDENADOR)
 
-    private companion object { const val TANDA = 500 }
+    private companion object { const val TANDA = 500; const val APARTE = "aparte" }
 }

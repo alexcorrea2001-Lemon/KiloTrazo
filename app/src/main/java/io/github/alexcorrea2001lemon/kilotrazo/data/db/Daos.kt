@@ -25,6 +25,7 @@ interface PesoDao {
     suspend fun masCercano(f: LocalDate, excepto: String): PesoEntity?
 
     @Query("SELECT * FROM pesos") suspend fun volcar(): List<PesoEntity>
+    @Query("UPDATE pesos SET id = :nuevo WHERE id = :id") suspend fun cambiarId(id: String, nuevo: String)
     @Query("UPDATE pesos SET fechaActiva = NULL WHERE id IN (:ids)") suspend fun liberar(ids: List<String>)
     @Query("DELETE FROM pesos WHERE id IN (:ids)") suspend fun eliminar(ids: List<String>)
     @Query("DELETE FROM pesos WHERE id IN (:ids) AND deletedAt IS NOT NULL") suspend fun eliminarBorrados(ids: List<String>)
@@ -69,6 +70,7 @@ interface CambioDao {
     @Insert suspend fun insertar(c: List<CambioEntity>)
     @Query("SELECT * FROM cambios WHERE entidadId = :entidadId ORDER BY momento DESC, id DESC") fun de(entidadId: String): Flow<List<CambioEntity>>
     @Query("SELECT * FROM cambios ORDER BY id") suspend fun volcar(): List<CambioEntity>
+    @Query("UPDATE cambios SET entidadId = :nuevo WHERE entidadId = :id") suspend fun cambiarId(id: String, nuevo: String)
     @Query("DELETE FROM cambios WHERE entidadId IN (:ids)") suspend fun eliminarDe(ids: List<String>)
     /** Los de registros que ya no existen. */
     @Query("DELETE FROM cambios WHERE entidadId NOT IN (SELECT id FROM pesos) AND entidadId NOT IN (SELECT id FROM medidas)") suspend fun eliminarHuerfanos()

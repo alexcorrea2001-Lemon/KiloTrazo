@@ -18,7 +18,7 @@ class ReconciliadorTest {
     private fun f(fila: Int, id: String?, peso: PesoHoja?) = FilaHoja(fila, id, peso, error = if (peso == null) "no se entiende" else null)
     private fun plan(movil: Map<String, PesoHoja>, base: Map<String, PesoHoja>, vararg hoja: FilaHoja, permitir: Boolean = false): Plan {
         var n = 0
-        return reconciliar(movil, hoja.toList(), base, permitir) { "nuevo${++n}" }
+        return reconciliar(movil, hoja.toList(), base, permitirBorrado = permitir) { "nuevo${++n}" }
     }
     private val a = p(1, 80); private val b = p(2, 79)
 
@@ -51,7 +51,8 @@ class ReconciliadorTest {
         assertEquals("con identificador de otro móvil", Plan(enMovil = mapOf("x" to a), base = mapOf("x" to a)), plan(emptyMap(), emptyMap(), f(2, "x", a)))
         val m = mapOf("a" to a)
         assertEquals("el mismo peso que solo estaba en el móvil", Plan(enHoja = listOf(CambioHoja.Id(2, "a")), base = m), plan(m, emptyMap(), f(2, null, a)))
-        assertEquals("también si traía otro identificador", Plan(enHoja = listOf(CambioHoja.Id(2, "a")), base = m), plan(m, emptyMap(), f(2, "x", a)))
+        assertEquals("si la fila ya es de otro móvil, este adopta su identificador", Plan(renombrar = mapOf("a" to "x"), base = mapOf("x" to a)), plan(m, emptyMap(), f(2, "x", a)))
+        assertEquals("también si no coinciden", Plan(renombrar = mapOf("a" to "x"), conflictos = listOf(Conflicto("x", a, p(1, 90)))), plan(m, emptyMap(), f(2, "x", p(1, 90))))
         assertEquals("distinto", Plan(enHoja = listOf(CambioHoja.Id(2, "a")), conflictos = listOf(Conflicto("a", a, p(1, 90)))), plan(m, emptyMap(), f(2, null, p(1, 90))))
     }
 
@@ -129,13 +130,13 @@ class ReconciliadorTest {
 
     // ---- Al azar
 
-    private class Mundo(semilla: Int) {
-        val r = Random(semilla)
+    /** Un móvil y la hoja, que puede compartir con otro. En la hoja, null es una fila que no se entiende. */
+    private class Mundo(val r: Random, val hoja: ArrayList<Pair<String?, PesoHoja?>> = ArrayList(), val nombre: String = "i") {
         val movil = HashMap<String, PesoHoja>()
-        val hoja = ArrayList<Pair<String?, PesoHoja?>>() // null: fila que no se entiende
+        val papelera = HashSet<String>()
         val base = HashMap<String, PesoHoja>()
         var n = 0
-        fun id() = "i${++n}"
+        fun id() = "$nombre${++n}"
         fun peso() = PesoHoja(LocalDate.of(2030, 1, 1).plusDays(r.nextLong(8)), null, r.nextInt(70, 75) * 1_000)
 
         fun tocarMovil() {
@@ -143,7 +144,7 @@ class ReconciliadorTest {
             when (r.nextInt(5)) {
                 0, 1 -> if (libre != null) movil[id()] = libre
                 2 -> movil.keys.randomOrNull(r)?.let { k -> movil[k] = libre ?: movil.getValue(k).copy(gramos = 71_000) }
-                3 -> movil.keys.randomOrNull(r)?.let(movil::remove)
+                3 -> movil.keys.randomOrNull(r)?.let { movil.remove(it); papelera += it }
                 else -> if (movil.size > 1) { val (x, y) = movil.keys.shuffled(r); val fx = movil.getValue(x).fecha; movil[x] = movil.getValue(x).copy(fecha = movil.getValue(y).fecha); movil[y] = movil.getValue(y).copy(fecha = fx) }
             }
         }
@@ -165,9 +166,11 @@ class ReconciliadorTest {
         fun sincronizar(hasta: Int = 2): Plan {
             val antes = movil.toMap()
             val plan = reconciliar(movil, hoja.mapIndexed { i, (id, p) -> FilaHoja(i + 2, id, p, error = if (p == null) "mal" else null) }, base, permitirBorrado = true) { id() }
-            for ((id, p) in plan.enMovil) if (p == null) movil.remove(id) else movil[id] = p
+            for ((de, a) in plan.renombrar) { assertTrue(a !in movil); if (papelera.remove(a)) papelera += de; movil[a] = movil.remove(de)!!; base.remove(de) }
+            // Lo que ya se ha aplicado en el móvil queda apuntado aunque se corte después.
+            for ((id, p) in plan.enMovil) if (p == null) { movil.remove(id); papelera += id; base.remove(id) } else { movil[id] = p; base[id] = p }
             assertEquals("un peso por día", movil.size, movil.values.map { it.fecha }.toSet().size)
-            for (id in antes.keys - movil.keys) assertTrue("nada desaparece del móvil si su fila sigue ahí", hoja.none { it.first == id && it.second != null })
+            for (id in antes.keys - movil.keys - plan.renombrar.keys) assertTrue("nada desaparece del móvil si su fila sigue ahí", hoja.none { it.first == id && it.second != null })
             if (hasta == 0) return plan
             for (c in plan.enHoja) when (c) {
                 is CambioHoja.Poner -> hoja[c.fila - 2] = c.id to c.peso
@@ -182,14 +185,14 @@ class ReconciliadorTest {
 
         fun resolver(c: Conflicto) {
             val cabe = c.hoja == null || movil.none { (k, v) -> k != c.id && v.fecha == c.hoja.fecha }
-            if (r.nextBoolean() && cabe) { if (c.hoja == null) movil.remove(c.id) else movil[c.id] = c.hoja }
+            if (r.nextBoolean() && cabe) { if (c.hoja == null) { movil.remove(c.id); papelera += c.id } else movil[c.id] = c.hoja }
             if (c.hoja == null) base.remove(c.id) else base[c.id] = c.hoja
         }
     }
 
     @Test fun tresMilHistoriasAlAzarTerminanIgualesEnLosDosLados() {
         for (semilla in 1..3_000) {
-            val m = Mundo(semilla)
+            val m = Mundo(Random(semilla))
             try {
                 repeat(6) {
                     repeat(m.r.nextInt(4)) { m.tocarMovil() }
@@ -213,6 +216,45 @@ class ReconciliadorTest {
                 assertEquals(m.movil.toMap(), m.hoja.associate { it.first to it.second })
                 assertEquals(m.movil.size, m.hoja.size)
                 assertEquals(m.movil.toMap(), m.base.toMap())
+            } catch (e: AssertionError) { throw AssertionError("historia $semilla: ${e.message}") }
+        }
+    }
+
+    /** Nadie toca lo que ha llegado de la hoja, pero la conexión se cortó antes de terminar y la hoja siguió cambiando. */
+    @Test fun trasUnCorteLaHojaPuedeSeguirCambiando() {
+        val m = Mundo(Random(1))
+        m.hoja += null to a; m.sincronizar()
+        val id = m.movil.keys.single()
+        m.hoja[0] = id to p(1, 81); m.sincronizar(hasta = 0)
+        m.hoja[0] = id to p(1, 82)
+        assertEquals(emptyList<Conflicto>(), m.sincronizar().conflictos); assertEquals(listOf(p(1, 82)), m.movil.values.toList())
+        m.hoja += null to p(5, 70); m.sincronizar(hasta = 0)
+        m.hoja[1] = null to p(6, 70); m.sincronizar()
+        assertEquals("corregir la fecha no deja los dos días", listOf(p(1, 82), p(6, 70)), m.movil.values.sortedBy { it.fecha })
+        assertEquals(2, m.hoja.size)
+    }
+
+    @Test fun dosMovilesConLaMismaHojaAcabanIguales() {
+        for (semilla in 1..3_000) {
+            val r = Random(semilla)
+            val hoja = ArrayList<Pair<String?, PesoHoja?>>()
+            val ms = listOf(Mundo(r, hoja, "a"), Mundo(r, hoja, "b"))
+            try {
+                repeat(6) {
+                    for (m in ms) { repeat(r.nextInt(3)) { m.tocarMovil() }; if (r.nextInt(3) == 0) m.tocarHoja(); if (r.nextBoolean()) m.sincronizar(r.nextInt(3)) }
+                }
+                var vueltas = 0
+                while (true) {
+                    assertTrue("no termina", ++vueltas < 60)
+                    ms.forEach { it.sincronizar() }; ms.forEach { it.sincronizar() }
+                    val antes = hoja.toList() to ms.map { it.movil.toMap() }
+                    val planes = ms.map { it.sincronizar() }
+                    assertEquals("no se pelean por la misma fila", antes, hoja.toList() to ms.map { it.movil.toMap() })
+                    if (planes.all { it.conflictos.isEmpty() && it.avisos.isEmpty() }) break
+                    val m = planes.indexOfFirst { it.conflictos.isNotEmpty() }
+                    if (m >= 0) ms[m].resolver(planes[m].conflictos.first()) else hoja.removeAt(planes.first { it.avisos.isNotEmpty() }.avisos.last().fila - 2)
+                }
+                for (m in ms) assertEquals(m.movil.toMap(), hoja.associate { it.first to it.second })
             } catch (e: AssertionError) { throw AssertionError("historia $semilla: ${e.message}") }
         }
     }
