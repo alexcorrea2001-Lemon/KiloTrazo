@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BarraCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
@@ -62,7 +63,13 @@ fun InicioScreen(
             if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) }
             val g = u.grafica
             if (g != null) {
-                Trazo(g, u.previo, Modifier.height(230.dp).clickable(onClickLabel = "Ver las estadísticas") { alPeriodo(InicioViewModel.ultimosDias(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) })
+                Column(Modifier.clickable(onClickLabel = "Ver las estadísticas") { alPeriodo(InicioViewModel.ultimosDias(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) }) {
+                    Trazo(g, u.previo, Modifier.height(200.dp))
+                    Text(
+                        if (u.previo != null) "Últimos 30 días" else "Desde el ${fechaCorta(g.tramos.first().desde)}", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.cabeceraSuave,
+                        modifier = Modifier.padding(start = Espacio.xxl, bottom = Espacio.l),
+                    )
+                }
             } else Spacer(Modifier.height(Espacio.xxl))
         },
         hoja = {

@@ -151,7 +151,7 @@ private fun DiaDebajo(e: DiaElegido, alPeso: () -> Unit, alDetalle: () -> Unit) 
     Text(e.titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
     val p = e.peso
     if (p == null) Text("No apuntaste tu peso este día.", style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.textoSuave) else {
-        Column(Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle)) {
+        Column(Modifier.clickable(onClickLabel = "Ver el detalle", onClick = alDetalle)) {
             Linea("Peso", p.valor)
             if (p.diferencia != null && p.anterior != null) Linea("Desde el ${p.anterior}", p.diferencia)
             if (p.imc != null) Linea("IMC", p.imc)

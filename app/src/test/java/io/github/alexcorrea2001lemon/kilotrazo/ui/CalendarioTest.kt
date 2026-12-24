@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
@@ -85,7 +86,8 @@ class CalendarioTest : BaseUi() {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Jueves 14 de marzo de 2030").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Apuntar el peso").performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals(null to d(14), pedido)
+        val boton = compose.onNodeWithText("Apuntar el peso").fetchSemanticsNode()
+        assertEquals("botón en ${boton.boundsInRoot} de ${compose.onRoot().fetchSemanticsNode().boundsInRoot}", null to d(14), pedido)
     }
 
     @Test fun seCambiaDeMesYSeVuelveAHoy() {

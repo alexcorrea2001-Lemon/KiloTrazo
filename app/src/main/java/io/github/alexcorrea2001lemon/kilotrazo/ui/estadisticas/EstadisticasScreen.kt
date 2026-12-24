@@ -200,7 +200,7 @@ private fun Comparacion(u: EstadisticasUi, alElegir: () -> Unit, alQuitar: () ->
     val c = u.comparado
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         EncabezadoSeccion("Comparación", accion = if (c == null) "Elegir fechas" else "Comparar con otro", alPulsar = alElegir)
-        if (c == null) Text("Elige unas fechas para compararlas con todos tus registros.", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave, modifier = Modifier.padding(horizontal = Espacio.xs))
+        if (c == null) Text("Elige unas fechas para compararlas con todos tus registros.", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave)
         else Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             val a = u.resumen
             val b = c.otro

@@ -52,9 +52,12 @@ fun Trazo(d: DatosGrafica, previo: Punto?, modifier: Modifier = Modifier) {
             val marcas = eje(valores.min(), valores.max(), centesimasPeso(2_000, d.formato.unidadPeso))
             val grosor = 16.dp.toPx()
             val borde = 28.dp.toPx()
+            // Sin registros anteriores, empieza en el primero y ocupa todo el ancho.
+            val izquierda = if (previo == null) 40.dp.toPx() else 0f
+            val rango = if (previo == null) d.tramos.first().desde..d.rango.endInclusive else d.rango
             val derecha = size.width - 40.dp.toPx()
             val alto = size.height - borde * 2
-            val puntos = tramos.mapIndexed { i, t -> Offset(posicionX(t, d.rango) * derecha, borde + (marcas.last() - valores[i]) / (marcas.last() - marcas.first()).toFloat() * alto) }
+            val puntos = tramos.mapIndexed { i, t -> Offset(izquierda + posicionX(t, rango) * (derecha - izquierda), borde + (marcas.last() - valores[i]) / (marcas.last() - marcas.first()).toFloat() * alto) }
             val m = pendientes(puntos.map { it.x }, puntos.map { it.y })
             val seguido = Path()
             val hueco = Path()

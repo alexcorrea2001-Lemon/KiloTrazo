@@ -48,9 +48,9 @@ class CintaTest {
         val arriba = valor
         assertTrue("$arriba", arriba > 790f)
         assertEquals("se para en una décima", arriba, arriba.toInt().toFloat())
+        assertEquals("de una en una y sin repetir", (avisos.first()..avisos.last()).toList(), avisos)
         deslizar(0.3f, 0.8f)
         assertTrue("$valor", valor < arriba)
-        assertEquals("de una en una y sin repetir", avisos, avisos.fold(emptyList<Int>()) { l, x -> if (l.lastOrNull() == x) l else l + x })
     }
 
     @Test fun noSaleDeLosLimites() {

@@ -21,11 +21,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -70,5 +71,9 @@ abstract class BaseUi {
         (medidas.guardar(d(dia), null, mapOf(tipo to valor), "") as Guardado).ids.single()
 
     /** Espera (como mucho 20 s: en GitHub las pruebas comparten máquina con Lint y R8) a que el flujo cumpla la condición. */
-    protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T = withTimeout(20_000) { first(cumple) }
+    protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T {
+        var ultimo: Any? = "nada"
+        val r = withTimeoutOrNull(20_000) { listOf(onEach { ultimo = it }.first(cumple)) } ?: throw AssertionError("No llega lo esperado. Lo último: $ultimo")
+        return r.single()
+    }
 }

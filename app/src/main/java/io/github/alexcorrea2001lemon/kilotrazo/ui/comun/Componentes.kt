@@ -132,7 +132,7 @@ fun Etiqueta(texto: String, fondo: Color, color: Color, modifier: Modifier = Mod
 
 @Composable
 fun EncabezadoSeccion(titulo: String, modifier: Modifier = Modifier, accion: String? = null, alPulsar: () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(horizontal = Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (accion != null) TextButton(onClick = alPulsar) { Text(accion) }
     }
