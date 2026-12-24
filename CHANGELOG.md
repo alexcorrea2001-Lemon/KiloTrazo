@@ -2,6 +2,21 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.4.0] - 2026-12-24
+
+Tus datos, también en tu Google Drive. Solo si quieres.
+
+### Añadido
+- **Google Drive**, en la carpeta que tú elijas o en una nueva: una hoja con tus pesos y una pestaña con el resumen de cada mes.
+- **Corrige desde el ordenador:** lo que cambies en la hoja cambia también en el móvil. Si has cambiado lo mismo en los dos sitios, la app te enseña las dos versiones y eliges.
+- **Una copia al día** en tu Drive, con todo. Puedes volver a cualquiera de ellas.
+- **Móvil nuevo:** «Recuperar desde Google Drive» trae tus pesos, tu altura y tus ajustes.
+- La app solo puede ver lo que ella guarda y la carpeta que elijas, no el resto de tu Drive.
+
+### Cambiado
+- En el historial de un peso se ve si el cambio llegó desde la hoja.
+- Inicio ya no pide una copia si la de Drive está al día.
+
 ## [0.3.1] - 2026-12-24
 
 ### Cambiado

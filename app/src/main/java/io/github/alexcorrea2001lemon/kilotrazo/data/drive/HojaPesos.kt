@@ -97,7 +97,7 @@ object HojaPesos {
                 valores.forEachIndexed { i, c ->
                     addJsonObject {
                         // Como valor y nunca como fórmula: una nota que empiece por «=» sigue siendo texto.
-                        if (c.texto.isNotEmpty()) putJsonObject("userEnteredValue") { if (c.esNumero) put("numberValue", c.texto.toDouble()) else put("stringValue", c.texto) }
+                        if (c.texto.isNotEmpty()) putJsonObject("userEnteredValue") { if (c.esNumero) put("numberValue", JsonPrimitive(c.texto.toBigDecimal())) else put("stringValue", c.texto) }
                         FORMATOS.getOrNull(i)?.takeIf { conFormato }?.let { f -> putJsonObject("userEnteredFormat") { put("numberFormat", numero(f)) } }
                     }
                 }

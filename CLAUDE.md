@@ -13,6 +13,7 @@ App Android de seguimiento del peso. Nace de Sycee y comparte su arquitectura.
 - **Repositorio público:** ningún secreto, keystore ni dato real. Las pruebas usan datos inventados.
 - **Pruebas antes que código** en toda regla de cálculo, de datos y de sincronización.
 - **Textos** en español, con coma decimal y signo `−` (U+2212).
+- **Google Drive:** opcional y solo con `drive.file`. La hoja se escribe de una vez, y lo que cambia en los dos lados se pregunta (`domain/sync`). Los archivos se buscan por sus `appProperties`, no por su nombre. El permiso nunca se guarda en disco.
 - **Rendimiento:** nada pesado en el hilo principal, APK de menos de 10 MB y respeto a «Quitar animaciones».
 - **Diseño:** barra de Inicio del color del trazo, cabecera azul noche con lo que se mira y hoja con los datos (`PantallaTrazo`); los colores salen de `coloresDe`, con prueba de contraste.
 - **Accesibilidad:** contraste AA, texto grande y TalkBack.

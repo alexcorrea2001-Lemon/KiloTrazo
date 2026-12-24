@@ -149,14 +149,14 @@ private fun ColumnScope.Conectado(u: DriveUi, vm: DriveViewModel, alConflictos: 
     val e = u.e
     Decisiones(e, u.ocupado, vm, alConflictos)
     Dato("Hoja con tus pesos", textoHoja(e, vm::cuando))
-    e.recibido?.let { Suave("Lo último que llegó de la hoja, ${vm.cuando(it.cuando).replaceFirstChar(Char::lowercase)}: ${textoRecibido(it)}.") }
+    e.recibido?.let { Suave("Lo último que llegó de la hoja: ${textoRecibido(it)} (${vm.cuando(it.cuando).minuscula()}).") }
     if (e.avisos.isNotEmpty()) Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
         Text(if (e.avisos.size == 1) "Una fila de la hoja no se ha tenido en cuenta" else "${e.avisos.size} filas de la hoja no se han tenido en cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         e.avisos.take(MAX_AVISOS).forEach { Text(it) }
         if (e.avisos.size > MAX_AVISOS) Text("Y ${e.avisos.size - MAX_AVISOS} más.")
     }
     Raya()
-    Dato("Copia de cada día", e.ultimaCopia?.let { "La última es de ${vm.cuando(it).replaceFirstChar(Char::lowercase)}. Con ella recuperas todo en un móvil nuevo." } ?: "Se guardará la primera cuando apuntes un peso.")
+    Dato("Copia de cada día", e.ultimaCopia?.let { "Última copia: ${vm.cuando(it).minuscula()}. Con ella recuperas todo en un móvil nuevo." } ?: "Se guardará la primera cuando apuntes un peso.")
     if (e.ultimaCopia != null) TextButton(vm::verCopias, enabled = !u.ocupado) { Text("Volver a una copia anterior") }
     Raya()
     Dato("Tu cuenta", e.cuenta.orEmpty())
@@ -182,7 +182,7 @@ private fun Decisiones(e: EstadoDrive, ocupado: Boolean, vm: DriveViewModel, alC
         OutlinedButton(vm::borrarLosQueFaltan, enabled = !ocupado) { Text("Borrarlos también aquí") }
     }
     if (e.conflictos > 0) Aviso(
-        if (e.conflictos == 1) "Un peso no coincide" else "${e.conflictos} pesos no coinciden", "Han cambiado en el móvil y en la hoja. No se toca ninguno hasta que elijas.",
+        if (e.conflictos == 1) "Un peso no coincide" else "${e.conflictos} pesos no coinciden", if (e.conflictos == 1) "Ha cambiado en el móvil y en la hoja. No se toca nada hasta que elijas." else "Han cambiado en el móvil y en la hoja. No se toca ninguno hasta que elijas.",
     ) { Button(alConflictos) { Text(if (e.conflictos == 1) "Elegir cuál vale" else "Elegir cuáles valen") } }
 }
 
@@ -214,7 +214,7 @@ private fun Copias(copias: List<CopiaDrive>, vm: DriveViewModel) {
         onDismissRequest = vm::cerrarCopias,
         title = { Text(if (c == null) "Volver a una copia" else "¿Volver a esta copia?") },
         text = {
-            if (c != null) Text("Es de ${c.cuando.replaceFirstChar(Char::lowercase)}. El móvil y la hoja quedarán como estaban entonces. Antes se guarda una copia de lo que hay ahora.")
+            if (c != null) Text("${c.cuando}. El móvil y la hoja quedarán como estaban entonces. Antes se guarda una copia de lo que hay ahora.")
             else if (copias.isEmpty()) Text("Aún no hay copias en tu Drive.")
             else Column { copias.forEach { x -> Text(x.cuando, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { elegida = x.id }.heightIn(min = 48.dp).padding(vertical = Espacio.m)) } }
         },
@@ -225,9 +225,11 @@ private fun Copias(copias: List<CopiaDrive>, vm: DriveViewModel) {
 
 private const val MAX_AVISOS = 5
 
+private fun String.minuscula() = replaceFirstChar(Char::lowercase)
+
 private fun textoHoja(e: EstadoDrive, cuando: (Long) -> String): String {
-    val hora = e.ultima?.let { cuando(it).replaceFirstChar(Char::lowercase) } ?: return "Aún no se ha guardado."
-    return if (e.pendiente || e.error != null) "Guardada por última vez $hora. Hay cambios que se guardarán en cuanto se pueda." else "Al día desde $hora. Si la corriges allí, también cambia aquí."
+    val hora = e.ultima?.let { cuando(it).minuscula() } ?: return "Aún no se ha guardado."
+    return if (e.pendiente || e.error != null) "Última vez: $hora. Hay cambios que se guardarán en cuanto se pueda." else "Al día. Última vez: $hora. Si la corriges allí, también cambia aquí."
 }
 
 internal fun textoRecibido(r: Recibido): String = listOfNotNull(

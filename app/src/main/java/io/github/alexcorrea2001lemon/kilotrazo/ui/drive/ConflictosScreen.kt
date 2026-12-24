@@ -2,6 +2,8 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.drive
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.PantallaAjustes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
 /** Los pesos que han cambiado en los dos sitios. Se elige una versión de cada uno. */
@@ -32,6 +35,7 @@ fun ConflictosScreen(vm: DriveViewModel, alVolver: () -> Unit) {
         lista.orEmpty().forEach { c ->
             Tarjeta {
                 Lado("En el móvil", c.movil, !u.ocupado) { vm.resolver(c.id, conMovil = true) }
+                HorizontalDivider(Modifier.padding(vertical = Espacio.s), color = LocalColoresKiloTrazo.current.borde)
                 Lado("En la hoja", c.hoja, !u.ocupado) { vm.resolver(c.id, conMovil = false) }
             }
         }
@@ -45,5 +49,5 @@ private fun Lado(titulo: String, lineas: List<String>, activo: Boolean, alElegir
         Text(lineas.first(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         lineas.drop(1).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
-    OutlinedButton(alElegir, Modifier.fillMaxWidth(), enabled = activo) { Text(if (titulo == "En el móvil") "Quedarme con el del móvil" else "Quedarme con el de la hoja") }
+    OutlinedButton(alElegir, Modifier.fillMaxWidth().padding(top = Espacio.s), enabled = activo) { Text(if (titulo == "En el móvil") "Quedarme con el del móvil" else "Quedarme con el de la hoja") }
 }
