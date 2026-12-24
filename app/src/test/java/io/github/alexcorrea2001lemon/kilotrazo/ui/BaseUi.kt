@@ -1,0 +1,67 @@
+// Las pruebas de ViewModel usan tiempo real (runBlocking) porque Room responde desde hilos propios.
+package io.github.alexcorrea2001lemon.kilotrazo.ui
+
+import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import io.github.alexcorrea2001lemon.kilotrazo.data.RelojFijo
+import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.d
+import io.github.alexcorrea2001lemon.kilotrazo.data.db.KiloTrazoDb
+import io.github.alexcorrea2001lemon.kilotrazo.data.dbPrueba
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DeshacerRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PapeleraRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.ResultadoGuardar.Guardado
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.LocalTime
+
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class BaseUi {
+    @get:Rule val tmp = TemporaryFolder()
+    protected val ctx: Application get() = ApplicationProvider.getApplicationContext()
+    protected lateinit var db: KiloTrazoDb
+    protected lateinit var reloj: RelojFijo
+    protected lateinit var pesos: PesosRepo
+    protected lateinit var medidas: MedidasRepo
+    protected lateinit var papelera: PapeleraRepo
+    protected lateinit var deshacer: DeshacerRepo
+    protected lateinit var ajustes: AjustesRepo
+
+    @Before fun prepararBase() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        db = dbPrueba()
+        reloj = RelojFijo()
+        pesos = PesosRepo(db, reloj) {}
+        medidas = MedidasRepo(db, reloj) {}
+        papelera = PapeleraRepo(db, reloj) {}
+        deshacer = DeshacerRepo(db, reloj) {}
+        ajustes = AjustesRepo(PreferenceDataStoreFactory.create { File(tmp.root, "ajustes.preferences_pb") })
+        runBlocking { medidas.prepararTipos() }
+    }
+
+    @After fun cerrarBase() { db.close(); Dispatchers.resetMain() }
+
+    protected suspend fun conPeso(dia: Int, gramos: Int) =
+        (pesos.guardar(DatosPeso(d(dia), LocalTime.of(8, 0), gramos)) as Guardado).ids.single()
+    protected suspend fun conMedida(tipo: String, dia: Int, valor: Int) =
+        (medidas.guardar(d(dia), null, mapOf(tipo to valor), "") as Guardado).ids.single()
+
+    /** Espera (como mucho 5 s) a que el flujo cumpla la condición. */
+    protected suspend fun <T> Flow<T>.hasta(cumple: (T) -> Boolean): T = withTimeout(5_000) { first(cumple) }
+}
