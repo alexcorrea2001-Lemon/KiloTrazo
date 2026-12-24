@@ -25,6 +25,10 @@
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize" />
 
+        <receiver
+            android:name=".data.actualizar.ReceptorInstalacion"
+            android:exported="false" />
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

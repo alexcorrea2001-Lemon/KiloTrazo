@@ -27,7 +27,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
-data class CopiaPrevia(val archivo: File, val fecha: Long)
+data class CopiaPrevia(val archivo: File, val motivo: String, val fecha: Long)
 
 data class EstadoDatos(
     val ocupado: Boolean = false,
@@ -108,7 +108,7 @@ class DatosViewModel @Inject constructor(
 
     private suspend fun leerPrevias() {
         val previas = withContext(Dispatchers.IO) {
-            File(ctx.filesDir, "copias").listFiles().orEmpty().mapNotNull { f -> PREVIA.find(f.name)?.let { CopiaPrevia(f, it.groupValues[1].toLong()) } }
+            File(ctx.filesDir, "copias").listFiles().orEmpty().mapNotNull { f -> PREVIA.find(f.name)?.let { CopiaPrevia(f, it.groupValues[1], it.groupValues[2].toLong()) } }
         }
         _estado.value = _estado.value.copy(previas = previas.sortedByDescending { it.fecha })
     }
@@ -133,6 +133,6 @@ class DatosViewModel @Inject constructor(
 
     private companion object {
         val FORMATO: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm")
-        val PREVIA = Regex("""antes_de_restaurar_(\d+)\.kilotrazo""")
+        val PREVIA = Regex("""antes_de_(restaurar|actualizar)_(\d+)\.kilotrazo""")
     }
 }

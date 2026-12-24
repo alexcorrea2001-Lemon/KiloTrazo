@@ -65,6 +65,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AcercaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
@@ -170,7 +171,8 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
         val id = e.arguments?.getString("id").orEmpty()
         DetalleScreen(hiltViewModel(), volver, alEditar = { esPeso -> nav.navigate(if (esPeso) Rutas.peso(id) else Rutas.medidas(id)) }, alBorrar = alCambiar)
     }
-    composable(Rutas.AJUSTES) { AjustesScreen(volver) { nav.navigate(it) } }
+    composable(Rutas.AJUSTES) { AjustesScreen(hiltViewModel(), volver) { nav.navigate(it) } }
+    composable(Rutas.ACERCA) { AcercaScreen(hiltViewModel(), hiltViewModel(), volver) }
     composable(Rutas.APARIENCIA) { AparienciaScreen(hiltViewModel(), volver) }
     composable(Rutas.TIPOS) { TiposMedidaScreen(hiltViewModel(), hiltViewModel(), volver) }
     composable(Rutas.SEGURIDAD) { SeguridadScreen(hiltViewModel(), volver) }

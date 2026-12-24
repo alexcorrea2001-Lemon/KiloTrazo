@@ -1,11 +1,16 @@
 package io.github.alexcorrea2001lemon.kilotrazo
 
+import android.content.Context
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.Actualizador
+import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.TrabajoActualizaciones
+import io.github.alexcorrea2001lemon.kilotrazo.data.actualizar.esMasNueva
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
@@ -16,6 +21,9 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -24,11 +32,13 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
+    @ApplicationContext private val ctx: Context,
     private val ajustesRepo: AjustesRepo,
     private val medidas: MedidasRepo,
     private val papelera: PapeleraRepo,
     private val deshacer: DeshacerRepo,
     private val reloj: Reloj,
+    private val actualizador: Actualizador,
 ) : ViewModel() {
     /** Nulo mientras se leen los ajustes (la pantalla de inicio de Android sigue visible). */
     val ajustes: StateFlow<Ajustes?> = ajustesRepo.ajustes.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -37,7 +47,17 @@ class MainViewModel @Inject constructor(
     private val turno = Mutex()
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { medidas.prepararTipos(); mantenimientoDiario() }
+        viewModelScope.launch(Dispatchers.IO) {
+            medidas.prepararTipos()
+            mantenimientoDiario()
+            actualizador.limpiar()
+            // Si ya está instalada la versión que se anunciaba (o una posterior), se quita el aviso.
+            val anunciada = ajustesRepo.ajustes.first().versionDisponible
+            if (anunciada != null && !esMasNueva(anunciada, BuildConfig.VERSION_NAME)) ajustesRepo.versionDisponible(null)
+        }
+        viewModelScope.launch {
+            ajustesRepo.ajustes.map { it.buscarActualizaciones }.distinctUntilChanged().collect { TrabajoActualizaciones.programar(ctx, it && !BuildConfig.DEBUG) }
+        }
     }
 
     fun alVolver() { viewModelScope.launch(Dispatchers.IO) { mantenimientoDiario() } }
@@ -55,6 +75,10 @@ class MainViewModel @Inject constructor(
         if (snackbar.showSnackbar(texto, actionLabel = "Deshacer", duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
         if (!deshacer.deshacer(d)) snackbar.showSnackbar("No se ha podido deshacer: ese día ya tiene otro registro")
     }
+
+    fun ocultarValores() { viewModelScope.launch { ajustesRepo.modoDiscreto(true) } }
+    /** Hasta salir de la app. */
+    fun mostrarValores() { viewModelScope.launch { ajustesRepo.mostrarValoresTemporal() } }
 
     fun terminarBienvenida() { viewModelScope.launch { ajustesRepo.bienvenidaVista() } }
 }

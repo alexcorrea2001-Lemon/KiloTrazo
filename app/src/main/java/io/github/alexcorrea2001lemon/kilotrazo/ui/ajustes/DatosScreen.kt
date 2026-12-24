@@ -68,7 +68,7 @@ fun DatosScreen(vm: DatosViewModel, alVolver: () -> Unit) {
             Tarjeta(relleno = false) {
                 e.previas.forEachIndexed { i, p ->
                     if (i > 0) Linea()
-                    OpcionAjuste(Iconos.Actualizar, "Antes de restaurar, el ${momento(p.fecha)}") { vm.abrirPrevia(p) }
+                    OpcionAjuste(Iconos.Actualizar, "Antes de ${p.motivo}, el ${momento(p.fecha)}") { vm.abrirPrevia(p) }
                 }
             }
         }

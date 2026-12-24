@@ -1,0 +1,62 @@
+package io.github.alexcorrea2001lemon.kilotrazo.ui
+
+import android.app.Application
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
+import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
+class RecorridoTest : BaseUi() {
+    @get:Rule val compose = createComposeRule()
+
+    private fun esperar(texto: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun apuntarVerBorrarYDeshacer() {
+        var pantalla by mutableStateOf("peso")
+        var ultimo: Deshacer? = null
+        val form = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj))
+        val inicio = crear(InicioViewModel(pesos, medidas, ajustes, reloj))
+        val historial = crear(HistorialViewModel(pesos, medidas, ajustes, reloj))
+        compose.setContent {
+            when (pantalla) {
+                "peso" -> FormularioPesoScreen(form, alVolver = { pantalla = "inicio" }, alGuardar = { _, d -> ultimo = d })
+                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {})
+                else -> HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d })
+            }
+        }
+        listOf("7", "8", "Coma", "4", "Guardar").forEach { compose.onNodeWithContentDescription(it).performClick() }
+        esperar("Editar el peso de hoy")
+        compose.onNodeWithContentDescription("78,4 kg").assertExists()
+        pantalla = "historial"
+        esperar("78,4 kg")
+        val fila = compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNode()
+        val borrar = fila.config[SemanticsActions.CustomActions].single { it.label == "Borrar" }
+        compose.runOnUiThread { borrar.action() }
+        esperar("Aquí verás tu historial")
+        assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
+        esperar("78,4 kg")
+    }
+}

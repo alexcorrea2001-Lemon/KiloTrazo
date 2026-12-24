@@ -17,9 +17,11 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Bloqueo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Cerrojo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.PantallaBloqueo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.CapaHecho
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalAlternarValores
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.AppKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
@@ -50,7 +52,11 @@ class MainActivity : FragmentActivity() {
                 if (a.ocultarEnRecientes) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
             KiloTrazoTheme(a) {
-                CompositionLocalProvider(LocalDiscreto provides a.modoDiscreto) {
+                CompositionLocalProvider(
+                    LocalDiscreto provides a.modoDiscreto,
+                    // Ocultar es inmediato; para volver a ver los valores se pide la huella o el PIN.
+                    LocalAlternarValores provides { if (a.modoDiscreto) Bloqueo.siEresTu(this, "Mostrar los valores") { vm.mostrarValores() } else vm.ocultarValores() },
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         // Mientras está bloqueada, lo de debajo no se lee con TalkBack.
                         Box(if (cerrada) Modifier.clearAndSetSemantics { } else Modifier) {
