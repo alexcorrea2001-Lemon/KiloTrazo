@@ -8,13 +8,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -89,37 +93,40 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
             }
         }
         Box(Modifier.background(c.cabecera)) { Box(Modifier.fillMaxWidth().height(RADIO_HOJA).background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA))) }
-        if (!u.sinRegistros) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                OutlinedTextField(
-                    filtro.texto, { t -> vm.filtrar { it.copy(texto = t) } }, singleLine = true, placeholder = { Text("Buscar en notas y fechas") }, shape = CircleShape,
-                    leadingIcon = { Icon(Iconos.Buscar, null) },
-                    trailingIcon = if (filtro.texto.isNotEmpty()) { { IconButton(onClick = { vm.filtrar { it.copy(texto = "") } }) { Icon(Iconos.Cerrar, "Borrar la búsqueda") } } } else null,
-                    modifier = Modifier.weight(1f),
-                )
-                FilledTonalIconButton(onClick = { eligiendoFechas = true }, modifier = Modifier.size(52.dp)) { Icon(Iconos.Calendario, "Elegir fechas") }
-            }
-            if (filtro.activo) Row(Modifier.padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (filtro.desde != null) textoFechas(filtro.desde, filtro.hasta) else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Espacio.s))
-                TextButton(onClick = vm::limpiar) { Text("Quitar filtros") }
-            }
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Espacio.xxl)) {
-            when {
-                u.cargando -> item { FilasEsqueleto(modifier = Modifier.padding(Espacio.l)) }
-                u.sinRegistros -> item { EstadoVacio(Iconos.Historial, "Aquí verás tu historial", "Cada peso que apuntes aparecerá en esta lista.", accion = "Apuntar peso", alPulsar = alPeso) }
-                u.meses.isEmpty() -> item { EstadoVacio(Iconos.Buscar, "Nada con esos filtros", "Prueba con otras fechas o con otro texto.", accion = "Quitar filtros", alPulsar = vm::limpiar) }
-            }
-            u.meses.forEach { mes ->
-                stickyHeader(key = mes.nombre) {
-                    Text(
-                        mes.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = LocalColoresKiloTrazo.current.textoSuave,
-                        modifier = Modifier.fillMaxWidth().background(LocalColoresKiloTrazo.current.hoja).padding(horizontal = Espacio.xl, vertical = Espacio.s).semantics { heading() },
+        // En pantallas anchas, la cabecera va de lado a lado y la lista, centrada.
+        Column(Modifier.widthIn(max = 760.dp).align(Alignment.CenterHorizontally).weight(1f)) {
+            if (!u.sinRegistros) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    OutlinedTextField(
+                        filtro.texto, { t -> vm.filtrar { it.copy(texto = t) } }, singleLine = true, placeholder = { Text("Buscar en notas y fechas") }, shape = CircleShape,
+                        leadingIcon = { Icon(Iconos.Buscar, null) },
+                        trailingIcon = if (filtro.texto.isNotEmpty()) { { IconButton(onClick = { vm.filtrar { it.copy(texto = "") } }) { Icon(Iconos.Cerrar, "Borrar la búsqueda") } } } else null,
+                        modifier = Modifier.weight(1f),
                     )
+                    FilledTonalIconButton(onClick = { eligiendoFechas = true }, modifier = Modifier.size(52.dp)) { Icon(Iconos.Calendario, "Elegir fechas") }
                 }
-                items(mes.filas, key = { it.id }) { f ->
-                    val borrar: () -> Unit = { alcance.launch { alBorrar("${f.nombre} en la papelera", vm.borrar(f)) } }
-                    Box(Modifier.animateItem()) { FilaBorrable(f, alPulsar = { alDetalle(f.id) }, alBorrar = borrar) }
+                if (filtro.activo) Row(Modifier.padding(horizontal = Espacio.l), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (filtro.desde != null) textoFechas(filtro.desde, filtro.hasta) else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = Espacio.s))
+                    TextButton(onClick = vm::limpiar) { Text("Quitar filtros") }
+                }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Espacio.xxl + if (relleno.calculateBottomPadding() == 0.dp) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp)) {
+                when {
+                    u.cargando -> item { FilasEsqueleto(modifier = Modifier.padding(Espacio.l)) }
+                    u.sinRegistros -> item { EstadoVacio(Iconos.Historial, "Aquí verás tu historial", "Cada peso que apuntes aparecerá en esta lista.", accion = "Apuntar peso", alPulsar = alPeso) }
+                    u.meses.isEmpty() -> item { EstadoVacio(Iconos.Buscar, "Nada con esos filtros", "Prueba con otras fechas o con otro texto.", accion = "Quitar filtros", alPulsar = vm::limpiar) }
+                }
+                u.meses.forEach { mes ->
+                    stickyHeader(key = mes.nombre) {
+                        Text(
+                            mes.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = LocalColoresKiloTrazo.current.textoSuave,
+                            modifier = Modifier.fillMaxWidth().background(LocalColoresKiloTrazo.current.hoja).padding(horizontal = Espacio.xl, vertical = Espacio.s).semantics { heading() },
+                        )
+                    }
+                    items(mes.filas, key = { it.id }) { f ->
+                        val borrar: () -> Unit = { alcance.launch { alBorrar("${f.nombre} en la papelera", vm.borrar(f)) } }
+                        Box(Modifier.animateItem()) { FilaBorrable(f, alPulsar = { alDetalle(f.id) }, alBorrar = borrar) }
+                    }
                 }
             }
         }

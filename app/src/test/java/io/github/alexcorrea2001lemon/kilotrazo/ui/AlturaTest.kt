@@ -65,4 +65,13 @@ class AlturaTest : BaseUi() {
         crearVm(s).apply { cuando(); mover(400) }
         assertEquals(250, crearVm(s).cuando().pasos)
     }
+
+    @Test fun dosToquesCierranUnaSolaVez() = runBlocking {
+        val vm = crearVm()
+        vm.cuando(); vm.mover(178); vm.cuando { it.elegida }
+        vm.guardar(); vm.mover(190); vm.guardar(); vm.quitar()
+        vm.hecho.hasta { true }
+        assertNull("un segundo cierre se llevaría también la pantalla de detrás", kotlinx.coroutines.withTimeoutOrNull(500) { vm.hecho.first() })
+        assertEquals(17_800, guardada())
+    }
 }

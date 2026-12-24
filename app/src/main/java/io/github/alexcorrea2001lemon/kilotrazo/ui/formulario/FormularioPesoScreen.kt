@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -85,9 +86,11 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
                 ValorPeso(e, alAjustar = vm::ajustar) { abierto = Abierto.VALOR }
                 Spacer(Modifier.height(if (alto > 560.dp) 40.dp else Espacio.m))
                 Cinta(
-                    posicion = if (e.tapado) e.inicial.toFloat() else e.decimas, limites = if (e.unidad.simbolo == "kg") 20..5_000 else 44..11_023,
+                    posicion = e.posicionCinta, limites = e.limites,
                     etiqueta = { if (e.tapado) null else "${it / 10}" }, nombre = "Peso", valor = if (e.tapado) "Oculto" else e.texto.ifEmpty { "Sin poner" } + if (e.texto.isEmpty()) "" else " ${e.unidad.simbolo}",
-                    alMover = vm::deslizar, activa = e.cargado && !e.tapado, modifier = Modifier.fillMaxWidth().height(172.dp),
+                    alMover = vm::deslizar, activa = e.cargado && !e.tapado && !e.guardando,
+                    // Empezar a deslizar desde el borde no debe contar como «Atrás».
+                    modifier = Modifier.fillMaxWidth().height(172.dp).systemGestureExclusion(),
                 )
                 Text(
                     e.error ?: when {
@@ -166,7 +169,7 @@ private fun ValorPeso(e: EstadoFormPeso, alAjustar: (Int) -> Unit, alEscribir: (
 
 @Composable
 private fun EscribirPeso(inicial: String, e: EstadoFormPeso, alCerrar: () -> Unit, alAceptar: (String) -> Unit) {
-    var texto by remember { mutableStateOf(TextFieldValue(inicial, TextRange(0, inicial.length))) } // seleccionado: la primera cifra lo sustituye
+    var texto by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(inicial, TextRange(0, inicial.length))) } // seleccionado: la primera cifra lo sustituye
     var error by remember { mutableStateOf<String?>(null) }
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(150); runCatching { foco.requestFocus() } }

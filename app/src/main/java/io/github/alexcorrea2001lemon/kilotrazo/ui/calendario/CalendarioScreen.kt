@@ -165,7 +165,8 @@ private fun DiaDebajo(e: DiaElegido, alPeso: () -> Unit, alDetalle: () -> Unit) 
 @Composable
 private fun Linea(nombre: String, valor: String) {
     HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+    // Sin agrupar: todo el día es un solo botón y TalkBack lo lee entero.
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }

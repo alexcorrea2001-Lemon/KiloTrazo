@@ -8,16 +8,26 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +63,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.alexcorrea2001lemon.kilotrazo.BuildConfig
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AcercaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AjustesScreen
@@ -60,6 +72,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.SeguridadScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.UnidadesScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.altura.AlturaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Hecho
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
@@ -85,13 +98,14 @@ private val pestanas = listOf(
 /** [destino]: pantalla a la que ir nada más abrir. [alDeshacer] muestra el aviso con «Deshacer»; vive fuera para que siga aunque cambie la pantalla. */
 @Composable
 fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHostState, String, Deshacer) -> Unit) {
-    val nav = rememberNavController()
+    // Con cada versión se empieza de nuevo: una pantalla guardada que ya no existe cerraría la app.
+    val nav = key(BuildConfig.VERSION_CODE) { rememberNavController() }
     val avisos = remember { SnackbarHostState() }
     val entrada by nav.currentBackStackEntryAsState()
     val ruta = entrada?.destination?.route
     val esPrincipal = ruta in Rutas.PRINCIPALES
     LaunchedEffect(destino) { if (destino != null) { nav.navigate(destino) { launchSingleTop = true }; alLlegar() } }
-    IconosDeSistema(sobreCabecera = esPrincipal)
+    IconosDeSistema(sobreCabecera = esPrincipal && !LocalBloqueada.current)
     // Tablet, plegable abierto o móvil en horizontal: barra lateral y contenido centrado.
     val ancha = LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
@@ -106,7 +120,13 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
             }
         },
     ) { relleno ->
-        Row(Modifier.fillMaxSize()) {
+        val c = LocalColoresKiloTrazo.current
+        // En pantallas anchas la hora y la batería caen sobre partes claras: detrás sigue la cabecera de lado a lado.
+        Column(Modifier.fillMaxSize().background(c.hoja)) {
+        val franja = ancha && esPrincipal
+        if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(c.cabecera))
+        // En horizontal, los botones de Android y la cámara quedan a los lados.
+        Row(Modifier.weight(1f).fillMaxWidth().then(if (franja) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             if (ancha && esPrincipal) {
                 NavigationRail(containerColor = LocalColoresKiloTrazo.current.hoja) {
                     Spacer(Modifier.weight(1f))
@@ -125,6 +145,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
                     grafo(nav, relleno) { texto, d -> alDeshacer(avisos, texto, d) }
                 }
             }
+        }
         }
     }
 }
@@ -164,7 +185,7 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
             alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) }, alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) },
         )
     }
-    pantalla(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
+    composable(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
     composable(Rutas.CALENDARIO) {
         CalendarioScreen(hiltViewModel(), relleno, alPeso = { id, f -> nav.navigate(Rutas.peso(id, f)) { launchSingleTop = true } }, alDetalle = { nav.navigate(Rutas.detalle(it)) })
     }

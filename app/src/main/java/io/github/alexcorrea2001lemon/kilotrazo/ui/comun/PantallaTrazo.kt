@@ -29,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -74,18 +73,21 @@ fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -
     val arriba: @Composable (Modifier) -> Unit = { m ->
         CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) { Column(m.background(c.cabecera).statusBarsPadding(), content = cabecera) }
     }
-    val abajo: @Composable (Modifier) -> Unit = { m -> Column(m.padding(horizontal = Espacio.xxl, vertical = Espacio.xxl), verticalArrangement = Arrangement.spacedBy(Espacio.xl), content = hoja) }
+    val abajo: @Composable (Modifier) -> Unit = { m -> CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Column(m.padding(Espacio.xxl), verticalArrangement = Arrangement.spacedBy(Espacio.xl), content = hoja) } }
+    // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
+    val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
     if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
         Row(Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())) {
             Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
-            Box(Modifier.weight(1f).fillMaxHeight().background(c.hoja)) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()) }
+            Box(Modifier.weight(1f).fillMaxHeight().background(c.hoja)) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie)) }
         }
     } else {
         Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding()).verticalScroll(rememberScrollState())) {
             arriba(Modifier.fillMaxWidth())
             // Detrás de las esquinas redondeadas sigue la cabecera.
             Box(Modifier.fillMaxWidth().background(c.cabecera)) {
-                Surface(color = c.hoja, contentColor = MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA), modifier = Modifier.fillMaxWidth()) { abajo(Modifier.fillMaxWidth()) }
+                // Se pinta la forma, sin recortar: así ningún toque depende de ella.
+                abajo(Modifier.fillMaxWidth().background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA)).then(alPie))
             }
         }
     }

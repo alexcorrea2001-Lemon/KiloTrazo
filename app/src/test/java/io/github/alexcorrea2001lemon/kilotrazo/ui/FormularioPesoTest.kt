@@ -5,7 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadPeso
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerPeso
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoDecimas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.AvisoForm
+import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.EstadoFormPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
 import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
@@ -224,5 +227,36 @@ class FormularioPesoTest : BaseUi() {
         assertTrue("ajustar o deslizar no lo descubre", vm.estado.value.tapado)
         vm.notas("en ayunas"); vm.guardar(); vm.hecho.hasta { true }
         assertEquals(78_400 to "en ayunas", db.pesos().obtener(a)!!.let { it.gramos to it.notas })
+    }
+
+    /** La cinta puede seguir por inercia mientras se guarda: lo que se ve y lo guardado son lo mismo. */
+    @Test fun mientrasSeGuardaLaCintaNoCambiaElPeso() = runBlocking {
+        conPeso(14, 78_700)
+        val vm = form()
+        vm.deslizar(786)
+        vm.guardar(); vm.deslizar(792); vm.ajustar(1); vm.escribir("90")
+        vm.hecho.hasta { true }
+        assertEquals("78,6" to 78_600, vm.texto() to pesos.enFecha(d(15))!!.gramos)
+    }
+
+    @Test fun ocultoLaCintaNoDelataElPeso() = runBlocking {
+        conPeso(15, 78_400); ajustes.modoDiscreto(true)
+        val e = form().estado.value
+        assertEquals(700f to 784f, e.posicionCinta to e.decimas)
+    }
+
+    @Test fun siSeOcultanLosValoresConElFormularioAbiertoSeTapa() = runBlocking {
+        conPeso(15, 78_400)
+        val vm = form()
+        assertFalse(vm.estado.value.tapado)
+        ajustes.modoDiscreto(true)
+        vm.alVolver()
+        assertTrue(vm.estado.hasta { it.discreto }.tapado)
+    }
+
+    @Test fun todoLoQueMarcaLaCintaSePuedeGuardar() = UnidadPeso.entries.forEach { u ->
+        val l = EstadoFormPeso(unidad = u).limites
+        for (x in listOf(l.first, l.last)) assertTrue("$x $u", leerPeso(textoDecimas(x), u).isSuccess)
+        for (x in listOf(l.first - 1, l.last + 1)) assertTrue("$x $u", leerPeso(textoDecimas(x), u).isFailure)
     }
 }

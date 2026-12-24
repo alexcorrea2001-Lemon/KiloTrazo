@@ -74,4 +74,25 @@ class CintaTest {
         compose.onNodeWithContentDescription("Peso").performSemanticsAction(SemanticsActions.SetProgress) { it(785f) }
         assertEquals(785f, valor)
     }
+
+    @Test fun siElValorCambiaDesdeFueraLaCintaVaAEl() {
+        poner()
+        valor = 900f
+        compose.waitForIdle()
+        assertEquals(emptyList<Int>(), avisos)
+        deslizar(0.6f, 0.5f)
+        assertTrue("$valor", valor in 900f..915f)
+    }
+
+    /** Pulsar − o + con la cinta aún en marcha: manda el botón. */
+    @Test fun unCambioDeFueraParaLaInercia() {
+        poner()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Peso").performTouchInput { swipe(percentOffset(0.9f, 0.5f), percentOffset(0.2f, 0.5f), 60) }
+        compose.mainClock.advanceTimeBy(48)
+        compose.runOnUiThread { valor = 700f }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(700f, valor)
+    }
 }

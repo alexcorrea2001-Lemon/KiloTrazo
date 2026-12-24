@@ -37,6 +37,9 @@ class PaletaTest {
             seLee("sobre primario", e.onPrimary, e.primary); seLee("elegido", e.onSecondaryContainer, e.secondaryContainer); seLee("en pastilla", e.onPrimaryContainer, e.primaryContainer)
             seLee("botón principal", c.sobreTrazo, c.trazoInicio); seLee("cinta", c.sobreTrazo, c.trazoFin)
             seLee("trazo", c.trazoInicio, c.cabecera, 3f); seLee("trazo", c.trazoFin, c.cabecera, 3f)
+            // La aguja se distingue de la cinta por sí misma o por su borde, y siempre de la hoja.
+            for (t2 in listOf(c.trazoInicio, c.trazoFin)) assertTrue("aguja con $a en $t", maxOf(contraste(c.marcador, t2), contraste(c.marcador, c.sobreTrazo)) >= 3f)
+            seLee("aguja", c.marcador, e.background, 3f)
             seLee("aviso", c.aviso, c.avisoFondo.compositeOver(e.background)); seLee("destacado", c.textoSuave, c.heroe)
         }
     }

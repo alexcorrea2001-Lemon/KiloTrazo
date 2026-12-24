@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -76,8 +77,12 @@ fun Cinta(
     /** Con el dedo o por inercia: entonces manda la cinta y no [posicion]. */
     var moviendo by remember { mutableStateOf(false) }
     var movimiento by remember { mutableStateOf<Job?>(null) }
-    LaunchedEffect(posicion, moviendo) { if (!moviendo && abs(p - posicion) > 0.001f) animate(p, posicion, animationSpec = spring(stiffness = 600f)) { v, _ -> p = v } }
     var ultimo by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(posicion, moviendo, activa) {
+        // Un cambio que no viene de la cinta (los botones, escribirlo) o quedar inactiva para la inercia.
+        if (moviendo && (!activa || (ultimo != null && posicion.roundToInt() != ultimo))) { movimiento?.cancel(); moviendo = false }
+        if (!moviendo && abs(p - posicion) > 0.001f) animate(p, posicion, animationSpec = spring(stiffness = 600f)) { v, _ -> p = v }
+    }
     fun mover(a: Float) {
         p = a.coerceIn(limites.first.toFloat(), limites.last.toFloat())
         val entero = p.roundToInt()
@@ -96,7 +101,8 @@ fun Cinta(
                 onDragStarted = { movimiento?.cancel(); ultimo = null; moviendo = true },
                 onDragStopped = { velocidad ->
                     movimiento = alcance.launch {
-                        AnimationState(p, sentido * velocidad / pasoPx).animateDecay(FRENADA) { mover(value) }
+                        // Con «Quitar animaciones» se queda donde se soltó: saltar al final de la inercia despista.
+                        if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) AnimationState(p, sentido * velocidad / pasoPx).animateDecay(FRENADA) { mover(value) }
                         animate(p, p.roundToInt().toFloat()) { v, _ -> p = v }
                         moviendo = false
                     }
@@ -132,6 +138,9 @@ fun Cinta(
             }
         }
         val marca = c.marcador
+        // Un borde del color de los números: una aguja clara sobre una cinta clara también se ve.
+        val filo = 10.dp.toPx()
+        if (vertical) drawLine(c.sobreTrazo, Offset(margen, centro), Offset(margen + fondo * 0.5f, centro), filo, StrokeCap.Round) else drawLine(c.sobreTrazo, Offset(centro, margen), Offset(centro, margen + fondo * 0.5f), filo, StrokeCap.Round)
         if (vertical) {
             drawLine(marca, Offset(bola, centro), Offset(margen + fondo * 0.5f, centro), 7.dp.toPx(), StrokeCap.Round); drawCircle(marca, bola, Offset(bola, centro))
         } else {

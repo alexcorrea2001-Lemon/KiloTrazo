@@ -67,6 +67,10 @@ data class EstadoFormPeso(
     /** Dónde está la cinta, en décimas de la unidad. Sin nada escrito, en un punto cualquiera: no se guarda hasta moverla. */
     val decimas: Float get() = decimasDe(texto)?.toFloat() ?: inicial.toFloat()
     val inicial get() = if (unidad == UnidadPeso.KG) 700 else 1_540
+    /** Con los valores ocultos la cinta no se pone donde está el peso: por su posición se sabría. */
+    val posicionCinta get() = if (tapado) inicial.toFloat() else decimas
+    /** Solo pesos que se pueden guardar: de 2 a 500 kg. */
+    val limites get() = if (unidad == UnidadPeso.KG) 20..5_000 else 45..11_023
     val sePuedeGuardar get() = cargado && !guardando && texto.isNotEmpty()
 }
 
@@ -141,7 +145,12 @@ class FormularioPesoViewModel @Inject constructor(
     }
 
     /** Al volver a la app puede ser otro día: «Hoy» debe serlo de verdad. La fecha elegida no cambia. */
-    fun alVolver() { if (_estado.value.cargado) cambiar { it.copy(hoy = reloj.hoy()) } }
+    fun alVolver() {
+        if (!_estado.value.cargado) return
+        cambiar { it.copy(hoy = reloj.hoy()) }
+        // Al salir se vuelven a ocultar los valores que se mostraron con la huella.
+        viewModelScope.launch { val oculto = ajustes.ajustes.first().modoDiscreto; cambiar { it.copy(discreto = oculto) } }
+    }
 
     /** Lo escrito con el teclado del móvil. */
     fun escribir(texto: String) = poner { limpiarValor(texto) }
@@ -152,7 +161,7 @@ class FormularioPesoViewModel @Inject constructor(
     /** La cinta se ha parado en esta décima. */
     fun deslizar(decimas: Int) = poner { e -> if (e.tapado) null else textoDecimas(decimas) }
 
-    private fun poner(nuevo: (EstadoFormPeso) -> String?) = cambiar { e -> nuevo(e)?.let { e.copy(texto = it, esSugerencia = false, intacto = false, error = null) } ?: e }
+    private fun poner(nuevo: (EstadoFormPeso) -> String?) = cambiar { e -> if (e.guardando) e else nuevo(e)?.let { e.copy(texto = it, esSugerencia = false, intacto = false, error = null) } ?: e }
 
     fun fecha(f: LocalDate) {
         val e = _estado.value

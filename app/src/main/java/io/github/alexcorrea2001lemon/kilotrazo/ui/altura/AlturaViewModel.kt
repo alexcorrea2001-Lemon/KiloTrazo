@@ -50,15 +50,24 @@ class AlturaViewModel @Inject constructor(private val guardado: SavedStateHandle
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlturaUi())
 
+    /** Ya se está cerrando: ni otro toque ni la inercia de la cinta cambian nada. */
+    private var terminado = false
+
     fun mover(pasos: Int) {
+        if (terminado) return
         val u = ui.value
         poner((pasos.coerceIn(u.limites) * u.unidad.decimas))
     }
     private fun poner(altura: Int) { guardado[DECIMAS] = altura; movida.value = altura }
 
     /** Sin moverla no cambia nada: 178 cm vistos en pulgadas no se guardan redondeados. */
-    fun guardar() = viewModelScope.launch { movida.value?.let { ajustes.altura(it) }; _hecho.send(Unit) }
-    fun quitar() = viewModelScope.launch { ajustes.altura(null); _hecho.send(Unit) }
+    fun guardar() = terminar { movida.value?.let { ajustes.altura(it) } }
+    fun quitar() = terminar { ajustes.altura(null) }
+    private fun terminar(accion: suspend () -> Unit) {
+        if (terminado) return
+        terminado = true
+        viewModelScope.launch { accion(); _hecho.send(Unit) }
+    }
 
     private val UnidadLongitud.decimas get() = if (this == UnidadLongitud.CM) 100 else 254
     private fun UnidadLongitud.pasos(altura: Int) = if (this == UnidadLongitud.CM) (altura + 50) / 100 else pulgadas(altura)
