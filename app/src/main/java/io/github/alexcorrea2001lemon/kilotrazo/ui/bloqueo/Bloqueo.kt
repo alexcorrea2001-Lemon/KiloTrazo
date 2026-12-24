@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,12 @@ object Cerrojo {
     fun alVolver() { if (debeBloquear(salida, SystemClock.elapsedRealtime(), esperaMs)) _bloqueada.value = true }
     fun desbloquear() { _bloqueada.value = false }
 }
+
+/**
+ * Si la app está bloqueada ahora mismo. Los paneles y diálogos viven en otra ventana, por encima de la pantalla de
+ * bloqueo: con esto se esconden para que no se lea nada de ellos.
+ */
+val LocalBloqueada = compositionLocalOf { false }
 
 @Composable
 fun PantallaBloqueo(logo: Logo) {

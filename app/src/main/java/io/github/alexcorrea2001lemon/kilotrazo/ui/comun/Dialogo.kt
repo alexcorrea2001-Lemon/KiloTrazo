@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 
 /**
@@ -44,6 +45,7 @@ fun Dialogo(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
+    if (LocalBloqueada.current) return
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

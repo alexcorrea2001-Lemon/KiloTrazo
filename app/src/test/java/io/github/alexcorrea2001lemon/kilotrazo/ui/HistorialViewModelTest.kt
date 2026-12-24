@@ -61,6 +61,12 @@ class HistorialViewModelTest : BaseUi() {
         assertTrue(textos.toString(), "Creado con 78,7 kg" in textos)
     }
 
+    @Test fun elDetalleDiceDesdeQueFecha() = runBlocking {
+        conPeso(11, 78_700); val a = conPeso(12, 78_400); conPeso(15, 78_000)
+        val u = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj)).ui.hasta { it != null }!!
+        assertEquals("−0,3 kg desde el 11 mar 2030", u.variacion)
+    }
+
     @Test fun elDetalleDeAlgoBorradoSeCierra() = runBlocking {
         val a = conPeso(12, 78_700)
         val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj))

@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Bloqueo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.Cerrojo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.PantallaBloqueo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.CapaHecho
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalAlternarValores
@@ -54,6 +55,7 @@ class MainActivity : FragmentActivity() {
             KiloTrazoTheme(a) {
                 CompositionLocalProvider(
                     LocalDiscreto provides a.modoDiscreto,
+                    LocalBloqueada provides cerrada,
                     // Ocultar es inmediato; para volver a ver los valores se pide la huella o el PIN.
                     LocalAlternarValores provides { if (a.modoDiscreto) Bloqueo.siEresTu(this, "Mostrar los valores") { vm.mostrarValores() } else vm.ocultarValores() },
                 ) {

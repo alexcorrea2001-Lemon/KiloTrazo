@@ -98,7 +98,8 @@ internal fun tipografiaDe(letra: TipoLetra): Typography {
 }
 
 private fun oscurecer(c: Color, f: Float) = Color.Black.copy(alpha = f).compositeOver(c)
-private fun sobre(c: Color) = if (c.luminance() > 0.4f) Color(0xFF16121F) else Color.White
+/** Texto que se lee sobre [c]: el que más contraste da, oscuro o blanco. */
+internal fun sobre(c: Color) = if (c.luminance() > 0.18f) Color(0xFF16121F) else Color.White
 
 /** Un toque del color de la app sobre una superficie (solo con «Fondo con tu color»). */
 private fun tinte(acento: Color, base: Color, alfa: Float, activo: Boolean) = if (activo) acento.copy(alpha = alfa).compositeOver(base) else base

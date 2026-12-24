@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +46,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.ModoAcento
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TamanoTexto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Tema
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TipoLetra
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.sobre
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,7 +116,7 @@ private fun Circulo(color: Color, elegido: Boolean, nombre: String, icono: andro
     ) {
         Box(Modifier.size(36.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
             val marca = if (elegido) Iconos.Check else icono
-            if (marca != null) Icon(marca, null, Modifier.size(20.dp), tint = if (color.luminance() > 0.4f) Color(0xFF16121F) else Color.White)
+            if (marca != null) Icon(marca, null, Modifier.size(20.dp), tint = sobre(color))
         }
     }
 }

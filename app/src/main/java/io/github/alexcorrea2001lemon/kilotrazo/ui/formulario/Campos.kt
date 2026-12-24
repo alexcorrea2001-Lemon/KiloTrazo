@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
+import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
@@ -125,8 +126,8 @@ fun SelectorHora(hora: LocalTime?, alCambiar: (LocalTime?) -> Unit) {
 }
 
 @Composable
-fun CampoNotas(notas: String, alCambiar: (String) -> Unit) = OutlinedTextField(
-    notas, alCambiar, label = { Text("Notas (opcional)") }, maxLines = 4, modifier = Modifier.fillMaxWidth(),
+fun CampoNotas(notas: String, alCambiar: (String) -> Unit, modifier: Modifier = Modifier) = OutlinedTextField(
+    notas, alCambiar, label = { Text("Notas (opcional)") }, maxLines = 4, modifier = modifier.fillMaxWidth(),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 )
 
@@ -156,7 +157,7 @@ fun SelectorFecha(fecha: LocalDate, hoy: LocalDate, alCambiar: (LocalDate) -> Un
                 override fun isSelectableYear(year: Int) = year <= hoy.year
             },
         )
-        DatePickerDialog(
+        if (!LocalBloqueada.current) DatePickerDialog(
             onDismissRequest = { abierto = false },
             confirmButton = {
                 TextButton(onClick = {

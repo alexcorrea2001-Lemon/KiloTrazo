@@ -101,7 +101,7 @@ private fun UltimoPeso(u: InicioUi, alPeso: () -> Unit, alDetalle: () -> Unit) =
 
 @Composable
 private fun Fila(titulo: String, valor: String, detalle: String?, alPulsar: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = alPulsar).heightIn(min = 52.dp).padding(horizontal = Espacio.l, vertical = Espacio.s).semantics(mergeDescendants = true) {},
+    Modifier.fillMaxWidth().clickable(onClick = alPulsar).heightIn(min = 60.dp).padding(horizontal = Espacio.l, vertical = Espacio.s).semantics(mergeDescendants = true) {},
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(titulo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

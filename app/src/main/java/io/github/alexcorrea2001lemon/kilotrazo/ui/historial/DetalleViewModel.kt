@@ -14,7 +14,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
@@ -55,7 +54,7 @@ class DetalleViewModel @Inject constructor(
         val anterior = filas.filter { it.tipoId == x.tipoId && it.fecha < x.fecha }.maxOfOrNull { it.fecha }
         DetalleUi(
             id, x.esPeso, x.nombre, f.valor(x.tipoId, x.valor), fechaLarga(x.fecha), x.hora?.let(::textoHora),
-            if (x.diferencia != null && anterior != null) textoVariacion(f.diferencia(x.tipoId, x.diferencia), anterior, x.fecha) else null,
+            if (x.diferencia != null && anterior != null) "${f.diferencia(x.tipoId, x.diferencia)} desde el ${fechaCorta(anterior)}" else null,
             x.notas, cambios.map { CambioUi(texto(it, x.nombre, x.tipoId, f), momento(it.momento, reloj.hoy())) },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

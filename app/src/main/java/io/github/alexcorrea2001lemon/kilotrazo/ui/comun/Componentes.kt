@@ -102,7 +102,7 @@ fun Tarjeta(
     ) {
         Column(
             modifier = if (relleno) Modifier.padding(Espacio.l) else Modifier,
-            verticalArrangement = Arrangement.spacedBy(Espacio.s),
+            verticalArrangement = if (relleno) Arrangement.spacedBy(Espacio.s) else Arrangement.Top,
             content = contenido,
         )
     }

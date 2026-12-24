@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,12 +60,13 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
         vm.hecho.collect { d -> alGuardar(if (d.creados.isNotEmpty()) "Peso guardado" else "Peso actualizado", d); alVolver() }
     }
     val gestor = LocalFocusManager.current
-    val conTecladoMovil = WindowInsets.isImeVisible
+    var enNotas by remember { mutableStateOf(false) }
+    val conTecladoMovil = enNotas && WindowInsets.isImeVisible
     val valor: @Composable () -> Unit = { ValorGrande(e, alTocar = { gestor.clearFocus(); vm.cursor(it) }) }
     val datos: @Composable () -> Unit = {
         SelectorFecha(e.fecha, e.hoy, vm::fecha)
         SelectorHora(e.hora, vm::hora)
-        CampoNotas(e.notas, vm::notas)
+        CampoNotas(e.notas, vm::notas, Modifier.onFocusChanged { enNotas = it.isFocused })
     }
     val teclado: @Composable () -> Unit = {
         TecladoValor(vm::teclear, alListo = { vm.guardar() }, listoActivo = e.cargado && !e.guardando && e.texto.isNotEmpty())
