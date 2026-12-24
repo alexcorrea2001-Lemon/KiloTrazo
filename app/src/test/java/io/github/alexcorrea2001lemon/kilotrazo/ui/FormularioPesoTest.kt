@@ -22,7 +22,7 @@ import java.time.LocalTime
 @Config(sdk = [34], application = Application::class)
 class FormularioPesoTest : BaseUi() {
     private suspend fun form(s: SavedStateHandle = SavedStateHandle()) =
-        FormularioPesoViewModel(s, pesos, ajustes, reloj).also { vm -> vm.estado.hasta { it.cargado } }
+        crear(FormularioPesoViewModel(s, pesos, ajustes, reloj)).also { vm -> vm.estado.hasta { it.cargado } }
     private fun FormularioPesoViewModel.texto() = estado.value.texto
     private fun FormularioPesoViewModel.escribir(t: String) = t.forEach { teclear(it.toString()) }
 
@@ -49,6 +49,13 @@ class FormularioPesoTest : BaseUi() {
         assertEquals(a, vm.estado.value.id)
         vm.escribir("78,1"); vm.guardar(); vm.hecho.first()
         assertEquals(listOf(a to 78_100), db.pesos().volcar().map { it.id to it.gramos })
+    }
+
+    @Test fun tocarUnaCifraDejaCambiarSoloEsa() = runBlocking {
+        conPeso(15, 78_400)
+        val vm = form()
+        vm.cursor(4); vm.teclear("⌫"); vm.teclear("6")
+        assertEquals("78,6", vm.texto())
     }
 
     @Test fun guardaConLaFechaYLaHoraDeAhora() = runBlocking {

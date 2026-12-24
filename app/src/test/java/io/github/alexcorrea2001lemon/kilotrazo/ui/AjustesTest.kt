@@ -29,7 +29,7 @@ class AjustesTest : BaseUi() {
 
     @Test fun cambiarDeUnidadNoTocaLoGuardado() = runBlocking {
         conPeso(15, 78_400); conMedida("cintura", 15, 8_400)
-        val vm = AjustesViewModel(ajustes)
+        val vm = crear(AjustesViewModel(ajustes))
         vm.unidadPeso(UnidadPeso.LB); vm.unidadLongitud(UnidadLongitud.IN)
         ajustes.ajustes.hasta { it.unidadPeso == UnidadPeso.LB && it.unidadLongitud == UnidadLongitud.IN }
         assertEquals(78_400, db.pesos().volcar().single().gramos)
@@ -37,16 +37,16 @@ class AjustesTest : BaseUi() {
     }
 
     @Test fun losTresIconosSePuedenElegir() {
-        val vm = AjustesViewModel(ajustes)
+        val vm = crear(AjustesViewModel(ajustes))
         compose.setContent { AparienciaScreen(vm, alVolver = {}) }
         listOf("Báscula", "Silueta", "Cinta métrica").forEach { compose.onNodeWithText(it).performScrollTo() }
         compose.onNodeWithText("Silueta").performClick()
-        runBlocking { ajustes.ajustes.hasta { it.icono == Logo.SILUETA } }
+        compose.waitUntil(5_000) { runBlocking { ajustes.ajustes.first().icono } == Logo.SILUETA }
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Silueta").assertIsSelected() }.isSuccess }
     }
 
     @Test fun tiposDeMedidaMoverYNombreRepetido() = runBlocking {
-        val vm = TiposMedidaViewModel(medidas)
+        val vm = crear(TiposMedidaViewModel(medidas))
         vm.tipos.hasta { it.size == 5 }
         vm.mover("pecho", -1)
         vm.tipos.hasta { l -> l.first().id == "pecho" }
@@ -59,7 +59,9 @@ class AjustesTest : BaseUi() {
     }
 
     @Test fun laPantallaDeTiposSeDibuja() {
-        compose.setContent { TiposMedidaScreen(TiposMedidaViewModel(medidas), AjustesViewModel(ajustes), alVolver = {}) }
+        val tipos = crear(TiposMedidaViewModel(medidas))
+        val vm = crear(AjustesViewModel(ajustes))
+        compose.setContent { TiposMedidaScreen(tipos, vm, alVolver = {}) }
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Cadera").performScrollTo() }.isSuccess }
     }
 }

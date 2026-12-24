@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class InicioTest : BaseUi() {
     private suspend fun inicio(cumple: (InicioUi) -> Boolean = { true }) =
-        InicioViewModel(pesos, medidas, ajustes, reloj).ui.hasta { !it.cargando && cumple(it) }
+        crear(InicioViewModel(pesos, medidas, ajustes, reloj)).ui.hasta { !it.cargando && cumple(it) }
 
     @Test fun vacio() = runBlocking {
         val u = inicio()

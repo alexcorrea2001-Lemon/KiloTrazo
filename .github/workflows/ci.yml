@@ -31,11 +31,15 @@ jobs:
       - name: Lint, pruebas y APK de depuración
         run: |
           set -o pipefail
-          # Un reintento si falla: a veces una descarga de GitHub (p. ej. Robolectric) se corta.
-          ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee build.log || {
-            echo "::warning::Primer intento fallido; se reintenta una vez."
-            ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
-          }
+          # Si las pruebas se cuelgan, a los 9 minutos se escribe en qué está cada hilo.
+          ( sleep 540; for p in $(pgrep -f 'Gradle Test Executor'); do echo "HILOS $p"; jstack "$p" | grep -vE '^\s+at (org.gradle|jdk.internal|java.base)'; done ) &
+          TAREAS="lintDebug testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain"
+          if ! timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log; then
+            # Solo se reintenta si se cortó una descarga: repetir una prueba que falla no la arregla.
+            grep -qE 'Could not (GET|download|resolve)|Connection reset|Read timed out' build.log || exit 1
+            echo "::warning::Se cortó una descarga; se reintenta una vez."
+            timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log
+          fi
 
       - name: Tamaño del APK final
         if: success()

@@ -3,6 +3,8 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui
 
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import io.github.alexcorrea2001lemon.kilotrazo.data.RelojFijo
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
@@ -55,7 +57,12 @@ abstract class BaseUi {
         runBlocking { medidas.prepararTipos() }
     }
 
-    @After fun cerrarBase() { db.close(); Dispatchers.resetMain() }
+    /** Los ViewModel de la prueba: se cierran antes que la base de datos, para que ninguno siga leyendo de ella. */
+    private val vivos = ViewModelStore()
+    private var cuantos = 0
+    protected fun <T : ViewModel> crear(vm: T): T { vivos.put("vm${cuantos++}", vm); return vm }
+
+    @After fun cerrarBase() { vivos.clear(); db.close(); Dispatchers.resetMain() }
 
     protected suspend fun conPeso(dia: Int, gramos: Int) =
         (pesos.guardar(DatosPeso(d(dia), LocalTime.of(8, 0), gramos)) as Guardado).ids.single()

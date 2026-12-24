@@ -38,8 +38,10 @@ data class EstadoFormPeso(
     val id: String? = null,
     val texto: String = "",
     val cursor: Int = 0,
-    /** El texto es el último peso, no algo escrito: la primera cifra lo sustituye. */
+    /** El texto es el último peso, no algo apuntado ese día. */
     val esSugerencia: Boolean = false,
+    /** Aún no se ha tocado: la primera cifra lo sustituye entero, como si estuviera seleccionado. */
+    val intacto: Boolean = false,
     val fecha: LocalDate = LocalDate.EPOCH,
     val hora: LocalTime? = null,
     val notas: String = "",
@@ -74,7 +76,7 @@ class FormularioPesoViewModel @Inject constructor(
         if (guardado.get<Boolean>(EMPEZADO) == true) { // Android cerró la app a medio escribir
             val texto = guardado.get<String>(TEXTO).orEmpty()
             _estado.value = base.copy(
-                id = guardado[ID_EDITADO], texto = texto, cursor = texto.length, esSugerencia = guardado[SUGERENCIA] ?: false,
+                id = guardado[ID_EDITADO], texto = texto, cursor = texto.length, esSugerencia = guardado[SUGERENCIA] ?: false, intacto = guardado[INTACTO] ?: false,
                 fecha = LocalDate.ofEpochDay(guardado.get<Long>(FECHA)!!), hora = guardado.get<Int>(HORA)?.let { LocalTime.of(it / 60, it % 60) },
                 notas = guardado.get<String>(NOTAS).orEmpty(),
             )
@@ -87,7 +89,7 @@ class FormularioPesoViewModel @Inject constructor(
         val texto = (existente ?: sugerencia)?.let { formatearPeso(it.gramos, unidad, conUnidad = false) }.orEmpty()
         cambiar {
             base.copy(
-                id = existente?.id, texto = texto, cursor = texto.length, esSugerencia = sugerencia != null,
+                id = existente?.id, texto = texto, cursor = texto.length, esSugerencia = sugerencia != null, intacto = texto.isNotEmpty(),
                 fecha = existente?.fecha ?: fecha, hora = if (existente != null) existente.hora else horaDe(fecha), notas = existente?.notas.orEmpty(),
             )
         }
@@ -100,7 +102,7 @@ class FormularioPesoViewModel @Inject constructor(
         val e = f(_estado.value)
         _estado.value = e
         guardado[EMPEZADO] = true
-        guardado[ID_EDITADO] = e.id; guardado[TEXTO] = e.texto; guardado[SUGERENCIA] = e.esSugerencia
+        guardado[ID_EDITADO] = e.id; guardado[TEXTO] = e.texto; guardado[SUGERENCIA] = e.esSugerencia; guardado[INTACTO] = e.intacto
         guardado[FECHA] = e.fecha.toEpochDay(); guardado[HORA] = e.hora?.let { it.hour * 60 + it.minute }; guardado[NOTAS] = e.notas
     }
 
@@ -108,13 +110,13 @@ class FormularioPesoViewModel @Inject constructor(
     fun teclear(tecla: String) = cambiar { e ->
         val (texto, cursor) = when {
             tecla == "+" || tecla == "−" -> ajustarDecima(e.texto, if (tecla == "+") 1 else -1).let { it to it.length }
-            e.esSugerencia && tecla != "⌫" -> teclear("", 0, tecla).let { it.texto to it.cursor }
+            e.intacto && tecla != "⌫" -> teclear("", 0, tecla).let { it.texto to it.cursor }
             else -> teclear(e.texto, e.cursor, tecla).let { it.texto to it.cursor }
         }
-        e.copy(texto = texto, cursor = cursor, esSugerencia = false, error = null)
+        e.copy(texto = texto, cursor = cursor, esSugerencia = false, intacto = false, error = null)
     }
 
-    fun cursor(posicion: Int) = cambiar { it.copy(cursor = posicion.coerceIn(0, it.texto.length), esSugerencia = false) }
+    fun cursor(posicion: Int) = cambiar { it.copy(cursor = posicion.coerceIn(0, it.texto.length), esSugerencia = false, intacto = false) }
     fun fecha(f: LocalDate) = cambiar { it.copy(fecha = f, hora = if (it.id == null) horaDe(f) else it.hora, error = null) }
     fun hora(h: LocalTime?) = cambiar { it.copy(hora = h) }
     fun notas(n: String) = cambiar { it.copy(notas = n) }
@@ -123,7 +125,7 @@ class FormularioPesoViewModel @Inject constructor(
     /** Pasa a corregir el registro que ya había ese día. */
     fun abrirExistente(p: PesoEntity) = cambiar { e ->
         val texto = formatearPeso(p.gramos, e.unidad, conUnidad = false)
-        e.copy(id = p.id, texto = texto, cursor = texto.length, esSugerencia = false, fecha = p.fecha, hora = p.hora, notas = p.notas, aviso = null)
+        e.copy(id = p.id, texto = texto, cursor = texto.length, esSugerencia = false, intacto = true, fecha = p.fecha, hora = p.hora, notas = p.notas, aviso = null)
     }
 
     fun guardar(confirmado: Boolean = false, sustituir: Boolean = false) {
@@ -150,6 +152,7 @@ class FormularioPesoViewModel @Inject constructor(
         const val ID_EDITADO = "s_id"
         const val TEXTO = "s_texto"
         const val SUGERENCIA = "s_sugerencia"
+        const val INTACTO = "s_intacto"
         const val FECHA = "s_fecha"
         const val HORA = "s_hora"
         const val NOTAS = "s_notas"

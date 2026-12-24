@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class)
 class HistorialViewModelTest : BaseUi() {
-    private fun historial() = HistorialViewModel(pesos, medidas, ajustes, reloj)
+    private fun historial() = crear(HistorialViewModel(pesos, medidas, ajustes, reloj))
     private suspend fun HistorialViewModel.filas(n: Int) = ui.hasta { u -> !u.cargando && u.meses.sumOf { it.filas.size } == n }.meses.flatMap { it.filas }
 
     @Test fun filasConSuDiferencia() = runBlocking {
@@ -53,7 +53,7 @@ class HistorialViewModelTest : BaseUi() {
     @Test fun elDetalleCuentaLosCambios() = runBlocking {
         val a = conPeso(12, 78_700)
         pesos.guardar(io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso(d(12), null, 78_400, "corregido"), id = a)
-        val u = DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj).ui.hasta { it != null && it.cambios.size >= 4 }!!
+        val u = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj)).ui.hasta { it != null && it.cambios.size >= 4 }!!
         assertEquals("78,4 kg", u.valor)
         val textos = u.cambios.map { it.texto }
         assertTrue(textos.toString(), "Peso: 78,7 kg → 78,4 kg" in textos)
@@ -63,7 +63,7 @@ class HistorialViewModelTest : BaseUi() {
 
     @Test fun elDetalleDeAlgoBorradoSeCierra() = runBlocking {
         val a = conPeso(12, 78_700)
-        val vm = DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj)
+        val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, medidas, ajustes, reloj))
         vm.ui.hasta { it != null }
         pesos.borrar(a)
         assertNull(vm.ui.hasta { it == null })
@@ -73,7 +73,7 @@ class HistorialViewModelTest : BaseUi() {
         val a = conPeso(15, 78_400)
         pesos.borrar(a)
         val b = conPeso(15, 78_100)
-        val vm = PapeleraViewModel(papelera, medidas, ajustes)
+        val vm = crear(PapeleraViewModel(papelera, medidas, ajustes))
         val fila = vm.ui.hasta { !it.cargando && it.filas.size == 1 }.filas.single()
         assertEquals(listOf("Peso", "78,4 kg", 30), listOf(fila.nombre, fila.valor, fila.diasRestantes))
         vm.recuperar(a)

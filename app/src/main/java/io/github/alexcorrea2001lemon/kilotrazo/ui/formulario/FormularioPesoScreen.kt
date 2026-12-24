@@ -120,6 +120,7 @@ private fun ValorGrande(e: EstadoFormPeso, alTocar: (Int) -> Unit) {
     val marca = MaterialTheme.colorScheme.primary
     var disposicion by remember { mutableStateOf<TextLayoutResult?>(null) }
     val suave = e.texto.isEmpty() || e.esSugerencia
+    val conCursor = !suave && !e.intacto
     Column(Modifier.fillMaxWidth().padding(vertical = Espacio.s), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -137,7 +138,7 @@ private fun ValorGrande(e: EstadoFormPeso, alTocar: (Int) -> Unit) {
                     .drawWithContent {
                         drawContent()
                         val d = disposicion
-                        if (!suave && d != null && e.cursor <= d.layoutInput.text.length) {
+                        if (conCursor && d != null && e.cursor <= d.layoutInput.text.length) {
                             val r = d.getCursorRect(e.cursor)
                             drawRect(marca, Offset((r.left - 1.dp.toPx()).coerceAtLeast(0f), r.top + r.height * 0.14f), Size(2.dp.toPx(), r.height * 0.72f))
                         }
@@ -145,7 +146,11 @@ private fun ValorGrande(e: EstadoFormPeso, alTocar: (Int) -> Unit) {
             )
             Text(" ${e.unidad.simbolo}", style = MaterialTheme.typography.headlineSmall, color = c.textoSuave, modifier = Modifier.clearAndSetSemantics {}.padding(bottom = Espacio.s))
         }
-        val nota = e.error ?: if (e.esSugerencia) "Tu último peso. Escribe el nuevo o ajústalo con ±0,1" else null
+        val nota = e.error ?: when {
+            e.esSugerencia -> "Tu último peso. Escribe el nuevo o ajústalo con ±0,1"
+            e.intacto -> "Escribe el nuevo o toca una cifra para cambiarla"
+            else -> null
+        }
         if (nota != null) {
             Text(
                 nota, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,

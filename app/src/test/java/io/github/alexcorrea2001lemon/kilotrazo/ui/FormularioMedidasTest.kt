@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class FormularioMedidasTest : BaseUi() {
     private suspend fun form(s: SavedStateHandle = SavedStateHandle()) =
-        FormularioMedidasViewModel(s, medidas, ajustes, reloj).also { vm -> vm.estado.hasta { it.cargado } }
+        crear(FormularioMedidasViewModel(s, medidas, ajustes, reloj)).also { vm -> vm.estado.hasta { it.cargado } }
     private fun FormularioMedidasViewModel.campo(id: String) = estado.value.campos.first { it.tipoId == id }
 
     @Test fun soloSalenLasVisiblesEnSuOrden() = runBlocking {
