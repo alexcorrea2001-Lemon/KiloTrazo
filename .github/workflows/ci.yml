@@ -59,6 +59,29 @@ jobs:
           echo "::notice title=Tamaño APK release::$TAM bytes ($(( TAM / 1024 )) KB)"
           test "$TAM" -lt 10485760 || { echo "::error::El APK pesa más de 10 MB"; exit 1; }
 
+      # Firma una copia del APK sin publicarla: avisa de un secreto mal puesto antes de sacar una versión.
+      - name: Comprobar la firma
+        if: github.event_name == 'push'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          FALTAN=""
+          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do [ -n "${!n}" ] || FALTAN="$FALTAN $n"; done
+          if [ -n "$FALTAN" ]; then echo "::warning::FIRMA: faltan los secretos:$FALTAN"; exit 0; fi
+          JKS="$RUNNER_TEMP/prueba.jks"
+          trap 'rm -f "$JKS" "$RUNNER_TEMP/prueba.apk"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -di > "$JKS" || { echo "::error::FIRMA: KEYSTORE_BASE64 no es un texto válido"; exit 1; }
+          keytool -list -keystore "$JKS" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1 || { echo "::error::FIRMA: la clave no se abre. Revisa KEYSTORE_BASE64 y KEYSTORE_PASSWORD"; exit 1; }
+          keytool -list -keystore "$JKS" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null 2>&1 || { echo "::error::FIRMA: KEY_ALIAS no coincide con el de la clave"; exit 1; }
+          HERRAMIENTAS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$HERRAMIENTAS/apksigner" sign --ks "$JKS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$RUNNER_TEMP/prueba.apk" "$(ls app/build/outputs/apk/release/*.apk | head -1)" || { echo "::error::FIRMA: no se puede firmar. Revisa KEY_PASSWORD"; exit 1; }
+          echo "FIRMA correcta"
+          "$HERRAMIENTAS/apksigner" verify --print-certs "$RUNNER_TEMP/prueba.apk" | grep -E 'certificate (DN|SHA)'
+
       - name: Capturas de las pantallas
         if: always()
         run: for f in app/build/capturas/*.webp; do [ -f "$f" ] && { echo "CAPTURA $(basename "$f")"; base64 -w0 "$f"; echo; }; done; true
