@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -31,7 +29,6 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,19 +50,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
-import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Barra
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.RangoFechas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalPreferenciasUi
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -114,7 +109,7 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
             }
         }
     }
-    if (eligiendoFechas && !LocalBloqueada.current) RangoFechas(filtro.desde, filtro.hasta, alCerrar = { eligiendoFechas = false }) { a, b ->
+    if (eligiendoFechas) RangoFechas(filtro.desde, filtro.hasta, alCerrar = { eligiendoFechas = false }, alQuitar = { vm.filtrar { it.copy(desde = null, hasta = null) }; eligiendoFechas = false }) { a, b ->
         vm.filtrar { it.copy(desde = a, hasta = b) }
         eligiendoFechas = false
     }
@@ -165,25 +160,5 @@ private fun FilaBorrable(f: FilaUi, alPulsar: () -> Unit, alBorrar: () -> Unit) 
                 if (f.diferencia != null) Text(f.diferencia, style = MaterialTheme.typography.bodySmall, color = LocalColoresKiloTrazo.current.textoSuave)
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RangoFechas(desde: LocalDate?, hasta: LocalDate?, alCerrar: () -> Unit, alElegir: (LocalDate?, LocalDate?) -> Unit) {
-    fun ms(f: LocalDate?) = f?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
-    fun dia(ms: Long?) = ms?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-    val estado = rememberDateRangePickerState(ms(desde), ms(hasta))
-    DatePickerDialog(
-        onDismissRequest = alCerrar,
-        confirmButton = {
-            TextButton(enabled = estado.selectedStartDateMillis != null, onClick = {
-                val a = dia(estado.selectedStartDateMillis)
-                alElegir(a, dia(estado.selectedEndDateMillis) ?: a) // con una sola fecha, solo ese día
-            }) { Text("Aplicar") }
-        },
-        dismissButton = { TextButton(onClick = { alElegir(null, null) }) { Text("Todas") } },
-    ) {
-        DateRangePicker(estado, Modifier.weight(1f), title = { Text("Elige las fechas", Modifier.padding(start = Espacio.xxl, top = Espacio.l)) })
     }
 }

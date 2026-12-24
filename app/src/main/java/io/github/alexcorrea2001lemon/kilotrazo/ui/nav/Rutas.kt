@@ -1,10 +1,14 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.nav
 
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.aTexto
 import java.time.LocalDate
 
 object Rutas {
     const val INICIO = "inicio"
     const val HISTORIAL = "historial"
+    const val CALENDARIO = "calendario"
+    const val ESTADISTICAS = "estadisticas?periodo={periodo}"
     const val PESO = "peso?id={id}&fecha={fecha}"
     const val MEDIDAS = "medidas?id={id}&fecha={fecha}"
     const val DETALLE = "detalle/{id}"
@@ -21,5 +25,8 @@ object Rutas {
     fun medidas(id: String? = null, fecha: LocalDate? = null) = "medidas?id=${id.orEmpty()}&fecha=${fecha?.toString().orEmpty()}"
     fun detalle(id: String) = "detalle/$id"
 
-    val PRINCIPALES = listOf(INICIO, HISTORIAL)
+    /** Sin [periodo], el que estuviera puesto (o el mes de hoy). */
+    fun estadisticas(periodo: Periodo? = null) = "estadisticas" + if (periodo != null) "?periodo=${periodo.aTexto()}" else ""
+
+    val PRINCIPALES = listOf(INICIO, HISTORIAL, CALENDARIO, ESTADISTICAS)
 }

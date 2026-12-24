@@ -58,9 +58,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -73,9 +76,11 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.AparienciaScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.DatosScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.SeguridadScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.TiposMedidaScreen
+import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Hecho
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.rememberHaptica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioMedidasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleScreen
@@ -84,9 +89,15 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.papelera.PapeleraScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 
-private data class Pestana(val ruta: String, val nombre: String, val icono: ImageVector)
+/** [destino]: a dónde se va; [ruta]: la plantilla con la que se reconoce. */
+private data class Pestana(val ruta: String, val nombre: String, val icono: ImageVector, val destino: String = ruta)
 
-private val pestanas = listOf(Pestana(Rutas.INICIO, "Inicio", Iconos.Inicio), Pestana(Rutas.HISTORIAL, "Historial", Iconos.Historial))
+private val pestanas = listOf(
+    Pestana(Rutas.INICIO, "Inicio", Iconos.Inicio),
+    Pestana(Rutas.HISTORIAL, "Historial", Iconos.Historial),
+    Pestana(Rutas.CALENDARIO, "Calendario", Iconos.Calendario),
+    Pestana(Rutas.ESTADISTICAS, "Estadísticas", Iconos.Estadisticas, Rutas.estadisticas()),
+)
 
 /** [destino]: pantalla a la que ir nada más abrir. [alDeshacer] muestra el aviso con «Deshacer»; vive fuera para que siga aunque cambie la pantalla. */
 @Composable
@@ -109,7 +120,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
         bottomBar = {
             AnimatedVisibility(esPrincipal && !ancha, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    pestanas.forEach { p -> NavigationBarItem(ruta == p.ruta, { irAPestana(nav, p.ruta) }, { Icon(p.icono, null) }, label = { Text(p.nombre) }) }
+                    pestanas.forEach { p -> NavigationBarItem(ruta == p.ruta, { irAPestana(nav, p.destino) }, { Icon(p.icono, null) }, label = { Text(p.nombre, maxLines = 1, softWrap = false) }) }
                 }
             }
         },
@@ -123,13 +134,13 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
             if (ancha && esPrincipal) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Spacer(Modifier.weight(1f))
-                    pestanas.forEach { p -> NavigationRailItem(ruta == p.ruta, { irAPestana(nav, p.ruta) }, { Icon(p.icono, null) }, label = { Text(p.nombre) }) }
+                    pestanas.forEach { p -> NavigationRailItem(ruta == p.ruta, { irAPestana(nav, p.destino) }, { Icon(p.icono, null) }, label = { Text(p.nombre) }) }
                     Spacer(Modifier.weight(1f))
                 }
             }
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                 NavHost(
-                    nav, startDestination = Rutas.INICIO, modifier = Modifier.widthIn(max = 760.dp).fillMaxSize(),
+                    nav, startDestination = Rutas.INICIO, modifier = Modifier.fillMaxSize(),
                     enterTransition = { fadeIn(tween(220)) + scaleIn(initialScale = 0.97f, animationSpec = tween(220)) },
                     exitTransition = { fadeOut(tween(160)) },
                     popEnterTransition = { fadeIn(tween(220)) },
@@ -150,12 +161,18 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
     }
 }
 
-/** Una sola vez cada pestaña en la pila: «Atrás» siempre vuelve a Inicio. */
-private fun irAPestana(nav: NavHostController, ruta: String) = nav.navigate(ruta) {
+/** Una sola vez cada pestaña en la pila: «Atrás» siempre vuelve a Inicio. Con [recordar], la pestaña sigue como se dejó. */
+private fun irAPestana(nav: NavHostController, ruta: String, recordar: Boolean = true) = nav.navigate(ruta) {
     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
-    restoreState = true
+    restoreState = recordar
 }
+
+/** Todas las pantallas van centradas y con un ancho cómodo de leer. Inicio decide el suyo: en tablet tiene dos columnas. */
+private fun NavGraphBuilder.pantalla(ruta: String, argumentos: List<NamedNavArgument> = emptyList(), contenido: @Composable (NavBackStackEntry) -> Unit) =
+    composable(ruta, argumentos) { e ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { contenido(e) } }
+    }
 
 private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues, alCambiar: (String, Deshacer) -> Unit) {
     // «Atrás» solo si aún hay algo detrás: un doble toque no deja la app en blanco.
@@ -163,25 +180,34 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
     val guardado: (String, Deshacer) -> Unit = { texto, d -> if (!d.vacio) { Hecho.avisar(texto); alCambiar(texto, d) } }
     val formulario = listOf(navArgument("id") { defaultValue = "" }, navArgument("fecha") { defaultValue = "" })
     composable(Rutas.INICIO) {
-        InicioScreen(
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { InicioScreen(
             hiltViewModel(), relleno, alAjustes = { nav.navigate(Rutas.AJUSTES) }, alPeso = { nav.navigate(Rutas.peso()) }, alMedidas = { nav.navigate(Rutas.medidas()) },
             alHistorial = { irAPestana(nav, Rutas.HISTORIAL) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) },
+            alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) },
+        ) }
+    }
+    pantalla(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
+    pantalla(Rutas.CALENDARIO) {
+        CalendarioScreen(
+            hiltViewModel(), relleno, alPeso = { id, f -> nav.navigate(Rutas.peso(id, f)) }, alMedidas = { nav.navigate(Rutas.medidas(fecha = it)) }, alDetalle = { nav.navigate(Rutas.detalle(it)) },
         )
     }
-    composable(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = alCambiar) }
-    composable(Rutas.PESO, formulario) { FormularioPesoScreen(hiltViewModel(), volver, guardado) }
-    composable(Rutas.MEDIDAS, formulario) { FormularioMedidasScreen(hiltViewModel(), volver, alTipos = { nav.navigate(Rutas.TIPOS) }, alGuardar = guardado) }
-    composable(Rutas.DETALLE) { e ->
+    pantalla(Rutas.ESTADISTICAS, listOf(navArgument("periodo") { type = NavType.StringType; nullable = true; defaultValue = null })) {
+        EstadisticasScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) })
+    }
+    pantalla(Rutas.PESO, formulario) { FormularioPesoScreen(hiltViewModel(), volver, guardado) }
+    pantalla(Rutas.MEDIDAS, formulario) { FormularioMedidasScreen(hiltViewModel(), volver, alTipos = { nav.navigate(Rutas.TIPOS) }, alGuardar = guardado) }
+    pantalla(Rutas.DETALLE) { e ->
         val id = e.arguments?.getString("id").orEmpty()
         DetalleScreen(hiltViewModel(), volver, alEditar = { esPeso -> nav.navigate(if (esPeso) Rutas.peso(id) else Rutas.medidas(id)) }, alBorrar = alCambiar)
     }
-    composable(Rutas.AJUSTES) { AjustesScreen(hiltViewModel(), volver) { nav.navigate(it) } }
-    composable(Rutas.ACERCA) { AcercaScreen(hiltViewModel(), hiltViewModel(), volver) }
-    composable(Rutas.APARIENCIA) { AparienciaScreen(hiltViewModel(), volver) }
-    composable(Rutas.TIPOS) { TiposMedidaScreen(hiltViewModel(), hiltViewModel(), volver) }
-    composable(Rutas.SEGURIDAD) { SeguridadScreen(hiltViewModel(), volver) }
-    composable(Rutas.DATOS) { DatosScreen(hiltViewModel(), volver) }
-    composable(Rutas.PAPELERA) { PapeleraScreen(hiltViewModel(), volver) }
+    pantalla(Rutas.AJUSTES) { AjustesScreen(hiltViewModel(), volver) { nav.navigate(it) } }
+    pantalla(Rutas.ACERCA) { AcercaScreen(hiltViewModel(), hiltViewModel(), volver) }
+    pantalla(Rutas.APARIENCIA) { AparienciaScreen(hiltViewModel(), volver) }
+    pantalla(Rutas.TIPOS) { TiposMedidaScreen(hiltViewModel(), hiltViewModel(), volver) }
+    pantalla(Rutas.SEGURIDAD) { SeguridadScreen(hiltViewModel(), volver) }
+    pantalla(Rutas.DATOS) { DatosScreen(hiltViewModel(), volver) }
+    pantalla(Rutas.PAPELERA) { PapeleraScreen(hiltViewModel(), volver) }
 }
 
 @Composable

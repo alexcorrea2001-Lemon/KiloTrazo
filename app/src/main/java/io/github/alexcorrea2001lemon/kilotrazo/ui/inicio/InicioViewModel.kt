@@ -7,6 +7,14 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.convieneCopia
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.MedidasRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
@@ -14,6 +22,8 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.DatosGrafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,10 +32,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 data class PesoReciente(val id: String, val fecha: String, val valor: String, val diferencia: String?)
 data class UltimaMedida(val id: String, val nombre: String, val valor: String, val fecha: String)
+
+internal const val SIN_REGISTROS = "Sin registros"
+
+/** [diferencia]: respecto a la media de la semana o del mes anterior; null si alguna de las dos no tiene registros. */
+data class ResumenCorto(val titulo: String, val media: String, val diferencia: String?)
 
 data class InicioUi(
     val cargando: Boolean = true,
@@ -38,6 +54,11 @@ data class InicioUi(
     val recientes: List<PesoReciente> = emptyList(),
     val medidas: List<UltimaMedida> = emptyList(),
     val formato: Formato = Formato(),
+    val semana: ResumenCorto? = null,
+    val mes: ResumenCorto? = null,
+    /** Los últimos treinta días; null con menos de dos registros. */
+    val grafica: DatosGrafica? = null,
+    val hoy: LocalDate = LocalDate.ofEpochDay(0),
     val primerRegistro: LocalDate? = null,
     /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
     val avisoCopia: Boolean = false,
@@ -58,6 +79,7 @@ class InicioViewModel @Inject constructor(
         val f = a.formato()
         val ultimo = ps.firstOrNull()
         val anterior = ps.getOrNull(1)
+        val puntos = ps.map { Punto(it.fecha, it.gramos) }
         InicioUi(
             cargando = false,
             ultimoId = ultimo?.id,
@@ -73,11 +95,26 @@ class InicioViewModel @Inject constructor(
                 ms.firstOrNull { it.tipoId == t.id }?.let { UltimaMedida(it.id, t.nombre, f.longitud(it.decimasMm), fechaCabecera(it.fecha, hoy)) }
             },
             formato = f,
+            semana = resumenCorto("Esta semana", puntos, Periodo.Semana(lunesDe(hoy)), hoy, f),
+            mes = resumenCorto("Este mes", puntos, Periodo.Mes(YearMonth.from(hoy)), hoy, f),
+            grafica = datosGrafica(puntos, ultimosDias(hoy), Agrupacion.DIA, TIPO_PESO, f, hoy).takeIf { it.tramos.size > 1 },
+            hoy = hoy,
             primerRegistro = listOfNotNull(ps.lastOrNull()?.fecha, ms.lastOrNull()?.fecha).minOrNull(),
         )
     }.combine(ajustes.ultimaCopia) { u, copia ->
         u.copy(avisoCopia = convieneCopia(copia?.let(LocalDate::ofEpochDay), u.primerRegistro, reloj.hoy()))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUi())
 
-    private companion object { const val RECIENTES = 5 }
+    private fun resumenCorto(titulo: String, puntos: List<Punto>, p: Periodo, hoy: LocalDate, f: Formato): ResumenCorto? {
+        if (puntos.isEmpty()) return null
+        val ahora = resumir(puntos, p.rango(hoy, hoy)) ?: return ResumenCorto(titulo, SIN_REGISTROS, null)
+        val antes = p.anterior()?.let { resumir(puntos, it.rango(hoy, hoy)) }
+        return ResumenCorto(titulo, f.media(TIPO_PESO, ahora.media.valor), antes?.let { f.diferenciaMedia(TIPO_PESO, diferencia(ahora.media, it.media)) })
+    }
+
+    companion object {
+        private const val RECIENTES = 5
+        private const val DIAS_GRAFICA = 30L
+        fun ultimosDias(hoy: LocalDate): ClosedRange<LocalDate> = hoy.minusDays(DIAS_GRAFICA - 1)..hoy
+    }
 }

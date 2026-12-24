@@ -5,6 +5,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.enCurso
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 private val DIA_Y_MES = DateTimeFormatter.ofPattern("d 'de' MMMM", ES)
 
@@ -26,4 +27,15 @@ fun textoRango(desde: LocalDate, hasta: LocalDate, hoy: LocalDate): String = whe
     YearMonth.from(desde) == YearMonth.from(hasta) -> "Del ${desde.dayOfMonth} al ${DIA_Y_MES.format(hasta)}" + if (hasta.year != hoy.year) " de ${hasta.year}" else ""
     desde.year == hoy.year && hasta.year == hoy.year -> "Del ${DIA_Y_MES.format(desde)} al ${DIA_Y_MES.format(hasta)}"
     else -> "Del ${fechaCorta(desde)} al ${fechaCorta(hasta)}"
+}
+
+private val DIA_CORTO = DateTimeFormatter.ofPattern("d MMM", ES)
+private val MES_CORTO = DateTimeFormatter.ofPattern("MMM yyyy", ES)
+private const val DIAS_CON_ANIO = 400
+
+/** Las fechas que se escriben bajo la gráfica: la primera, la del medio y la última, sin repetir. */
+fun etiquetasEje(r: ClosedRange<LocalDate>): List<Pair<LocalDate, String>> {
+    val dias = ChronoUnit.DAYS.between(r.start, r.endInclusive)
+    val formato = if (dias > DIAS_CON_ANIO) MES_CORTO else DIA_CORTO
+    return listOf(r.start, r.start.plusDays(dias / 2), r.endInclusive).distinct().map { it to formato.format(it).replace(".", "") }
 }
