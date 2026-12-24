@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantalla de arranque: fondo oscuro con el logo (se ve mientras cargan los ajustes). -->
+    <style name="Theme.KiloTrazo" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/kilotrazo_fondo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_app_bascula</item>
+        <item name="postSplashScreenTheme">@style/Theme.KiloTrazo.App</item>
+    </style>
+
+    <!-- Tema de ventana mínimo: todo el aspecto lo pinta Compose (KiloTrazoTheme). -->
+    <style name="Theme.KiloTrazo.App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kilotrazo_fondo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
