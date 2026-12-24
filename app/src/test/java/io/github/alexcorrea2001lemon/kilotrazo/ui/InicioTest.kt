@@ -91,16 +91,15 @@ class InicioTest : BaseUi() {
         assertEquals("Sin registros", vm.ui.hasta { it.semana?.media != "78,4 kg" }.semana!!.media)
     }
 
-    @Test fun elTrazoEntraDesdeElRegistroDeAntes() = runBlocking {
-        enFebrero(10, 81_000); enFebrero(20, 80_500)
-        val u = inicio()
-        assertEquals(LocalDate.of(2030, 2, 10), u.previo!!.fecha)
-        assertEquals(listOf(80_500), u.grafica!!.tramos.map { it.valor })
+    /** Con treinta días casi vacíos, los primeros registros quedarían amontonados en una esquina. */
+    @Test fun alPrincipioLaGraficaEmpiezaEnElPrimerRegistro() = runBlocking {
+        conPeso(3, 79_000); conPeso(15, 78_400)
+        assertEquals(d(3)..d(15), inicio().grafica!!.rango)
     }
 
-    @Test fun trasUnHuecoLargoNoSeUneConLoDeAntes() = runBlocking {
-        enFebrero(1, 81_000); conPeso(14, 78_700); conPeso(15, 78_400)
-        assertNull(inicio().previo)
+    @Test fun laGraficaCubreAlMenosUnaSemana() = runBlocking {
+        conPeso(14, 79_000); conPeso(15, 78_400)
+        assertEquals(d(9)..d(15), inicio().grafica!!.rango)
     }
 
     @Test fun elImcSaleAlPonerLaAltura() = runBlocking {

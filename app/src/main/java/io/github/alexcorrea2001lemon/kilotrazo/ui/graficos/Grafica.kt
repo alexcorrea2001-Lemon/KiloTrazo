@@ -112,7 +112,7 @@ fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, i
         Spacer(
             Modifier.fillMaxWidth().height(alto).testTag("lienzo").semantics { contentDescription = descripcion(d) }.then(gestos)
                 .drawWithCache {
-                    val dibujo = preparar(d, tintas, medidor, estilo, zona)
+                    val dibujo = preparar(d, tintas, medidor, estilo, zona, destacarUltimo = !interactiva)
                     onDrawBehind {
                         dibujo.fondo.forEach { it() }
                         clipRect(right = size.width * avance.value) { dibujo.linea(this) }
@@ -134,7 +134,7 @@ private typealias Trazo = androidx.compose.ui.graphics.drawscope.DrawScope.() ->
 private class Dibujo(val fondo: List<Trazo>, val linea: Trazo, val marca: androidx.compose.ui.graphics.drawscope.DrawScope.(Int) -> Unit)
 
 /** Mide y calcula una sola vez por tamaño; al animar o tocar solo se pinta. */
-private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMeasurer, estilo: TextStyle, zona: Zona): Dibujo {
+private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMeasurer, estilo: TextStyle, zona: Zona, destacarUltimo: Boolean): Dibujo {
     val f = d.formato
     fun centesimas(v: Int) = when (d.tipoId) { TIPO_PESO -> centesimasPeso(v, f.unidadPeso); TIPO_IMC -> (v + 5L) / 10; else -> centesimasLongitud(v, f.unidadLongitud) }
     val valores = d.tramos.map { centesimas(it.valor) }
@@ -177,17 +177,15 @@ private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMea
         if (camino === discontinua || i == 0 || hayHueco(d.tramos[i - 1], d.tramos[i])) camino.moveTo(a.x, a.y)
         camino.lineTo(b.x, b.y)
     }
-    val grosor = 5.dp.toPx()
+    val grosor = 2.5.dp.toPx()
     val tinta = Brush.horizontalGradient(listOf(c.inicio, c.fin), izquierda, derecha)
     val trazoSeguido = Stroke(grosor, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val trazoDiscontinuo = Stroke(grosor, cap = StrokeCap.Butt, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())))
     val conMarcas = puntos.size <= MAX_MARCAS
     // Un registro rodeado de huecos no tendría línea que lo una: se marca siempre.
     val sueltos = puntos.indices.filter { i -> (i == 0 || hayHueco(d.tramos[i - 1], d.tramos[i])) && (i == puntos.lastIndex || hayHueco(d.tramos[i], d.tramos[i + 1])) }
-    // Cada registro es un punto oscuro dentro de la línea, como el del final del trazo de Inicio.
     fun androidx.compose.ui.graphics.drawscope.DrawScope.punto(p: Offset) {
-        drawCircle(tinta, radio * 1.25f, p)
-        drawCircle(c.fondo, 1.75.dp.toPx(), p)
+        drawCircle(tinta, 3.5.dp.toPx(), p)
     }
     return Dibujo(
         fondo = fondo,
@@ -195,6 +193,7 @@ private fun CacheDrawScope.preparar(d: DatosGrafica, c: Tintas, medidor: TextMea
             drawPath(discontinua, tinta, style = trazoDiscontinuo)
             drawPath(seguida, tinta, style = trazoSeguido)
             if (conMarcas) puntos.forEach { punto(it) } else { sueltos.forEach { punto(puntos[it]) }; punto(puntos.last()) }
+            if (destacarUltimo) drawCircle(c.marca, 5.5.dp.toPx(), puntos.last())
         },
         marca = { i ->
             puntos.getOrNull(i)?.let {

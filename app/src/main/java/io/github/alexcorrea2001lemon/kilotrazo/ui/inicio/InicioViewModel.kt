@@ -9,7 +9,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Tramo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
@@ -24,7 +23,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.DatosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.hayHueco
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,10 +53,8 @@ data class InicioUi(
     val formato: Formato = Formato(),
     val semana: ResumenCorto? = null,
     val mes: ResumenCorto? = null,
-    /** Los últimos treinta días; null con menos de dos registros. */
+    /** Los últimos treinta días, o desde el primer registro si es más reciente; null con menos de dos registros. */
     val grafica: DatosGrafica? = null,
-    /** El último registro de antes de esos treinta días, si no hay un hueco largo en medio: el trazo entra desde el borde. */
-    val previo: Punto? = null,
     val hoy: LocalDate = LocalDate.ofEpochDay(0),
     val primerRegistro: LocalDate? = null,
     /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
@@ -80,9 +76,7 @@ class InicioViewModel @Inject constructor(
         val ultimo = ps.firstOrNull()
         val anterior = ps.getOrNull(1)
         val puntos = ps.map { Punto(it.fecha, it.gramos) }
-        val dias = ultimosDias(hoy)
-        val dentro = datosGrafica(puntos, dias, Agrupacion.DIA, TIPO_PESO, f, hoy)
-        val previo = puntos.firstOrNull { it.fecha < dias.start }?.takeIf { p -> dentro.tramos.firstOrNull()?.let { !hayHueco(Tramo(p.fecha, p.fecha, p.valor, 1), it) } ?: false }
+        val dentro = datosGrafica(puntos, diasGrafica(ps.lastOrNull()?.fecha, hoy), Agrupacion.DIA, TIPO_PESO, f, hoy)
         InicioUi(
             cargando = false,
             ultimoId = ultimo?.id,
@@ -96,8 +90,7 @@ class InicioViewModel @Inject constructor(
             formato = f,
             semana = resumenCorto("Media de esta semana", puntos, Periodo.Semana(lunesDe(hoy)), hoy, f),
             mes = resumenCorto("Media de este mes", puntos, Periodo.Mes(YearMonth.from(hoy)), hoy, f),
-            grafica = dentro.takeIf { it.tramos.size + (if (previo != null) 1 else 0) > 1 },
-            previo = previo,
+            grafica = dentro.takeIf { it.tramos.size > 1 },
             hoy = hoy,
             primerRegistro = ps.lastOrNull()?.fecha,
         )
@@ -114,6 +107,12 @@ class InicioViewModel @Inject constructor(
 
     companion object {
         private const val DIAS_GRAFICA = 30L
+        private const val DIAS_MINIMOS = 7L
+
+        /** Con pocos registros, desde el primero (y al menos una semana): si no, quedarían amontonados a un lado. */
+        private fun diasGrafica(primero: LocalDate?, hoy: LocalDate): ClosedRange<LocalDate> =
+            maxOf(ultimosDias(hoy).start, minOf(primero ?: hoy, hoy.minusDays(DIAS_MINIMOS - 1)))..hoy
+
         fun ultimosDias(hoy: LocalDate): ClosedRange<LocalDate> = hoy.minusDays(DIAS_GRAFICA - 1)..hoy
     }
 }

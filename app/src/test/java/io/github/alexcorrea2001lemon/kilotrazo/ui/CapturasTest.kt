@@ -74,6 +74,8 @@ class CapturasTest : BaseUi() {
         ajustes.altura(17_800)
     }
 
+    private fun conDosPesos() = runBlocking { conPeso(14, 79_000); conPeso(15, 78_400); ajustes.altura(17_800) }
+
     private fun capturar(nombre: String, a: Ajustes, pantalla: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false // hay animaciones que no terminan nunca
         compose.setContent { KiloTrazoTheme(a) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { pantalla() } } }
@@ -93,6 +95,9 @@ class CapturasTest : BaseUi() {
     private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, reloj)); capturar(nombre, a) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}) } }
 
     @Test fun inicioOscuro() = inicio("1_inicio_oscuro", oscuro)
+    @Test fun inicioConDosPesos() {
+        conDosPesos(); val vm = crear(InicioViewModel(pesos, ajustes, reloj)); capturar("p_inicio_dos_pesos", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}) }
+    }
     @Test fun inicioClaro() = inicio("2_inicio_claro", claro)
     @Test fun inicioConTextoMuyGrande() = inicio("3_inicio_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
     @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}) } }

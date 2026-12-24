@@ -77,6 +77,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Hecho
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.IconosDeSistema
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.fondoTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleScreen
@@ -105,7 +106,8 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
     val ruta = entrada?.destination?.route
     val esPrincipal = ruta in Rutas.PRINCIPALES
     LaunchedEffect(destino) { if (destino != null) { nav.navigate(destino) { launchSingleTop = true }; alLlegar() } }
-    IconosDeSistema(sobreCabecera = esPrincipal && !LocalBloqueada.current)
+    val conBarra = ruta == Rutas.INICIO
+    IconosDeSistema(conBarra, sobreCabecera = esPrincipal && !LocalBloqueada.current)
     // Tablet, plegable abierto o móvil en horizontal: barra lateral y contenido centrado.
     val ancha = LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
@@ -124,7 +126,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
         // En pantallas anchas la hora y la batería caen sobre partes claras: detrás sigue la cabecera de lado a lado.
         Column(Modifier.fillMaxSize().background(c.hoja)) {
         val franja = ancha && esPrincipal
-        if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(c.cabecera))
+        if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (conBarra) Modifier.background(c.fondoTrazo()) else Modifier.background(c.cabecera)))
         // En horizontal, los botones de Android y la cámara quedan a los lados.
         Row(Modifier.weight(1f).fillMaxWidth().then(if (franja) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             if (ancha && esPrincipal) {

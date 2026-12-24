@@ -38,7 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -51,11 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPaso
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.IconosDeSistema
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.ColoresKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
@@ -65,33 +63,40 @@ internal val RADIO_HOJA = 32.dp
 
 /**
  * La forma de las pantallas principales: arriba, sobre azul noche, lo que se mira; abajo, en una hoja, los datos.
- * Las dos partes se desplazan juntas.
+ * Las dos partes se desplazan juntas. La [barra], si la hay, se queda fija arriba y lleva el color del trazo.
  */
 @Composable
-fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -> Unit, hoja: @Composable ColumnScope.() -> Unit) {
+fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -> Unit, hoja: @Composable ColumnScope.() -> Unit, barra: (@Composable () -> Unit)? = null) {
     val c = LocalColoresKiloTrazo.current
+    val conHora = if (barra == null) Modifier.statusBarsPadding() else Modifier
     val arriba: @Composable (Modifier) -> Unit = { m ->
-        CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) { Column(m.background(c.cabecera).statusBarsPadding(), content = cabecera) }
+        CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) { Column(m.background(c.cabecera).then(conHora), content = cabecera) }
     }
     val abajo: @Composable (Modifier) -> Unit = { m -> CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Column(m.padding(Espacio.xxl), verticalArrangement = Arrangement.spacedBy(Espacio.xl), content = hoja) } }
     // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
     val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
-    if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
-        Row(Modifier.fillMaxSize().padding(bottom = relleno.calculateBottomPadding())) {
-            Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
-            Box(Modifier.weight(1f).fillMaxHeight().background(c.hoja)) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie)) }
-        }
-    } else {
-        Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding()).verticalScroll(rememberScrollState())) {
-            arriba(Modifier.fillMaxWidth())
-            // Detrás de las esquinas redondeadas sigue la cabecera.
-            Box(Modifier.fillMaxWidth().background(c.cabecera)) {
-                // Se pinta la forma, sin recortar: así ningún toque depende de ella.
-                abajo(Modifier.fillMaxWidth().background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA)).then(alPie))
+    Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding())) {
+        if (barra != null) CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) { Box(Modifier.fillMaxWidth().background(c.fondoTrazo()).statusBarsPadding().padding(bottom = Espacio.xs)) { barra() } }
+        if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).then(conHora).then(alPie)) }
+            }
+        } else {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                arriba(Modifier.fillMaxWidth())
+                // Detrás de las esquinas redondeadas sigue la cabecera.
+                Box(Modifier.fillMaxWidth().background(c.cabecera)) {
+                    // Se pinta la forma, sin recortar: así ningún toque depende de ella.
+                    abajo(Modifier.fillMaxWidth().background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA)).then(alPie))
+                }
             }
         }
     }
 }
+
+/** El degradado de la cinta, de lado a lado. */
+fun ColoresKiloTrazo.fondoTrazo(): Brush = Brush.horizontalGradient(listOf(trazoInicio, trazoFin))
 
 /** Título y acciones de la cabecera. */
 @Composable
@@ -121,17 +126,23 @@ fun BotonPaso(mas: Boolean, descripcion: String, activo: Boolean = true, alPulsa
     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
 ) { Icon(if (mas) Iconos.Mas else Iconos.Menos, descripcion, Modifier.size(24.dp)) }
 
-/** Los iconos de la hora y la batería, claros sobre la cabecera y según el tema en el resto. */
+/** ¿La hora y la batería van en oscuro? Claras sobre la cabecera; sobre la barra de color, como su texto; en el resto, según el tema. */
+internal fun iconosOscuros(c: ColoresKiloTrazo, conBarra: Boolean, sobreCabecera: Boolean): Boolean = when {
+    !sobreCabecera -> !c.esOscuro
+    conBarra -> c.sobreTrazo.luminance() < 0.5f
+    else -> false
+}
+
 @Composable
-fun IconosDeSistema(sobreCabecera: Boolean) {
+fun IconosDeSistema(conBarra: Boolean, sobreCabecera: Boolean) {
     val vista = LocalView.current
-    val oscuro = LocalColoresKiloTrazo.current.esOscuro
+    val c = LocalColoresKiloTrazo.current
     if (vista.isInEditMode) return
     SideEffect {
         val ventana = (vista.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(ventana, vista).apply {
-            isAppearanceLightStatusBars = !oscuro && !sobreCabecera
-            isAppearanceLightNavigationBars = !oscuro
+            isAppearanceLightStatusBars = iconosOscuros(c, conBarra, sobreCabecera)
+            isAppearanceLightNavigationBars = !c.esOscuro
         }
     }
 }

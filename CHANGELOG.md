@@ -2,6 +2,13 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.3.1] - 2026-12-24
+
+### Cambiado
+- **Inicio:** en lugar de la línea gruesa, una gráfica fina con kilos y fechas, y el cambio de peso al lado del número. Con pocos registros, la gráfica empieza en el primero.
+- La barra con el nombre, el ojo y los ajustes lleva el color de la app y se queda fija arriba.
+- La línea de Estadísticas también es más fina.
+
 ## [0.3.0] - 2026-12-24
 
 KiloTrazo se rediseña y se centra en tu peso.
