@@ -49,7 +49,7 @@ class AlturaTest : BaseUi() {
         assertEquals(70 to "5′ 10″", vm.cuando().let { it.pasos to it.texto })
         vm.guardar(); vm.hecho.hasta { true }
         assertEquals(17_800, guardada())
-        vm.mover(71); vm.cuando { it.pasos == 71 }; vm.guardar()
+        crearVm().apply { cuando { it.elegida }; mover(71); cuando { it.pasos == 71 }; guardar() }
         assertEquals(18_034, ajustes.ajustes.hasta { it.altura != 17_800 }.altura)
     }
 

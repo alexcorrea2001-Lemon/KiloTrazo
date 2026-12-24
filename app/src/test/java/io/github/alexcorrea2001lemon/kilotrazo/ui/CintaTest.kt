@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Cinta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoCinta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,11 +34,12 @@ import org.robolectric.annotation.Config
 class CintaTest {
     @get:Rule val compose = createComposeRule()
     private var valor by mutableStateOf(784f)
+    private val estado = EstadoCinta()
     private val avisos = mutableListOf<Int>()
 
     private fun poner(activa: Boolean = true, limites: IntRange = 20..5_000) = compose.setContent {
         KiloTrazoTheme(Ajustes()) {
-            Cinta(valor, limites, { "${it / 10}" }, "Peso", "$valor", { avisos += it; valor = it.toFloat() }, Modifier.fillMaxWidth().height(172.dp), activa = activa)
+            Cinta(valor, limites, { "${it / 10}" }, "Peso", "$valor", { avisos += it; valor = it.toFloat() }, Modifier.fillMaxWidth().height(172.dp), activa = activa, estado = estado)
         }
     }
     private fun deslizar(desde: Float, hasta: Float, ms: Long = 600) { compose.onNodeWithContentDescription("Peso").performTouchInput { swipe(percentOffset(desde, 0.5f), percentOffset(hasta, 0.5f), ms) }; compose.waitForIdle() }
@@ -90,7 +92,7 @@ class CintaTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Peso").performTouchInput { swipe(percentOffset(0.9f, 0.5f), percentOffset(0.2f, 0.5f), 60) }
         compose.mainClock.advanceTimeBy(48)
-        compose.runOnUiThread { valor = 700f }
+        compose.runOnUiThread { assertTrue("en marcha", estado.moviendo); estado.parar(); valor = 700f }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(700f, valor)

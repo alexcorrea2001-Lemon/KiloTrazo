@@ -61,6 +61,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPaso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Cinta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoCinta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroGrande
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
@@ -77,18 +78,19 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
     var abierto by rememberSaveable { mutableStateOf(Abierto.NADA) }
     val cerrar = { abierto = Abierto.NADA }
+    val cinta = remember { EstadoCinta() }
     Column(Modifier.fillMaxSize().imePadding()) {
         Barra(when (e.fecha) { e.hoy -> "Peso de hoy"; e.hoy.minusDays(1) -> "Peso de ayer"; else -> "Peso del ${fechaCorta(e.fecha)}" }, alVolver = alVolver)
         BoxWithConstraints(Modifier.weight(1f)) {
             val alto = maxHeight
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(if (alto > 560.dp) 40.dp else Espacio.xs))
-                ValorPeso(e, alAjustar = vm::ajustar) { abierto = Abierto.VALOR }
+                ValorPeso(e, alAjustar = { cinta.parar(); vm.ajustar(it) }) { cinta.parar(); abierto = Abierto.VALOR }
                 Spacer(Modifier.height(if (alto > 560.dp) 40.dp else Espacio.m))
                 Cinta(
                     posicion = e.posicionCinta, limites = e.limites,
                     etiqueta = { if (e.tapado) null else "${it / 10}" }, nombre = "Peso", valor = if (e.tapado) "Oculto" else e.texto.ifEmpty { "Sin poner" } + if (e.texto.isEmpty()) "" else " ${e.unidad.simbolo}",
-                    alMover = vm::deslizar, activa = e.cargado && !e.tapado && !e.guardando,
+                    alMover = vm::deslizar, estado = cinta, activa = e.cargado && !e.tapado && !e.guardando,
                     // Empezar a deslizar desde el borde no debe contar como «Atrás».
                     modifier = Modifier.fillMaxWidth().height(172.dp).systemGestureExclusion(),
                 )
@@ -112,7 +114,7 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
                     Text(e.notas.ifBlank { "Añadir nota" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            BotonPrincipal("Guardar", activo = e.sePuedeGuardar) { vm.guardar() }
+            BotonPrincipal("Guardar", activo = e.sePuedeGuardar) { cinta.parar(); vm.guardar() }
         }
     }
     when (abierto) {

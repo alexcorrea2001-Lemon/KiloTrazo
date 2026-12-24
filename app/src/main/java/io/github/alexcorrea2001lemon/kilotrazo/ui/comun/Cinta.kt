@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,15 @@ import kotlinx.coroutines.launch
 
 private val FRENADA = exponentialDecay<Float>(frictionMultiplier = 1.6f)
 
+/** Para pararla desde fuera: al pulsar un botón manda el botón, no la inercia que quedara. */
+@Stable
+class EstadoCinta {
+    /** Con el dedo o por inercia: entonces manda la cinta y no la posición que le dan. */
+    internal var moviendo by mutableStateOf(false)
+    internal var movimiento: Job? = null
+    fun parar() { movimiento?.cancel(); moviendo = false }
+}
+
 /**
  * Cinta métrica que se desliza con el dedo y se para en una marca. [posicion] y [limites] van en pasos (una décima de kilo, un centímetro…).
  * Horizontal, crece hacia la derecha; [vertical], hacia arriba. [etiqueta] da el número de las marcas largas; null no escribe nada.
@@ -64,6 +74,7 @@ private val FRENADA = exponentialDecay<Float>(frictionMultiplier = 1.6f)
 fun Cinta(
     posicion: Float, limites: IntRange, etiqueta: (Int) -> String?, nombre: String, valor: String, alMover: (Int) -> Unit,
     modifier: Modifier = Modifier, vertical: Boolean = false, activa: Boolean = true, larga: Int = 10, media: Int = 5, paso: Dp = 15.dp,
+    estado: EstadoCinta = remember { EstadoCinta() },
 ) {
     val c = LocalColoresKiloTrazo.current
     val alcance = rememberCoroutineScope()
@@ -74,14 +85,10 @@ fun Cinta(
     val medidor = rememberTextMeasurer(cacheSize = 24)
     val letra = MaterialTheme.typography.headlineMedium.copy(color = c.sobreTrazo, fontWeight = FontWeight.SemiBold)
     var p by remember { mutableFloatStateOf(posicion) }
-    /** Con el dedo o por inercia: entonces manda la cinta y no [posicion]. */
-    var moviendo by remember { mutableStateOf(false) }
-    var movimiento by remember { mutableStateOf<Job?>(null) }
     var ultimo by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(posicion, moviendo, activa) {
-        // Un cambio que no viene de la cinta (los botones, escribirlo) o quedar inactiva para la inercia.
-        if (moviendo && (!activa || (ultimo != null && posicion.roundToInt() != ultimo))) { movimiento?.cancel(); moviendo = false }
-        if (!moviendo && abs(p - posicion) > 0.001f) animate(p, posicion, animationSpec = spring(stiffness = 600f)) { v, _ -> p = v }
+    LaunchedEffect(posicion, estado.moviendo, activa) {
+        if (!activa) estado.parar()
+        if (!estado.moviendo && abs(p - posicion) > 0.001f) animate(p, posicion, animationSpec = spring(stiffness = 600f)) { v, _ -> p = v }
     }
     fun mover(a: Float) {
         p = a.coerceIn(limites.first.toFloat(), limites.last.toFloat())
@@ -97,14 +104,14 @@ fun Cinta(
     Canvas(
         modifier
             .draggable(
-                arrastre, if (vertical) Orientation.Vertical else Orientation.Horizontal, enabled = activa, startDragImmediately = moviendo,
-                onDragStarted = { movimiento?.cancel(); ultimo = null; moviendo = true },
+                arrastre, if (vertical) Orientation.Vertical else Orientation.Horizontal, enabled = activa, startDragImmediately = estado.moviendo,
+                onDragStarted = { estado.movimiento?.cancel(); ultimo = null; estado.moviendo = true },
                 onDragStopped = { velocidad ->
-                    movimiento = alcance.launch {
+                    estado.movimiento = alcance.launch {
                         // Con «Quitar animaciones» se queda donde se soltó: saltar al final de la inercia despista.
                         if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) AnimationState(p, sentido * velocidad / pasoPx).animateDecay(FRENADA) { mover(value) }
                         animate(p, p.roundToInt().toFloat()) { v, _ -> p = v }
-                        moviendo = false
+                        estado.moviendo = false
                     }
                 },
             )

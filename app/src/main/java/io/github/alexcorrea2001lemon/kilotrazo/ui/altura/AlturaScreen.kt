@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.UnidadLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPaso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Cinta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoCinta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroGrande
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
@@ -48,6 +50,7 @@ fun AlturaScreen(vm: AlturaViewModel, alTerminar: () -> Unit) {
     val u by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.hecho.collect { alTerminar() } }
     val suave = LocalColoresKiloTrazo.current.textoSuave
+    val cinta = remember { EstadoCinta() }
     if (u.cargando) return
     val cm = u.unidad == UnidadLongitud.CM
     Row(Modifier.fillMaxSize()) {
@@ -62,8 +65,8 @@ fun AlturaScreen(vm: AlturaViewModel, alTerminar: () -> Unit) {
                     alPulsar = Modifier.semantics { contentDescription = if (u.oculta) "Altura oculta" else "Altura: ${u.texto}" },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    BotonPaso(mas = false, if (cm) "Un centímetro menos" else "Una pulgada menos") { vm.mover(u.pasos - 1) }
-                    BotonPaso(mas = true, if (cm) "Un centímetro más" else "Una pulgada más") { vm.mover(u.pasos + 1) }
+                    BotonPaso(mas = false, if (cm) "Un centímetro menos" else "Una pulgada menos") { cinta.parar(); vm.mover(u.pasos - 1) }
+                    BotonPaso(mas = true, if (cm) "Un centímetro más" else "Una pulgada más") { cinta.parar(); vm.mover(u.pasos + 1) }
                 }
                 Spacer(Modifier.height(Espacio.m))
                 when {
@@ -79,7 +82,7 @@ fun AlturaScreen(vm: AlturaViewModel, alTerminar: () -> Unit) {
             }
         }
         Cinta(
-            u.pasos.toFloat(), u.limites, etiqueta = { if (cm) "$it" else "${it / 12}′" }, nombre = "Altura", valor = if (u.oculta) "Oculta" else u.texto, alMover = vm::mover,
+            u.pasos.toFloat(), u.limites, etiqueta = { if (cm) "$it" else "${it / 12}′" }, nombre = "Altura", valor = if (u.oculta) "Oculta" else u.texto, alMover = vm::mover, estado = cinta,
             vertical = true, larga = if (cm) 10 else 12, media = if (cm) 5 else 6, paso = if (cm) 18.dp else 30.dp, modifier = Modifier.width(132.dp).fillMaxHeight(),
         )
     }
