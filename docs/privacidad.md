@@ -10,6 +10,7 @@ Solo los que tú escribes: pesos, medidas, notas y ajustes.
 ## Dónde se guardan
 - **En tu móvil**, en una base de datos **cifrada**. La clave está protegida por el almacén de claves seguro de Android.
 - **En los archivos de copia** (`.kilotrazo`) que tú decidas guardar. Solo van cifrados si les pones contraseña.
+- **En hasta tres copias automáticas** que la app hace antes de restaurar o de actualizar. Se quedan en su carpeta privada, cifradas, y solo se abren en este móvil.
 
 ## Qué NO hace
 - No tiene servidores propios: tus datos nunca pasan por el desarrollador.

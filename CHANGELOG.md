@@ -2,6 +2,24 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.2.0] - 2026-12-24
+
+Ahora se ve la evolución.
+
+### Añadido
+- **Inicio:** la media de esta semana y de este mes, con la diferencia respecto a la anterior, y la gráfica de los últimos 30 días. En tablet, en dos columnas.
+- **Estadísticas** del peso y de cada medida: por semana, mes, año, todo o entre dos fechas. Con gráfica, media, mínimo, máximo, cambio y comparación con otro periodo.
+- **Calendario:** los días con peso y con medidas. Al tocar uno se ven sus registros o se apunta uno nuevo.
+
+### Mejorado
+- Las copias automáticas que se guardan en el móvil antes de restaurar o de actualizar ahora van cifradas.
+- Si cancelas una actualización, la app vuelve a ofrecerla.
+
+### Corregido
+- Elegir por error un archivo enorme al restaurar ya no cierra la app.
+- Si Android pierde la clave de tus datos, la app lo explica en vez de cerrarse.
+- Corregir una medida que ya no existe ahora avisa.
+
 ## [0.1.0] - 2026-12-24
 
 Primera versión.
