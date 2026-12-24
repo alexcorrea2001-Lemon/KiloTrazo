@@ -56,3 +56,13 @@ jobs:
           name: kilotrazo-debug
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
+
+      # El esquema de la base de datos se genera al compilar. Se guarda para añadirlo al repositorio cuando cambie.
+      - name: Guardar el esquema de la base de datos
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: esquema-bd
+          path: app/schemas/
+          retention-days: 7
+          if-no-files-found: ignore
