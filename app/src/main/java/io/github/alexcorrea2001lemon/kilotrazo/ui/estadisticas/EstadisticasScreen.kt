@@ -291,7 +291,7 @@ private fun Epoca(titulo: String, r: ResumenUi, t: Tira, colores: List<Color>) =
         drawRoundRect(Brush.horizontalGradient(colores), Offset(desde, center.y - alto / 2), Size(t.hasta * size.width + alto / 2 - desde, alto), radio)
         Offset(t.media * size.width, center.y).let { drawCircle(tarjeta, 10.dp.toPx(), it); drawCircle(marca, 6.dp.toPx(), it) }
     }
-    Text(if (r.registros == 1) "1 registro" else "de ${r.minimo} a ${r.maximo}, ${cuantos(r.registros)}", style = MaterialTheme.typography.bodyMedium, color = suave)
+    Text(if (r.registros == 1) "1 registro" else "de ${r.minimo.substringBefore(' ')} a ${r.maximo}, ${cuantos(r.registros)}", style = MaterialTheme.typography.bodyMedium, color = suave)
 }
 
 @Composable
