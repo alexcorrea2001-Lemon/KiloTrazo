@@ -68,8 +68,10 @@ class RecorridoTest : BaseUi() {
         esperar("78,4 kg")
         val fila = compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNode()
         val borrar = fila.config[SemanticsActions.CustomActions].single { it.label == "Borrar" }
+        ultimo = null // si no, se podría deshacer el apuntado en vez del borrado
         compose.runOnUiThread { borrar.action() }
         esperar("Aquí verás tu historial")
+        compose.waitUntil(10_000) { ultimo != null }
         assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
         esperar("78,4 kg")
     }
