@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.seisMeses
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.DatoCorto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
@@ -48,7 +49,7 @@ fun InicioScreen(
 ) {
     val u by vm.ui.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
-    val seisMeses = { alPeriodo(seisMeses(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) }
+    val verCambio = { alPeriodo(seisMeses(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) }
     PantallaTrazo(
         relleno,
         arriba = {
@@ -59,14 +60,14 @@ fun InicioScreen(
             }
             if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) }
             u.grafica?.let { g ->
-                Box(Modifier.clickable(onClickLabel = "Ver las estadísticas", onClick = seisMeses)) { Grafica(g, Modifier.padding(horizontal = Espacio.xxl, vertical = Espacio.l), alto = 280.dp, interactiva = false) }
+                Box(Modifier.clickable(onClickLabel = "Ver las estadísticas", onClick = verCambio)) { Grafica(g, Modifier.padding(horizontal = Espacio.xxl, vertical = Espacio.l), alto = 280.dp, interactiva = false) }
             }
         },
         abajo = {
             when {
                 u.cargando -> FilasEsqueleto(3)
                 u.ultimo == null -> EstadoVacio(Iconos.Peso, "Apunta tu primer peso", "Solo tardas unos segundos. Tus datos se quedan en este móvil.", accion = "Apuntar peso", alPulsar = alPeso)
-                else -> Datos(u, alAltura, seisMeses)
+                else -> Datos(u, alAltura, verCambio)
             }
             u.avisoDrive?.let { AvisoInicio("Google Drive", it, "Ver qué pasa", alDrive) }
             if (u.avisoCopia) AvisoInicio("Guarda una copia", "Hace un mes o más que no guardas una copia. Si pierdes el móvil sin ella, perderías tus registros.", "Guardar una copia", alCopias)
