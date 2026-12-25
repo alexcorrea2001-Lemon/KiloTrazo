@@ -37,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -136,9 +137,11 @@ private fun Mes(u: CalendarioUi, vm: CalendarioViewModel, anio: Int?, ancha: Boo
     val alcance = rememberCoroutineScope()
     val mesDeHoy = YearMonth.from(u.hoy)
     val estado = rememberEstadoMes(u.mes, u.hoy)
-    // El mes se cambia deslizando (se avisa al pararse) o desde fuera (se va a él).
-    LaunchedEffect(estado) { snapshotFlow { estado.parado }.drop(1).collect(vm::verMes) }
-    LaunchedEffect(u.mes) { if (u.mes != estado.destino) estado.ir(u.mes) }
+    // El mes se cambia deslizando (se avisa al pararse) o desde fuera (se va a él). El que se acaba de avisar no cuenta
+    // como de fuera: si no, al pulsar la flecha dos veces seguidas volvería al de en medio.
+    var avisado by remember { mutableStateOf(u.mes) }
+    LaunchedEffect(estado) { snapshotFlow { estado.parado }.drop(1).collect { avisado = it; vm.verMes(it) } }
+    LaunchedEffect(u.mes) { if (u.mes != avisado) { avisado = u.mes; estado.ir(u.mes) } }
     val forma = if (ancha) Modifier else Modifier.fondoTrazo(RoundedCornerShape(bottomStart = RADIO_PANEL, bottomEnd = RADIO_PANEL))
     CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) {
         Column(forma.fillMaxWidth().padding(start = Espacio.l, end = Espacio.l, top = Espacio.xs, bottom = Espacio.m)) {

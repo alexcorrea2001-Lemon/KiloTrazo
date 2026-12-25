@@ -150,6 +150,20 @@ class CalendarioTest : BaseUi() {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Sábado 1 de julio de 2028").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun lasFlechasPulsadasMuySeguidasNoVuelvenAtras() {
+        val vm = crearVm()
+        compose.setContent { KiloTrazoTheme(Ajustes()) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.autoAdvance = false
+        repeat(3) { compose.onNodeWithContentDescription("Mes anterior").performClick(); compose.mainClock.advanceTimeBy(200); Thread.sleep(30) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Sin pesos en diciembre.").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Diciembre 2029").assertIsDisplayed()
+        compose.onNodeWithText("Hoy").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     /** En un móvil bajo o en horizontal, el mes se desplaza con lo demás: todo se alcanza. */
     @Test @Config(qualifiers = "w700dp-h360dp-land") fun enUnaPantallaBajaSeLlegaAlFinal() {
         runBlocking { conPeso(1, 79_600); conPeso(12, 78_700) }
