@@ -21,7 +21,11 @@ En **APIs y servicios → Biblioteca**, busca y activa:
 
 En **Google Auth Platform**:
 
-1. **Marca:** nombre `KiloTrazo` y tu correo.
+1. **Marca:** nombre `KiloTrazo`, tu correo en los dos sitios donde lo pide y, aunque no salga como obligatorio, también esto (sin ello no deja publicar):
+   - Dominios autorizados: `github.com`
+   - Página principal: `https://github.com/alexcorrea2001-Lemon/KiloTrazo`
+   - Política de privacidad: `https://github.com/alexcorrea2001-Lemon/KiloTrazo/blob/main/docs/privacidad.md`
+   - No subas un logotipo: obligaría a pasar una revisión de Google.
 2. **Público:** tipo **Externo**.
 3. **Acceso a los datos:** añade solo `https://www.googleapis.com/auth/drive.file`.
 
@@ -42,4 +46,4 @@ La huella SHA-1 es la misma en los dos:
 
 ## 5. Publicar
 
-En **Público**, pulsa **Publicar aplicación**. Si se queda en «Prueba», Google retira el permiso cada siete días. `drive.file` no es un permiso sensible, así que no hace falta la revisión larga de Google.
+En **Público**, pulsa **Publicar aplicación**. Mientras siga en «Prueba», añade tu correo en **Usuarios de prueba**; funciona igual, pero Google retira el permiso cada siete días. `drive.file` no es un permiso sensible, así que no hace falta la revisión larga de Google.
