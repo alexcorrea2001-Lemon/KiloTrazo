@@ -1,124 +1,29 @@
 name: CI
-
 on:
   push:
-    branches: [main, 'version-*']
-  pull_request:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: ['version-diag051']
 jobs:
-  compilar-y-probar:
+  d:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {n: [1,2]}}
     steps:
       - uses: actions/checkout@v5
-
       - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-
-      # Robolectric descarga su Android de pruebas de Maven en cada ejecución: si la descarga falla, fallan las pruebas.
-      - uses: actions/cache/restore@v5
-        id: robolectric
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+        with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v5
-
-      - name: Lint, pruebas y APK de depuración
-        run: |
-          set -o pipefail
-          # Si las pruebas se cuelgan, a los 9 minutos se escribe en qué está cada hilo.
-          ( sleep 540; for p in $(pgrep -f 'Gradle Test Executor'); do echo "HILOS $p"; jstack "$p" | grep -vE '^\s+at (org.gradle|jdk.internal|java.base)'; done ) &
-          TAREAS="lintDebug testDebugUnitTest assembleDebug assemblePrueba --continue --stacktrace --console=plain"
-          if ! timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log; then
-            # Solo se reintenta si se cortó una descarga: repetir una prueba que falla no la arregla.
-            grep -qE 'Could not (GET|download|resolve)|Failed to fetch maven artifact|Connection reset|Read timed out' build.log || exit 1
-            sleep 60
-            echo "::warning::Se cortó una descarga; se reintenta una vez."
-            timeout 720 ./gradlew $TAREAS 2>&1 | tee build.log
-          fi
-
-      # Se guarda aunque fallen las pruebas: descargarlo cada vez hace que Maven corte la conexión.
-      - uses: actions/cache/save@v5
-        if: always() && steps.robolectric.outputs.cache-hit != 'true'
-        continue-on-error: true
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: ${{ steps.robolectric.outputs.cache-primary-key }}
-
-      - name: Tamaño del APK final
-        if: success()
-        run: |
-          APK=$(ls app/build/outputs/apk/prueba/*.apk | head -1)
-          TAM=$(stat -c%s "$APK")
-          echo "::notice title=Tamaño APK::$TAM bytes ($(( TAM / 1024 )) KB)"
-          test "$TAM" -lt 10485760 || { echo "::error::El APK pesa más de 10 MB"; exit 1; }
-
-      # Firma la app de prueba: avisa de un secreto mal puesto antes de sacar una versión y sirve para probar Drive.
-      - name: Comprobar la firma
-        if: github.event_name == 'push'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          FALTAN=""
-          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do [ -n "${!n}" ] || FALTAN="$FALTAN $n"; done
-          if [ -n "$FALTAN" ]; then echo "::warning::FIRMA: faltan los secretos:$FALTAN"; exit 0; fi
-          JKS="$RUNNER_TEMP/prueba.jks"
-          trap 'rm -f "$JKS"' EXIT
-          mkdir -p salida
-          echo "$KEYSTORE_BASE64" | base64 -di > "$JKS" || { echo "::error::FIRMA: KEYSTORE_BASE64 no es un texto válido"; exit 1; }
-          keytool -list -keystore "$JKS" -storepass:env KEYSTORE_PASSWORD > /dev/null 2>&1 || { echo "::error::FIRMA: la clave no se abre. Revisa KEYSTORE_BASE64 y KEYSTORE_PASSWORD"; exit 1; }
-          keytool -list -keystore "$JKS" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null 2>&1 || { echo "::error::FIRMA: KEY_ALIAS no coincide con el de la clave"; exit 1; }
-          HERRAMIENTAS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$HERRAMIENTAS/apksigner" sign --ks "$JKS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --v4-signing-enabled false --out salida/kilotrazo-prueba.apk "$(ls app/build/outputs/apk/prueba/*.apk | head -1)" || { echo "::error::FIRMA: no se puede firmar. Revisa KEY_PASSWORD"; exit 1; }
-          echo "FIRMA correcta"
-          "$HERRAMIENTAS/apksigner" verify --print-certs salida/kilotrazo-prueba.apk | grep -E 'certificate (DN|SHA)'
-
-      - name: Capturas de las pantallas
-        if: always()
-        run: for f in app/build/capturas/*.webp; do [ -f "$f" ] && { echo "CAPTURA $(basename "$f")"; base64 -w 20000 "$f"; echo; }; done; true
-
-      - name: Avisos de Lint
-        if: failure()
-        run: grep -hE -A3 'Error:' app/build/reports/lint-results-debug.txt || true
-
-      - name: Informe de errores
-        if: failure()
-        run: |
-          python3 .github/scripts/informe_errores.py
-          # Lo que se escapa de una prueba falla en la siguiente: la causa solo está en el informe completo.
-          grep -hE 'Suppressed:|Caused by:' -A6 app/build/test-results/testDebugUnitTest/*.xml | head -60 || true
-
-      - name: Guardar APK de depuración
-        if: success()
-        uses: actions/upload-artifact@v6
-        with:
-          name: kilotrazo-debug
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 7
-
-      - name: Guardar la app de prueba
-        if: success() && startsWith(github.ref, 'refs/heads/version-')
-        uses: actions/upload-artifact@v6
-        with:
-          name: kilotrazo-prueba
-          path: salida/*.apk
-          retention-days: 14
-
-      # El esquema de la base de datos se genera al compilar y debe estar en el repositorio: con él se prueban las migraciones.
-      - name: Esquema de la base de datos
-        if: always()
-        run: |
-          if [ -n "$(git status --porcelain app/schemas)" ]; then
-            echo "::warning::Falta subir el esquema de la base de datos (app/schemas)."
-            for f in $(git ls-files -mo app/schemas); do echo "ESQUEMA $f"; base64 -w0 "$f"; echo; done
-          fi
+      - run: |
+          F=0
+          for i in $(seq 1 8); do
+            ./gradlew testDebugUnitTest --tests '*CalendarioTest' --tests '*Formulario*' --tests '*RecorridoTest' --rerun --console=plain > l.txt 2>&1 || F=$((F+1))
+            python3 - <<'PY'
+          import glob,re
+          for f in glob.glob("app/build/test-results/testDebugUnitTest/*CalendarioTest.xml"):
+              s=open(f).read()
+              print("RES", re.search(r'tests="\d+".*?failures="\d+"',s).group(0), re.findall(r"DIAGTIEMPO \d+",s))
+              P=re.findall(r"DIAGP [^\n]*|DIAGTIEMPO \d+",s); print("N",len(P), P)
+              i=s.find("<failure"); 
+              if i>=0: print("FALLO", s[i-200:i+3500])
+          PY
+          done
+          tail -15 l.txt; echo "FALLOS $F"
