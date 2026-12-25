@@ -17,7 +17,9 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.aTexto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionesPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.clase
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.convertir
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.desdeInicio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.media
@@ -25,6 +27,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.periodoDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.siguiente
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.tiras
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaBreve
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
