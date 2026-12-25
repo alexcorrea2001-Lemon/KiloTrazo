@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.DiaUi
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.nombreMes
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoMes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.CabeceraCalendario
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.DiasDelMes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
@@ -105,12 +106,14 @@ fun CalendarioScreen(vm: CalendarioViewModel, relleno: PaddingValues, alPeso: (S
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = relleno.calculateBottomPadding())) {
             if (u.cargando) { FilasEsqueleto(modifier = Modifier.statusBarsPadding().padding(Espacio.l)); return@BoxWithConstraints }
-            val mes: @Composable () -> Unit = { Mes(u, vm, anio, ancha) { anio = it } }
+            val estado = rememberEstadoMes(u.mes, u.hoy)
+            val alcance = rememberCoroutineScope()
+            val mes: @Composable () -> Unit = { Mes(u, vm, estado, anio, ancha) { anio = it } }
             val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
             val datos: @Composable () -> Unit = {
                 Column(alPie.fillMaxWidth().padding(Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                     val a = anio
-                    if (a != null) Anio(a, u) { vm.verMes(it); anio = null } else Datos(u, alPeso, alDetalle)
+                    if (a != null) Anio(a, u) { m -> vm.verMes(m); anio = null; alcance.launch { estado.saltar(m) } } else Datos(u, alPeso, alDetalle)
                 }
             }
             // Detrás de la hora siempre sigue el color, aunque lo de abajo se desplace.
@@ -132,16 +135,16 @@ fun CalendarioScreen(vm: CalendarioViewModel, relleno: PaddingValues, alPeso: (S
 
 /** El bloque de color. Todo lo que lleva va en la tinta del trazo, que se lee con cualquier color. */
 @Composable
-private fun Mes(u: CalendarioUi, vm: CalendarioViewModel, anio: Int?, ancha: Boolean, alAnio: (Int?) -> Unit) {
+private fun Mes(u: CalendarioUi, vm: CalendarioViewModel, estado: EstadoMes, anio: Int?, ancha: Boolean, alAnio: (Int?) -> Unit) {
     val c = LocalColoresKiloTrazo.current
     val alcance = rememberCoroutineScope()
     val mesDeHoy = YearMonth.from(u.hoy)
-    val estado = rememberEstadoMes(u.mes, u.hoy)
-    // El mes se cambia deslizando (se avisa al pararse) o desde fuera (se va a él). El que se acaba de avisar no cuenta
-    // como de fuera: si no, al pulsar la flecha dos veces seguidas volvería al de en medio.
-    var avisado by remember { mutableStateOf(u.mes) }
-    LaunchedEffect(estado) { snapshotFlow { estado.parado }.drop(1).collect { avisado = it; vm.verMes(it) } }
-    LaunchedEffect(u.mes) { if (u.mes != avisado) { avisado = u.mes; estado.ir(u.mes) } }
+    // Quien manda es el paginador: aquí solo se avisa del mes en el que se para. Hacerlo también al revés devolvía al mes
+    // de antes al pulsar la flecha varias veces seguidas.
+    LaunchedEffect(estado) { snapshotFlow { estado.parado }.drop(1).collect(vm::verMes) }
+    // Si cambia el mes con la app abierta en el de hoy, se pasa al nuevo.
+    var mesAntes by remember { mutableStateOf(mesDeHoy) }
+    LaunchedEffect(mesDeHoy) { if (mesDeHoy != mesAntes) { if (estado.mes == mesAntes) estado.saltar(mesDeHoy); mesAntes = mesDeHoy } }
     val forma = if (ancha) Modifier else Modifier.fondoTrazo(RoundedCornerShape(bottomStart = RADIO_PANEL, bottomEnd = RADIO_PANEL))
     CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) {
         Column(forma.fillMaxWidth().padding(start = Espacio.l, end = Espacio.l, top = Espacio.xs, bottom = Espacio.m)) {
@@ -154,7 +157,7 @@ private fun Mes(u: CalendarioUi, vm: CalendarioViewModel, anio: Int?, ancha: Boo
                 nombreMes(estado.mes), "Ver el año entero", { alAnio(estado.mes.year) }, "Mes",
                 if (estado.destino > PRIMER_MES) { { alcance.launch { estado.ir(estado.destino.minusMonths(1)) } } } else null,
                 if (estado.mes < mesDeHoy) { { alcance.launch { estado.ir(minOf(estado.destino.plusMonths(1), mesDeHoy)) } } } else null, estilo = estilo,
-            ) { if (estado.mes != mesDeHoy) TextButton(onClick = { vm.elegir(u.hoy) }, colors = ButtonDefaults.textButtonColors(contentColor = c.sobreTrazo)) { Text("Hoy") } }
+            ) { if (estado.mes != mesDeHoy) TextButton(onClick = { vm.elegir(u.hoy); alcance.launch { estado.ir(mesDeHoy) } }, colors = ButtonDefaults.textButtonColors(contentColor = c.sobreTrazo)) { Text("Hoy") } }
             DiasDelMes(estado, u.elegido.fecha, u.hoy, u.conPeso, vm::elegir, suave = c.sobreTrazo) { d, elegido -> Dia(d, elegido) }
         }
     }

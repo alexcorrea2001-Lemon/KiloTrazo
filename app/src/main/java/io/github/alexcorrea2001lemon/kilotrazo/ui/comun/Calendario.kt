@@ -81,6 +81,8 @@ class EstadoMes internal constructor(internal val paginador: PagerState) {
     val parado: YearMonth get() = mesDe(paginador.settledPage)
     /** Al que se está llegando: pulsar la flecha dos veces seguidas avanza dos meses. */
     val destino: YearMonth get() = mesDe(paginador.targetPage)
+    /** Sin animación: para cuando los días no están a la vista. */
+    suspend fun saltar(m: YearMonth) = paginador.scrollToPage(paginaDe(m))
     suspend fun ir(m: YearMonth) = paginaDe(m).let { if (abs(it - paginador.currentPage) <= 1) paginador.animateScrollToPage(it) else paginador.scrollToPage(it) }
 }
 
@@ -165,7 +167,7 @@ fun Calendario(elegido: LocalDate, hoy: LocalDate, conPeso: Set<LocalDate>, alEl
             if (estado.mes < mesDeHoy) { { alcance.launch { estado.ir(minOf(estado.destino.plusMonths(1), mesDeHoy)) } } } else null,
         )
         Crossfade(saltando, label = "meses") { otroMes ->
-            if (otroMes) MesesDelAnio(estado.mes, PRIMER_MES, hoy, Modifier.fillMaxWidth().padding(horizontal = Espacio.s)) { m -> saltando = false; alcance.launch { estado.ir(m) } }
+            if (otroMes) MesesDelAnio(estado.mes, PRIMER_MES, hoy, Modifier.fillMaxWidth().padding(horizontal = Espacio.s)) { m -> saltando = false; alcance.launch { estado.saltar(m) } }
             else DiasDelMes(estado, elegido, hoy, conPeso, alElegir, siempreIgual = true, dia = dia)
         }
     }
