@@ -76,7 +76,8 @@ class DiagTest(private val n: Int) : BaseUi() {
         assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
         marca("deshecho"); esperar("78,4 kg")
         } catch (e: Throwable) {
-            val textos = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().joinToString { r -> fun ver(n: androidx.compose.ui.semantics.SemanticsNode): String = n.config.toString().take(160) + n.children.joinToString("") { "\n  " + ver(it) }; ver(r) } }.getOrElse { "$it" }
+            fun ver(n: androidx.compose.ui.semantics.SemanticsNode): String = n.config.toString().take(160) + n.children.joinToString("") { "\n  " + ver(it) }
+            val textos = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().joinToString { ver(it) } }.getOrElse { "$it" }
             throw AssertionError("PASO=$paso ultimo=$ultimo filas=${runBlocking { db.pesos().volcar() }.size} vivas=${runBlocking { db.pesos().volcar() }.count { it.deletedAt == null }}\n$textos", e)
         }
     }
