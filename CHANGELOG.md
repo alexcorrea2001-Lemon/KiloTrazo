@@ -5,7 +5,8 @@ Todas las versiones, de la más nueva a la más antigua.
 ## [0.3.2] - 2026-12-25
 
 ### Cambiado
-- **Inicio:** tu último peso va sobre el color de la app, junto a la barra, en un bloque con las esquinas redondeadas. El cambio y la hora se leen en una sola línea.
+- **Inicio:** tu último peso va sobre el color de la app, con el ojo y los ajustes a su lado, en un bloque más pequeño y con las esquinas redondeadas. El cambio y la hora se leen en una sola línea.
+- Inicio ya no lleva el nombre de la app arriba: deja más sitio a la gráfica.
 
 ## [0.3.1] - 2026-12-24
 

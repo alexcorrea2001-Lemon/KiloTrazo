@@ -14,7 +14,7 @@ App Android de seguimiento del peso. Nace de Sycee y comparte su arquitectura.
 - **Pruebas antes que código** en toda regla de cálculo, de datos y de sincronización.
 - **Textos** en español, con coma decimal y signo `−` (U+2212).
 - **Rendimiento:** nada pesado en el hilo principal, APK de menos de 10 MB y respeto a «Quitar animaciones».
-- **Diseño:** en Inicio, la barra y el último peso van sobre el color del trazo (`fondoTrazo`); cabecera azul noche con lo que se mira y hoja con los datos (`PantallaTrazo`); los colores salen de `coloresDe`, con prueba de contraste.
+- **Diseño:** en Inicio, el último peso va, con los botones, sobre el color del trazo (`fondoTrazo`); cabecera azul noche con lo que se mira y hoja con los datos (`PantallaTrazo`); los colores salen de `coloresDe`, con prueba de contraste.
 - **Accesibilidad:** contraste AA, texto grande y TalkBack.
 - **Versiones:** `vX.Y.Z`; una versión se publica cuando su número llega a `main`.
 - **Iconos:** no se editan los XML a mano; se cambia `docs/identidad/fuente/dibujar.py`. Los nombres de `Logo` y sus alias no se cambian nunca.

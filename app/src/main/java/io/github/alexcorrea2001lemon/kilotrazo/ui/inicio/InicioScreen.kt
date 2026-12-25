@@ -2,6 +2,7 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.inicio
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -34,11 +35,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BarraCabecera
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
@@ -62,14 +63,10 @@ fun InicioScreen(
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
     PantallaTrazo(
         relleno,
-        barra = {
-            BarraCabecera({ Text("KiloTrazo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() }) }) {
-                BotonOjo()
-                IconButton(onClick = alAjustes) { Icon(Iconos.Ajustes, "Ajustes") }
-            }
-        },
+        // Solo el trozo de detrás de la hora: el resto del color va con el peso y se desplaza con él.
+        barra = {},
         cabecera = {
-            if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) } else Spacer(Modifier.fillMaxWidth().height(RADIO_HOJA).fondoTrazo(FORMA_PESO))
+            BloquePeso(u, alAjustes) { u.ultimoId?.let(alDetalle) }
             val g = u.grafica
             if (g != null) {
                 Column(Modifier.clickable(onClickLabel = "Ver las estadísticas") { alPeriodo(InicioViewModel.ultimosDias(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) }) {
@@ -93,27 +90,39 @@ fun InicioScreen(
     )
 }
 
-/** Sigue a la barra, del mismo color, y termina en redondo. */
 private val FORMA_PESO = RoundedCornerShape(bottomStart = RADIO_HOJA, bottomEnd = RADIO_HOJA)
+private const val LETRA_PESO = 92
+private val ALTO_BOTONES = 48.dp
+
+/** El último peso, con el ojo y los ajustes a su lado. */
+@Composable
+private fun BloquePeso(u: InicioUi, alAjustes: () -> Unit, alDetalle: () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides LocalColoresKiloTrazo.current.sobreTrazo) {
+        Box(Modifier.fillMaxWidth().fondoTrazo(FORMA_PESO).padding(start = Espacio.m, end = Espacio.m, bottom = Espacio.s)) {
+            val altoCifra = with(LocalDensity.current) { LETRA_PESO.sp.toDp() }.coerceAtMost(120.dp)
+            if (u.ultimo != null) UltimoPeso(u, alDetalle)
+            // Encima, y no dentro: así tocar el peso y tocar los botones no se mezclan.
+            Row(Modifier.align(Alignment.TopEnd).heightIn(min = if (u.ultimo != null) altoCifra else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                BotonOjo()
+                IconButton(onClick = alAjustes) { Icon(Iconos.Ajustes, "Ajustes") }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UltimoPeso(u: InicioUi, alDetalle: () -> Unit) {
     val (valor, unidad) = u.ultimo.orEmpty().split(" ").let { it.first() to it.getOrElse(1) { "" } }
-    CompositionLocalProvider(LocalContentColor provides LocalColoresKiloTrazo.current.sobreTrazo) {
-        Column(
-            Modifier.fillMaxWidth().fondoTrazo(FORMA_PESO).padding(start = Espacio.m, end = Espacio.m, bottom = Espacio.m)
-                .clip(MaterialTheme.shapes.large).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(Espacio.m),
-        ) {
-            Row(Modifier.clearAndSetSemantics { contentDescription = "Último peso: ${u.ultimo}" }, verticalAlignment = Alignment.Bottom) {
-                NumeroGrande(valor, 100, Modifier.weight(1f, fill = false))
-                Text(" $unidad", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = Espacio.l))
-            }
-            // Mismo color al subir y al bajar: la app no opina. Si no caben juntos, uno debajo del otro.
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                u.variacion?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = Espacio.l)) }
-                Text(u.fecha, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
-            }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(start = Espacio.m, end = Espacio.m, bottom = Espacio.m)) {
+        Row(Modifier.padding(end = ALTO_BOTONES * 2 - Espacio.m).clearAndSetSemantics { contentDescription = "Último peso: ${u.ultimo}"; heading() }, verticalAlignment = Alignment.Bottom) {
+            NumeroGrande(valor, LETRA_PESO, Modifier.weight(1f, fill = false))
+            Text(" $unidad", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = Espacio.l))
+        }
+        // Mismo color al subir y al bajar: la app no opina. Si no caben juntos, uno debajo del otro.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            u.variacion?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = Espacio.l)) }
+            Text(u.fecha, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
         }
     }
 }
