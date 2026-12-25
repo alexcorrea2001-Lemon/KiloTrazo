@@ -72,7 +72,8 @@ private enum class Abierto { NADA, VALOR, FECHA, NOTA }
 
 @Composable
 fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGuardar: (String, Deshacer) -> Unit) {
-    val e by vm.estado.collectAsStateWithLifecycle()
+    // El valor, y no el estado: leído solo dentro de BoxWithConstraints, si cambia justo mientras se mide, no se vuelve a pintar.
+    val e = vm.estado.collectAsStateWithLifecycle().value
     val conPeso by vm.conPeso.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         vm.hecho.collect { d -> alGuardar(if (d.creados.isNotEmpty()) "Peso guardado" else "Peso actualizado", d); alVolver() }

@@ -97,15 +97,16 @@ private const val LETRA_PESO = 68
 /** Arriba, sobre el color del trazo, el mes, que no se mueve de su sitio; debajo, el día elegido y los demás pesos del mes. Al tocar el mes se ve el año entero. */
 @Composable
 fun CalendarioScreen(vm: CalendarioViewModel, relleno: PaddingValues, alPeso: (String?, LocalDate) -> Unit, alDetalle: (String) -> Unit) {
-    val u by vm.ui.collectAsStateWithLifecycle()
+    // El valor, y no el estado: leído solo dentro de BoxWithConstraints, si cambia justo mientras se mide, no se vuelve a pintar.
+    val u = vm.ui.collectAsStateWithLifecycle().value
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
     /** null: se ven los días. */
     var anio by rememberSaveable { mutableStateOf<Int?>(null) }
     BackHandler(anio != null) { anio = null }
     val ancha = LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = relleno.calculateBottomPadding())) {
-            if (u.cargando) { FilasEsqueleto(modifier = Modifier.statusBarsPadding().padding(Espacio.l)); return@BoxWithConstraints }
+        if (u.cargando) FilasEsqueleto(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(Espacio.l))
+        else BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = relleno.calculateBottomPadding())) {
             val estado = rememberEstadoMes(u.mes, u.hoy)
             val alcance = rememberCoroutineScope()
             val mes: @Composable () -> Unit = { Mes(u, vm, estado, anio, ancha) { anio = it } }
