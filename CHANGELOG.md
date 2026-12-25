@@ -2,6 +2,28 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.5.0] - 2026-12-25
+
+Toda la app, rediseñada.
+
+### Añadido
+- **Botón +** en el centro de la barra, para apuntar tu peso desde cualquier pantalla.
+- **Un peso, en la cinta:** al abrirlo lo ves señalado en la cinta, con el de antes y el de después.
+- **Calendario:** cada día lleva su peso, y tocando el mes saltas a cualquier otro.
+- **Fecha y hora:** el calendario está en la misma ventana, y los días que ya tienen un peso llevan un punto.
+- **Al borrar un peso** se ve: la ficha se va, las demás ocupan su sitio y, si lo deshaces, vuelve.
+
+### Cambiado
+- **Inicio:** tu peso más grande y una gráfica de seis meses, con lo que ha cambiado en ese tiempo, el IMC y la altura. Las medias de la semana y del mes siguen en Estadísticas.
+- **Historial:** por años, con una ficha por peso. El buscador está detrás de la lupa.
+- **Gráficas:** una línea fina y seguida, sin puntos amontonados, y con los meses o los años escritos debajo.
+- **Estadísticas, Ajustes y Google Drive** tienen el mismo aspecto. En Drive se ve de un vistazo si está todo guardado.
+- **La carpeta de Drive** se cambia de sitio desde la app de Drive, con los pasos explicados: en la ventana de Google no había forma clara de confirmarla.
+
+### Corregido
+- En Calendario, el botón para corregir el peso ya no queda cortado por la barra de abajo.
+- Al deslizar para borrar, la fila ya no vuelve un momento a su sitio antes de desaparecer.
+
 ## [0.4.0] - 2026-12-25
 
 Tus datos, también en tu Google Drive. Solo si quieres.

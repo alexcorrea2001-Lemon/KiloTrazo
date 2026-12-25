@@ -1,65 +1,101 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.formulario
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
-import io.github.alexcorrea2001lemon.kilotrazo.ui.bloqueo.LocalBloqueada
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Calendario
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroDia
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Panel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.degradado
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
-import kotlinx.coroutines.delay
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 
-/** Chip con la hora; al tocarlo se cambia o se quita. */
+/** El día y la hora de un peso, en una sola ventana. Los días que ya tienen uno llevan un punto. */
+@Composable
+fun PanelFechaHora(fecha: LocalDate, hora: LocalTime?, hoy: LocalDate, conPeso: Set<LocalDate>, alFecha: (LocalDate) -> Unit, alHora: (LocalTime?) -> Unit, alCerrar: () -> Unit) = Panel(alCerrar) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        Atajo("Hoy", fecha == hoy, Modifier.weight(1f)) { alFecha(hoy) }
+        Atajo("Ayer", fecha == hoy.minusDays(1), Modifier.weight(1f)) { alFecha(hoy.minusDays(1)) }
+    }
+    Calendario(fecha, hoy, conPeso, 288.dp, alFecha) { d, elegido ->
+        Box(Modifier.size(46.dp).then(if (elegido) Modifier.background(degradado(), CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+            val tinta = if (elegido) LocalColoresKiloTrazo.current.sobreTrazo else MaterialTheme.colorScheme.onSurface
+            NumeroDia(d, tinta, fuerte = elegido)
+            if (d.conPeso) Punto(tinta.takeIf { elegido } ?: MaterialTheme.colorScheme.primary, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
+        }
+    }
+    if (conPeso.isNotEmpty()) Row(Modifier.padding(horizontal = Espacio.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Punto(MaterialTheme.colorScheme.primary)
+        Text("Ese día ya tiene un peso", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave)
+    }
+    FilaHora(hora, alHora)
+    BotonPrincipal("Listo", alPulsar = alCerrar)
+}
+
+@Composable
+private fun Punto(color: Color, modifier: Modifier = Modifier) = Box(modifier.size(6.dp).background(color, CircleShape))
+
+@Composable
+private fun Atajo(texto: String, elegido: Boolean, modifier: Modifier, alPulsar: () -> Unit) = Box(
+    modifier.heightIn(min = 48.dp).clip(CircleShape).then(if (elegido) Modifier.background(degradado()) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)).selectable(elegido, role = Role.RadioButton, onClick = alPulsar), contentAlignment = Alignment.Center,
+) { Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = if (elegido) LocalColoresKiloTrazo.current.sobreTrazo else MaterialTheme.colorScheme.onSurface) }
+
+/** Un dato que se toca para cambiarlo: icono, nombre y lo que hay puesto. */
+@Composable
+fun FilaCampo(icono: ImageVector, nombre: String, valor: String, modifier: Modifier = Modifier, alPulsar: () -> Unit) = Row(
+    modifier.fillMaxWidth().clickable(role = Role.Button, onClick = alPulsar).heightIn(min = 56.dp).padding(horizontal = Espacio.l, vertical = Espacio.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+) {
+    Icon(icono, null, tint = MaterialTheme.colorScheme.primary)
+    Text(nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+    Text(valor, style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.textoSuave, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    Icon(Iconos.ChevronDer, null, Modifier.size(20.dp), tint = LocalColoresKiloTrazo.current.textoSuave)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectorHora(hora: LocalTime?, alCambiar: (LocalTime?) -> Unit) {
+private fun FilaHora(hora: LocalTime?, alCambiar: (LocalTime?) -> Unit) {
     var abierto by rememberSaveable { mutableStateOf(false) }
-    FilterChip(
-        selected = hora != null, onClick = { abierto = true }, leadingIcon = { Icon(Iconos.Hora, null) },
-        label = { Text(hora?.let(::textoHora) ?: "Sin hora") },
-    )
+    FilaCampo(Iconos.Hora, "Hora", hora?.let(::textoHora) ?: "Añadir", Modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh)) { abierto = true }
     if (abierto) {
         val estado = rememberTimePickerState(hora?.hour ?: 8, hora?.minute ?: 0, is24Hour = true)
         Dialogo(
@@ -77,64 +113,3 @@ fun CampoNotas(notas: String, alCambiar: (String) -> Unit, modifier: Modifier = 
     notas, alCambiar, label = { Text("Notas (opcional)") }, maxLines = 4, modifier = modifier.fillMaxWidth(),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 )
-
-/** Hoy · Ayer · Otra fecha (calendario). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SelectorFecha(fecha: LocalDate, hoy: LocalDate, alCambiar: (LocalDate) -> Unit) {
-    var abierto by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Text("Fecha: ${fechaLarga(fecha).replaceFirstChar { it.lowercase() }}", style = MaterialTheme.typography.bodySmall, color = LocalColoresKiloTrazo.current.textoSuave, modifier = Modifier.padding(start = Espacio.xs))
-        Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            FilterChip(selected = fecha == hoy, onClick = { alCambiar(hoy) }, label = { Text("Hoy") })
-            FilterChip(selected = fecha == hoy.minusDays(1), onClick = { alCambiar(hoy.minusDays(1)) }, label = { Text("Ayer") })
-            val otra = fecha != hoy && fecha != hoy.minusDays(1)
-            FilterChip(
-                selected = otra, onClick = { abierto = true },
-                leadingIcon = { Icon(Iconos.Calendario, null) },
-                label = { Text(if (otra) fechaCorta(fecha) else "Otra fecha") },
-            )
-        }
-    }
-    if (abierto) {
-        val estado = rememberDatePickerState(
-            initialSelectedDateMillis = fecha.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= hoy
-                override fun isSelectableYear(year: Int) = year <= hoy.year
-            },
-        )
-        if (!LocalBloqueada.current) DatePickerDialog(
-            onDismissRequest = { abierto = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    estado.selectedDateMillis?.let { alCambiar(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    abierto = false
-                }) { Text("Aceptar") }
-            },
-            dismissButton = { TextButton(onClick = { abierto = false }) { Text("Cancelar") } },
-        ) { DatePicker(state = estado) }
-    }
-}
-
-@Composable
-fun DialogoNombre(titulo: String, inicial: String = "", alCerrar: () -> Unit, alAceptar: (String) -> Unit) {
-    var texto by remember { mutableStateOf(TextFieldValue(inicial, TextRange(inicial.length))) }
-    val foco = remember { FocusRequester() }
-    // El teclado se abre solo y la tecla Intro guarda: escribir el nombre y listo.
-    LaunchedEffect(Unit) { delay(150); runCatching { foco.requestFocus() } }
-    Dialogo(
-        onDismissRequest = alCerrar,
-        title = { Text(titulo) },
-        text = {
-            OutlinedTextField(
-                texto, { texto = it }, singleLine = true, label = { Text("Nombre") },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (texto.text.isNotBlank()) alAceptar(texto.text.trim()) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(foco),
-            )
-        },
-        confirmButton = { Button(onClick = { alAceptar(texto.text.trim()) }, enabled = texto.text.isNotBlank()) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
-    )
-}

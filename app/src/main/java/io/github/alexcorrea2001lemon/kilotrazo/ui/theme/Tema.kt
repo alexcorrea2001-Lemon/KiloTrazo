@@ -36,26 +36,20 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 data class ColoresKiloTrazo(
     val aviso: Color,
     val avisoFondo: Color,
-    val heroe: Color,
     val borde: Color,
     val textoSuave: Color,
     val esOscuro: Boolean,
-    /** La parte de arriba de las pantallas principales: azul noche, como los iconos. */
-    val cabecera: Color,
-    val sobreCabecera: Color,
-    val cabeceraSuave: Color,
-    /** Botones y rejilla sobre la cabecera. */
-    val cabeceraAlta: Color,
-    /** La parte de abajo, con los datos. */
-    val hoja: Color,
+    /** Las rayas de fondo de las gráficas. */
+    val rejilla: Color,
     /** El trazo de los iconos, de un extremo al otro. También es el color de la cinta. */
     val trazoInicio: Color,
     val trazoFin: Color,
-    /** El botón principal: un punto intermedio del trazo. */
-    val accion: Color,
-    /** Lo que se lee encima del trazo y del botón principal. */
+    /** El mismo color, pero para dibujar sobre el fondo: en claro se oscurece lo justo para que se vea. */
+    val lineaInicio: Color,
+    val lineaFin: Color,
+    /** Lo que se lee encima del trazo. */
     val sobreTrazo: Color,
-    /** La aguja de la cinta: se ve sobre la hoja y sobre la cinta. */
+    /** La aguja de la cinta: se ve sobre el fondo y sobre la cinta. */
     val marcador: Color,
 )
 
@@ -130,8 +124,11 @@ internal fun contraste(a: Color, b: Color): Float {
 /** Texto que se lee sobre [c]: azul noche casi siempre; si no contrasta, negro o blanco. */
 internal fun sobre(c: Color): Color = listOf(TINTA, Color.White, Color.Black).let { l -> l.firstOrNull { contraste(it, c) >= 4.5f } ?: l.maxBy { contraste(it, c) } }
 
-/** El mismo color, aclarado lo justo para que se vea sobre [fondo] (oscuro). El color propio puede ser cualquiera. */
-private fun aclarar(c: Color, fondo: Color, minimo: Float): Color = (0..20).map { lerp(c, Color.White, it / 20f) }.first { contraste(it, fondo) >= minimo }
+/** El mismo color, acercado al blanco o al negro lo justo para que se vea sobre [fondo]. El color propio puede ser cualquiera. */
+private fun ajustar(c: Color, fondo: Color, minimo: Float): Color {
+    val hacia = if (fondo.luminance() < 0.5f) Color.White else Color.Black
+    return (0..20).map { lerp(c, hacia, it / 20f) }.first { contraste(it, fondo) >= minimo }
+}
 
 /** El otro extremo del trazo: el mismo color, un poco girado hacia el siguiente y más claro (coral → naranja). */
 private fun extremo(c: Color): Color {
@@ -146,22 +143,21 @@ private fun tinte(acento: Color, base: Color, alfa: Float, activo: Boolean) = if
 internal fun coloresDe(tema: Tema, acento: Color, tinte: Boolean): Pair<ColorScheme, ColoresKiloTrazo> {
     val oscuro = tema != Tema.CLARO
     val amoled = tema == Tema.AMOLED
-    val cabecera = if (amoled) Color.Black else tinte(acento, NOCHE, 0.10f, tinte)
-    // 3,4 sobre el azul noche asegura también que el negro se lea encima del trazo.
-    val inicio = aclarar(acento, tinte(acento, NOCHE, 0.10f, tinte), 3.4f)
-    val fin = aclarar(extremo(inicio), tinte(acento, NOCHE, 0.10f, tinte), 3.4f)
     val fondo = when {
         amoled -> Color.Black
-        oscuro -> tinte(acento, Color(0xFF11142B), 0.05f, tinte)
+        oscuro -> tinte(acento, Color(0xFF141838), 0.06f, tinte)
         else -> tinte(acento, Color(0xFFEDF3FA), 0.08f, tinte)
     }
-    val hoja = if (amoled) Color(0xFF10121F) else fondo
+    // 3,4 sobre el azul noche asegura también que el negro se lea encima del trazo.
+    val inicio = ajustar(acento, tinte(acento, NOCHE, 0.10f, tinte), 3.4f)
+    val fin = ajustar(extremo(inicio), tinte(acento, NOCHE, 0.10f, tinte), 3.4f)
     val esquema = if (oscuro) {
-        val tarjeta = tinte(acento, if (amoled) Color(0xFF15182A) else Color(0xFF1A1E3C), 0.05f, tinte)
-        val alta = tinte(acento, if (amoled) Color(0xFF1F2338) else Color(0xFF252A50), 0.07f, tinte)
-        val principal = aclarar(acento, alta, 4.5f)
+        val tarjeta = tinte(acento, if (amoled) Color(0xFF15182A) else Color(0xFF1F2550), 0.06f, tinte)
+        val alta = tinte(acento, if (amoled) Color(0xFF1F2338) else Color(0xFF2A3166), 0.07f, tinte)
+        val masAlta = tinte(acento, if (amoled) Color(0xFF292E48) else Color(0xFF343D78), 0.07f, tinte)
+        val principal = ajustar(acento, masAlta, 4.5f)
         val texto = Color(0xFFF0F3FB)
-        val suave = Color(0xFFB9C1DE)
+        val suave = Color(0xFFBCC5E6)
         darkColorScheme(
             primary = principal, onPrimary = sobre(principal),
             primaryContainer = acento.copy(alpha = 0.22f).compositeOver(tarjeta), onPrimaryContainer = texto,
@@ -169,9 +165,9 @@ internal fun coloresDe(tema: Tema, acento: Color, tinte: Boolean): Pair<ColorSch
             secondaryContainer = acento.copy(alpha = 0.26f).compositeOver(tarjeta), onSecondaryContainer = texto,
             background = fondo, onBackground = texto, surface = fondo, onSurface = texto,
             surfaceVariant = alta, onSurfaceVariant = suave,
-            surfaceContainerLowest = fondo, surfaceContainerLow = tarjeta, surfaceContainer = tarjeta, surfaceContainerHigh = alta, surfaceContainerHighest = alta,
+            surfaceContainerLowest = fondo, surfaceContainerLow = tarjeta, surfaceContainer = tarjeta, surfaceContainerHigh = alta, surfaceContainerHighest = masAlta,
             inverseSurface = Color(0xFFEDF3FA), inverseOnSurface = TINTA, inversePrimary = NOCHE,
-            outline = Color(0xFF5A649A), outlineVariant = Color(0xFF2E3460),
+            outline = Color(0xFF6570AC), outlineVariant = Color(0xFF333B72),
             error = Color(0xFFFF9A9A), onError = Color(0xFF2B0A0A),
         )
     } else {
@@ -193,11 +189,9 @@ internal fun coloresDe(tema: Tema, acento: Color, tinte: Boolean): Pair<ColorSch
     return esquema to ColoresKiloTrazo(
         aviso = if (oscuro) Color(0xFFFBBF24) else Color(0xFF7A3A00),
         avisoFondo = if (oscuro) Color(0x33FBBF24) else Color(0xFFFDEBCB),
-        heroe = acento.copy(alpha = if (oscuro) 0.14f else 0.16f).compositeOver(esquema.surfaceContainer),
         borde = esquema.outlineVariant, textoSuave = esquema.onSurfaceVariant, esOscuro = oscuro,
-        cabecera = cabecera, sobreCabecera = Color.White, cabeceraSuave = Color(0xFFC9D0EB),
-        cabeceraAlta = tinte(acento, if (amoled) Color(0xFF23273F) else Color(0xFF353D70), 0.08f, tinte),
-        hoja = hoja, trazoInicio = inicio, trazoFin = fin, accion = lerp(inicio, fin, 0.45f),
+        rejilla = if (oscuro) Color(0xFF2F376E) else Color(0xFFCBD6E6), trazoInicio = inicio, trazoFin = fin,
+        lineaInicio = ajustar(inicio, fondo, 3f), lineaFin = ajustar(fin, fondo, 3f),
         sobreTrazo = if (minOf(contraste(TINTA, inicio), contraste(TINTA, fin)) >= 4.5f) TINTA else Color.Black,
         marcador = if (oscuro) Color.White else TINTA,
     )

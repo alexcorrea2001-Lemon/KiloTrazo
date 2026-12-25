@@ -6,17 +6,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -39,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,16 +47,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ClasePeriodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupar
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.clase
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BarraCabecera
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BarraPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.DatoCorto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EncabezadoSeccion
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilaDato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.SelectorPeriodo
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.TituloCabecera
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.TituloPrincipal
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.degradado
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
@@ -78,24 +79,23 @@ fun EstadisticasScreen(vm: EstadisticasViewModel, relleno: PaddingValues, alPeso
     var eligiendo by rememberSaveable { mutableStateOf(Eligiendo.NADA) }
     PantallaTrazo(
         relleno,
-        cabecera = {
-            BarraCabecera({ if (u.tipos.size > 1) SelectorTipo(u, vm::tipo) else TituloCabecera("Estadísticas") }) { BotonOjo() }
+        arriba = {
+            BarraPrincipal({ if (u.tipos.size > 1) SelectorTipo(u, vm::tipo) else TituloPrincipal("Estadísticas") }) { BotonOjo() }
             if (u.tipos.isNotEmpty()) {
                 Clases(u.periodo.clase) { c -> if (c == ClasePeriodo.FECHAS) eligiendo = Eligiendo.FECHAS else vm.clase(c) }
-                u.grafica?.let { Grafica(it, Modifier.padding(horizontal = Espacio.xxl, vertical = Espacio.m), alto = 220.dp) }
-            } else Spacer(Modifier.height(Espacio.l))
+                TituloPeriodo(u, vm::mover) { eligiendo = Eligiendo.PERIODO }
+                u.grafica?.let { Grafica(it, Modifier.padding(horizontal = Espacio.xxl).padding(bottom = Espacio.l), alto = 256.dp) }
+            }
         },
-        hoja = {
+        abajo = {
             when {
                 u.cargando -> FilasEsqueleto()
                 u.tipos.isEmpty() -> EstadoVacio(Iconos.Estadisticas, "Aquí verás tu evolución", "Cuando apuntes tu primer peso, aparecerán su gráfica y sus medias.", accion = "Apuntar peso", alPulsar = alPeso)
                 else -> {
-                    TituloPeriodo(u, vm::mover) { eligiendo = Eligiendo.PERIODO }
-                    u.resumen?.let { Resumen(it) } ?: Text("Sin registros en estas fechas.", style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.textoSuave)
                     if (u.agrupaciones.size > 1) VerPor(u, vm::agrupar)
-                    HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
+                    u.resumen?.let { Resumen(it) } ?: Tarjeta { Text("Sin registros en estas fechas.", style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.textoSuave) }
                     Comparacion(u, alElegir = { eligiendo = Eligiendo.COMPARAR }, alQuitar = { vm.compararCon(null) })
-                    u.global?.let { HorizontalDivider(color = LocalColoresKiloTrazo.current.borde); Global(it) }
+                    u.global?.let { Global(it) }
                 }
             }
         },
@@ -116,22 +116,24 @@ private fun RowScope.SelectorTipo(u: EstadisticasUi, alElegir: (String) -> Unit)
         Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClickLabel = "Elegir entre peso e IMC") { abierto = true }.heightIn(min = 48.dp).semantics { heading() },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
-        Text(u.tipos.firstOrNull { it.first == u.tipo }?.second.orEmpty(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Icon(Iconos.ChevronAbajo, null)
+        Text(u.tipos.firstOrNull { it.first == u.tipo }?.second.orEmpty(), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+        Icon(Iconos.ChevronAbajo, null, tint = LocalColoresKiloTrazo.current.textoSuave)
     }
     DropdownMenu(abierto, { abierto = false }) { u.tipos.forEach { (id, nombre) -> DropdownMenuItem({ Text(nombre, style = MaterialTheme.typography.bodyLarge) }, { alElegir(id); abierto = false }) } }
 }
 
-/** Semana, mes, año… El elegido va subrayado con el trazo. */
+/** Semana, mes, año… El elegido lleva el color del trazo. */
 @Composable
 private fun Clases(elegida: ClasePeriodo, alElegir: (ClasePeriodo) -> Unit) {
     val c = LocalColoresKiloTrazo.current
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.l)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.l), horizontalArrangement = Arrangement.SpaceBetween) {
         CLASES.forEach { (clase, nombre) ->
             val si = clase == elegida
-            Box(Modifier.width(IntrinsicSize.Max).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).selectable(si, role = Role.Tab) { alElegir(clase) }.padding(horizontal = Espacio.s), contentAlignment = Alignment.Center) {
-                Text(nombre, style = MaterialTheme.typography.titleMedium, fontWeight = if (si) FontWeight.SemiBold else FontWeight.Medium, color = if (si) c.sobreCabecera else c.cabeceraSuave)
-                if (si) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).fillMaxWidth().height(4.dp).background(c.accion, CircleShape))
+            Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).selectable(si, role = Role.Tab) { alElegir(clase) }, contentAlignment = Alignment.Center) {
+                Text(
+                    nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = if (si) c.sobreTrazo else c.textoSuave,
+                    modifier = (if (si) Modifier.background(degradado(), CircleShape) else Modifier).padding(horizontal = 14.dp, vertical = Espacio.s),
+                )
             }
         }
     }
@@ -141,7 +143,7 @@ private fun Clases(elegida: ClasePeriodo, alElegir: (ClasePeriodo) -> Unit) {
 private fun TituloPeriodo(u: EstadisticasUi, alMover: (Int) -> Unit, alElegir: () -> Unit) {
     val nombre = when (u.periodo) { is Periodo.Semana -> "Semana"; is Periodo.Mes -> "Mes"; is Periodo.Anio -> "Año"; else -> "Periodo" }
     // «La semana anterior», «el mes anterior»: los dos sirven sin artículo.
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.m), verticalAlignment = Alignment.CenterVertically) {
         val conFlechas = u.periodo != Periodo.Todo
         if (conFlechas) IconButton(onClick = { alMover(-1) }, enabled = u.hayAnterior) { Icon(Iconos.ChevronIzq, "$nombre anterior") }
         if (conFlechas) {
@@ -165,40 +167,31 @@ private fun VerPor(u: EstadisticasUi, alAgrupar: (Agrupacion) -> Unit) = Row(Mod
     u.agrupaciones.forEach { a -> FilterChip(a == u.agrupacion, { alAgrupar(a) }, { Text(a.nombre()) }) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Resumen(r: ResumenUi) {
     val suave = LocalColoresKiloTrazo.current.textoSuave
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(r.media, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Medium)
-        Text(if (r.registros == 1) "de media, con 1 registro" else "de media, con ${r.registros} registros", style = MaterialTheme.typography.bodyLarge, color = suave)
-    }
-    val datos = listOfNotNull(Triple("Mínimo", r.minimo, r.minimoFecha), Triple("Máximo", r.maximo, r.maximoFecha), r.cambio?.let { Triple("Cambio", it, "del primero al último") })
-    // Con la letra grande no caben tres en fila.
-    if (LocalDensity.current.fontScale > 1.15f) Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) { datos.forEach { (n, v, d) -> Dato(n, v, d) } }
-    else Row(horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        datos.forEach { (n, v, d) ->
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text(n, style = MaterialTheme.typography.bodyMedium, color = suave)
-                Text(v, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(d, style = MaterialTheme.typography.bodyMedium, color = suave)
+    Tarjeta {
+        // Si no caben juntos, uno debajo del otro.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Column(Modifier.padding(end = Espacio.l).semantics(mergeDescendants = true) {}) {
+                Text(if (r.registros == 1) "Media de 1 registro" else "Media de ${r.registros} registros", style = MaterialTheme.typography.bodyMedium, color = suave)
+                Text(r.media, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
             }
+            r.cambio?.let { DatoCorto("Del primero al último", it) }
         }
     }
-}
-
-@Composable
-private fun Dato(nombre: String, valor: String, detalle: String?) = Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-        Text(nombre, style = MaterialTheme.typography.bodyLarge)
-        if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave)
+    Tarjeta {
+        FilaDato("Más bajo", r.minimo, r.minimoFecha)
+        HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
+        FilaDato("Más alto", r.maximo, r.maximoFecha)
     }
-    Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
 private fun Comparacion(u: EstadisticasUi, alElegir: () -> Unit, alQuitar: () -> Unit) {
     val c = u.comparado
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+    Tarjeta {
         EncabezadoSeccion("Comparación", accion = if (c == null) "Elegir fechas" else "Comparar con otro", alPulsar = alElegir)
         if (c == null) Text("Elige unas fechas para compararlas con todos tus registros.", style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave)
         else Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -231,9 +224,9 @@ private fun FilaComparada(nombre: String, a: String?, b: String?, titulo: Boolea
 }
 
 @Composable
-private fun Global(g: GlobalUi) = Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+private fun Global(g: GlobalUi) = Tarjeta {
     EncabezadoSeccion("Desde el primer registro")
-    Dato("Diferencia", g.desdeInicio, "desde el ${g.primeraFecha}")
-    Dato("En porcentaje", g.porcentaje, null)
-    if (g.respectoAyer != null) Dato("Hoy respecto a ayer", g.respectoAyer, null)
+    FilaDato("Diferencia", g.desdeInicio, "desde el ${g.primeraFecha}")
+    FilaDato("En porcentaje", g.porcentaje)
+    if (g.respectoAyer != null) FilaDato("Hoy respecto a ayer", g.respectoAyer)
 }

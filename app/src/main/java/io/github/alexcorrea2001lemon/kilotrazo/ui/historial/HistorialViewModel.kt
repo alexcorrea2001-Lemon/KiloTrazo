@@ -1,17 +1,17 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.historial
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.Deshacer
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.FilaHistorial
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.FiltroHistorial
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.construirHistorial
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCabecera
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.diaSemana
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.filtrarHistorial
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.nombreMes
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.mesCorto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
@@ -28,19 +28,19 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 data class FilaUi(
-    val id: String, val esPeso: Boolean, val nombre: String, val fecha: String, val valor: String, val diferencia: String?, val notas: String,
+    val id: String, val nombre: String, val dia: String, val mes: String, val cuando: String, val valor: String, val diferencia: String?, val notas: String,
 )
-data class MesUi(val nombre: String, val filas: List<FilaUi>)
+data class AnioUi(val anio: Int, val filas: List<FilaUi>)
 
 data class HistorialUi(
     val cargando: Boolean = true,
-    val meses: List<MesUi> = emptyList(),
+    val anios: List<AnioUi> = emptyList(),
     /** No hay ningún registro, con o sin filtros. */
     val sinRegistros: Boolean = false,
 )
 
 internal fun FilaHistorial.aFila(f: Formato, hoy: LocalDate) =
-    FilaUi(id, esPeso, nombre, fechaCabecera(fecha, hoy), f.valor(tipoId, valor), diferencia?.let { f.diferencia(tipoId, it) }, notas)
+    FilaUi(id, nombre, "${fecha.dayOfMonth}", mesCorto(fecha), diaSemana(fecha, hoy), f.valor(tipoId, valor), diferencia?.let { f.diferencia(tipoId, it) }, notas)
 
 @HiltViewModel
 class HistorialViewModel @Inject constructor(
@@ -58,7 +58,7 @@ class HistorialViewModel @Inject constructor(
         val f = a.formato()
         HistorialUi(
             cargando = false,
-            meses = filtrarHistorial(filas, filtro).map { g -> MesUi(nombreMes(g.mes), g.filas.map { it.aFila(f, reloj.hoy()) }) },
+            anios = filtrarHistorial(filas, filtro).map { g -> AnioUi(g.anio, g.filas.map { it.aFila(f, reloj.hoy()) }) },
             sinRegistros = filas.isEmpty(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistorialUi())

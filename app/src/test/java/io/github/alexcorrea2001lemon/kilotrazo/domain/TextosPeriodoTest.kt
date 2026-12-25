@@ -6,6 +6,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Mes
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Semana
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo.Todo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.etiquetasEje
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.lasQueCaben
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoPeriodo
 import java.time.LocalDate
 import java.time.YearMonth
@@ -38,10 +39,32 @@ class TextosPeriodoTest {
         assertEquals("15 mar 2030", textoPeriodo(Fechas(d(15), d(15)), hoy))
     }
 
-    @Test fun fechasBajoLaGrafica() {
+    private fun textos(a: LocalDate, b: LocalDate) = etiquetasEje(a..b).map { it.second }
+
+    @Test fun enPocosDiasSeEscribeElDia() {
         assertEquals(listOf(d(1) to "1 mar", d(8) to "8 mar", d(15) to "15 mar"), etiquetasEje(d(1)..d(15)))
         assertEquals("sin repetir", listOf(d(1) to "1 mar", d(2) to "2 mar"), etiquetasEje(d(1)..d(2)))
         assertEquals(listOf(d(1) to "1 mar"), etiquetasEje(d(1)..d(1)))
-        assertEquals("si son años, con el año", listOf("mar 2027", "ago 2028", "mar 2030"), etiquetasEje(d(1, 3, 2027)..d(1, 3, 2030)).map { it.second })
+    }
+
+    @Test fun enUnosMesesCadaMesEnSuPrimerDia() {
+        assertEquals(listOf(d(4, 7) to "jul", d(1, 8) to "ago", d(1, 9) to "sept", d(1, 10) to "oct"), etiquetasEje(d(4, 7)..d(19, 10)))
+        assertEquals("un mes que casi ha acabado no se escribe", listOf("ago", "sept", "oct"), textos(d(29, 7), d(19, 10)))
+        assertEquals(12, textos(d(1, 1), d(31, 12)).size)
+    }
+
+    @Test fun enMasDeUnAnioSeDiceElAnio() {
+        assertEquals(listOf("jul 2028", "ene 2029", "jul 2029", "ene 2030"), textos(d(10, 6, 2028), d(15)))
+        assertEquals("en muchos años, cada año", listOf(d(18, 9, 2026) to "2026", d(1, 1, 2027) to "2027", d(1, 1, 2028) to "2028", d(1, 1, 2029) to "2029", d(1, 1, 2030) to "2030"), etiquetasEje(d(18, 9, 2026)..d(15)))
+        assertEquals("un año que casi ha acabado no se escribe", listOf("2027", "2028", "2029", "2030"), textos(d(1, 12, 2026), d(15)))
+    }
+
+    @Test fun soloLasFechasQueCaben() {
+        fun caben(vararg x: Float) = lasQueCaben(x.map { it to it + 30f }, separacion = 5f)
+        assertEquals(listOf(0, 1, 2), caben(0f, 40f, 80f))
+        assertEquals("la primera cede si se pisa con la segunda", listOf(1, 2, 3), caben(0f, 20f, 60f, 100f))
+        assertEquals("se saltan por igual", listOf(0, 2, 4), caben(0f, 20f, 40f, 60f, 80f))
+        assertEquals(listOf(0), caben(0f)); assertEquals(emptyList<Int>(), caben())
+        assertEquals("si no caben ni dos, la última", listOf(1), caben(0f, 10f))
     }
 }

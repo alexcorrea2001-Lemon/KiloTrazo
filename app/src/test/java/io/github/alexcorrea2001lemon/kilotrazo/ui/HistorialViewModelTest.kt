@@ -5,8 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.copia.CopiaLocal
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.VecinoUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.papelera.PapeleraViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,12 +18,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class)
 class HistorialViewModelTest : BaseUi() {
     private fun historial() = crear(HistorialViewModel(pesos, ajustes, reloj))
-    private suspend fun HistorialViewModel.filas(n: Int) = ui.hasta { u -> !u.cargando && u.meses.sumOf { it.filas.size } == n }.meses.flatMap { it.filas }
+    private suspend fun HistorialViewModel.filas(n: Int) = ui.hasta { u -> !u.cargando && u.anios.sumOf { it.filas.size } == n }.anios.flatMap { it.filas }
 
     @Test fun filasConSuDiferencia() = runBlocking {
         conPeso(12, 78_700); conPeso(15, 78_400); conMedida("cintura", 13, 8_450)
@@ -53,7 +56,7 @@ class HistorialViewModelTest : BaseUi() {
 
     @Test fun elDetalleCuentaLosCambios() = runBlocking {
         val a = conPeso(12, 78_700)
-        pesos.guardar(io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso(d(12), null, 78_400, "corregido"), id = a)
+        pesos.guardar(DatosPeso(d(12), null, 78_400, "corregido"), id = a)
         val u = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, ajustes, reloj)).ui.hasta { it != null && it.cambios.size >= 4 }!!
         assertEquals("78,4 kg", u.valor)
         val textos = u.cambios.map { it.texto }
@@ -65,7 +68,26 @@ class HistorialViewModelTest : BaseUi() {
     @Test fun elDetalleDiceDesdeQueFecha() = runBlocking {
         conPeso(11, 78_700); val a = conPeso(12, 78_400); conPeso(15, 78_000)
         val u = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, ajustes, reloj)).ui.hasta { it != null }!!
-        assertEquals("−0,3 kg desde el 11 mar 2030", u.variacion)
+        assertEquals("−0,3 kg desde el 11 mar", u.variacion)
+    }
+
+    @Test fun elDetalleSenalaElDeAntesYElDeDespues() = runBlocking {
+        conPeso(11, 78_700); val a = conPeso(12, 78_400); conPeso(15, 78_000)
+        val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to a)), pesos, ajustes, reloj))
+        val u = vm.ui.hasta { it != null }!!
+        assertEquals(784f to listOf(VecinoUi("11 mar", "78,7 kg", 787f), VecinoUi("15 mar", "78,0 kg", 780f)), u.decimas to u.vecinos)
+        ajustes.modoDiscreto(true)
+        val oculto = vm.ui.hasta { it?.valor == "•• kg" }!!
+        assertNull("la cinta lo delataría", oculto.decimas); assertEquals(listOf("•• kg", "•• kg"), oculto.vecinos.map { it.valor })
+    }
+
+    @Test fun seAgrupaPorAnios() = runBlocking {
+        conPeso(12, 78_700); conPeso(15, 78_400)
+        pesos.guardar(DatosPeso(LocalDate.of(2027, 9, 18), null, 82_000))
+        val anios = historial().ui.hasta { u -> u.anios.sumOf { it.filas.size } == 3 }.anios
+        assertEquals(listOf(2030 to 2, 2027 to 1), anios.map { it.anio to it.filas.size })
+        assertEquals(listOf("18", "sept", "Sábado"), anios.last().filas.single().let { listOf(it.dia, it.mes, it.cuando) })
+        assertEquals("Hoy", anios.first().filas.first().cuando)
     }
 
     @Test fun elDetalleDeAlgoBorradoSeCierra() = runBlocking {

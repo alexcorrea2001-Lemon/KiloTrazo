@@ -9,7 +9,6 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +97,6 @@ fun Tarjeta(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = fondo,
-        border = BorderStroke(1.dp, LocalColoresKiloTrazo.current.borde),
     ) {
         Column(
             modifier = if (relleno) Modifier.padding(Espacio.l) else Modifier,

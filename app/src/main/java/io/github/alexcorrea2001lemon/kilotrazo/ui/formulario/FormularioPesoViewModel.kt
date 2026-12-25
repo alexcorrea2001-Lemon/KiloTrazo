@@ -2,7 +2,6 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.formulario
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.db.PesoEntity
@@ -23,9 +22,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -83,6 +85,9 @@ class FormularioPesoViewModel @Inject constructor(
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFormPeso())
     val estado: StateFlow<EstadoFormPeso> = _estado
+
+    /** Los días que ya tienen un peso: se marcan al elegir la fecha. */
+    val conPeso: StateFlow<Set<LocalDate>> = repo.pesos().map { l -> l.mapTo(HashSet()) { it.fecha } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Se emite una vez, al guardar. */
     private val _hecho = Channel<Deshacer>(Channel.BUFFERED)

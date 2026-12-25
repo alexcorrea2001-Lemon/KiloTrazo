@@ -6,7 +6,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.db.TipoMedidaEntity
 import io.github.alexcorrea2001lemon.kilotrazo.domain.texto.claveTexto
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /** El peso se trata como un tipo más al filtrar. */
@@ -28,7 +27,7 @@ data class FiltroHistorial(
     val activo get() = texto.isNotBlank() || desde != null || hasta != null || tipos.isNotEmpty()
 }
 
-data class GrupoMes(val mes: YearMonth, val filas: List<FilaHistorial>)
+data class GrupoAnio(val anio: Int, val filas: List<FilaHistorial>)
 
 /** Todas las filas, cada una con su diferencia respecto a la anterior del mismo tipo. */
 fun construirHistorial(pesos: List<PesoEntity>, medidas: List<MedidaEntity>, tipos: List<TipoMedidaEntity>): List<FilaHistorial> {
@@ -46,8 +45,8 @@ fun construirHistorial(pesos: List<PesoEntity>, medidas: List<MedidaEntity>, tip
 
 private fun <T, R> List<T>.conAnterior(f: (T, T?) -> R): List<R> = mapIndexed { i, x -> f(x, getOrNull(i - 1)) }
 
-/** Filtra y agrupa por meses. En un mismo día va primero el peso y luego las medidas en su orden. */
-fun filtrarHistorial(filas: List<FilaHistorial>, f: FiltroHistorial): List<GrupoMes> {
+/** Filtra y agrupa por años. En un mismo día va primero el peso y luego las medidas en su orden. */
+fun filtrarHistorial(filas: List<FilaHistorial>, f: FiltroHistorial): List<GrupoAnio> {
     val buscado = claveTexto(f.texto)
     val elegidas = filas.filter { x ->
         (f.tipos.isEmpty() || x.tipoId in f.tipos) &&
@@ -56,7 +55,7 @@ fun filtrarHistorial(filas: List<FilaHistorial>, f: FiltroHistorial): List<Grupo
     }
     // La ordenación es estable: dentro de un día se conserva el orden de construirHistorial.
     val orden = if (f.ascendente) elegidas.sortedBy { it.fecha } else elegidas.sortedByDescending { it.fecha }
-    return orden.groupBy { YearMonth.from(it.fecha) }.map { (mes, l) -> GrupoMes(mes, l) }
+    return orden.groupBy { it.fecha.year }.map { (anio, l) -> GrupoAnio(anio, l) }
 }
 
 private val CON_CEROS = DateTimeFormatter.ofPattern("dd/MM/yyyy")

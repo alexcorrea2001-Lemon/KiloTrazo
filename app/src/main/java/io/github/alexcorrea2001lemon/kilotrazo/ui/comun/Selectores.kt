@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,7 +47,6 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneOffset
-import java.time.format.TextStyle
 
 private fun ms(f: LocalDate?) = f?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
 private fun dia(ms: Long?) = ms?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
@@ -105,12 +105,14 @@ private fun SelectorDia(inicial: LocalDate, hoy: LocalDate, titulo: String, alCe
 }
 
 /** Año con flechas y los doce meses. De [primero] a hoy. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SelectorMes(actual: YearMonth, primero: YearMonth, hoy: LocalDate, alCerrar: () -> Unit, alElegir: (YearMonth) -> Unit) {
+fun SelectorMes(actual: YearMonth, primero: YearMonth, hoy: LocalDate, alCerrar: () -> Unit, alElegir: (YearMonth) -> Unit) = Panel(alCerrar) { MesesDelAnio(actual, primero, hoy, alElegir = alElegir) }
+
+@Composable
+fun MesesDelAnio(actual: YearMonth, primero: YearMonth, hoy: LocalDate, modifier: Modifier = Modifier, alElegir: (YearMonth) -> Unit) {
     var anio by rememberSaveable { mutableIntStateOf(actual.year) }
     val ultimo = YearMonth.from(hoy)
-    Panel(alCerrar) {
+    Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { anio-- }, enabled = anio > primero.year) { Icon(Iconos.ChevronIzq, "Año anterior") }
             Text("$anio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))

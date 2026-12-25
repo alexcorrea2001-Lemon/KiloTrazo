@@ -33,7 +33,7 @@ fun Barra(titulo: String, modifier: Modifier = Modifier, alVolver: (() -> Unit)?
     Row(modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
         if (alVolver != null) IconButton(onClick = alVolver) { Icon(Iconos.Atras, "Atrás") }
         Text(
-            titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f).padding(horizontal = Espacio.m).semantics { heading() },
         )
         acciones()

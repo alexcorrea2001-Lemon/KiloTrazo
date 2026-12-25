@@ -4,14 +4,14 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
@@ -24,7 +24,6 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Formato
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.descripcion
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.hayHueco
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.posicionX
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.tramoCercano
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
@@ -60,11 +59,6 @@ class GraficaTest {
         assertEquals(1f, posicionX(dia(11), d(1)..d(11)))
         assertEquals("un solo día, en el centro", 0.5f, posicionX(dia(6), d(6)..d(6)))
         assertEquals("una semana, en su mitad", 0.3f, posicionX(Tramo(d(1), d(7), 1, 1), d(1)..d(11)))
-    }
-
-    @Test fun masDeCatorceDiasSinRegistrosEsUnHueco() {
-        assertFalse(hayHueco(dia(1), dia(15)))
-        assertTrue(hayHueco(dia(1), dia(16)))
     }
 
     @Test fun soloEntraLoDelRangoYSinPasarDeHoy() {

@@ -1,5 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.domain
 
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.diaSemana
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.mesCorto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
 import org.junit.Assert.assertEquals
@@ -18,8 +20,13 @@ class TextosTest {
     }
 
     @Test fun conUnaSemanaOMasSeDiceLaFecha() {
-        assertEquals("−1,0 kg desde el 8 mar 2030", textoVariacion("−1,0 kg", d(8), d(15)))
-        assertEquals("−1,0 kg desde el 1 mar 2030", textoVariacion("−1,0 kg", d(1), d(15)))
+        assertEquals("−1,0 kg desde el 8 mar", textoVariacion("−1,0 kg", d(8), d(15)))
+        assertEquals("y el año, solo si es otro", "−1,0 kg desde el 2 dic 2029", textoVariacion("−1,0 kg", LocalDate.of(2029, 12, 2), d(15)))
+    }
+
+    @Test fun elDiaDeLaSemanaParaElHistorial() {
+        assertEquals(listOf("Hoy", "Ayer", "Miércoles"), listOf(15, 14, 13).map { diaSemana(d(it), d(15)) })
+        assertEquals("sept", mesCorto(LocalDate.of(2030, 9, 1)))
     }
 
     @Test fun fechaYHora() {

@@ -4,6 +4,8 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasScree
 import io.github.alexcorrea2001lemon.kilotrazo.ui.estadisticas.EstadisticasViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.FormularioPesoViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.PanelFechaHora
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.DetalleScreen
@@ -49,13 +52,13 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.HistorialViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.BarraPestanas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Bienvenida
+import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Acento
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.TamanoTexto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Tema
-import java.io.File
-import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -63,6 +66,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import java.io.File
+import java.time.LocalTime
 
 /** Dibuja las pantallas con datos inventados y las guarda en build/capturas, para revisarlas a ojo. */
 @RunWith(AndroidJUnit4::class)
@@ -81,13 +87,15 @@ class CapturasTest : BaseUi() {
 
     private fun conDosPesos() = runBlocking { conPeso(14, 79_000); conPeso(15, 78_400); ajustes.altura(17_800) }
 
-    private fun capturar(nombre: String, a: Ajustes, pantalla: @Composable () -> Unit) {
+    /** [pestana]: con la barra de abajo, como en la app. */
+    private fun capturar(nombre: String, a: Ajustes, pestana: String? = null, pantalla: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false // hay animaciones que no terminan nunca
-        compose.setContent { KiloTrazoTheme(a) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { pantalla() } } }
+        compose.setContent { KiloTrazoTheme(a) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { if (pestana == null) pantalla() else Column { Box(Modifier.weight(1f)) { pantalla() }; BarraPestanas(pestana, {}, {}) } } } }
         repeat(12) { compose.mainClock.advanceTimeBy(150); Thread.sleep(60) }
         lateinit var b: Bitmap
         compose.runOnUiThread {
-            val v = compose.activity.window.decorView
+            // Si hay una ventana abierta desde abajo, es lo que se quiere ver.
+            val v = (ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window ?: compose.activity.window).decorView
             b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(b))
         }
@@ -97,7 +105,7 @@ class CapturasTest : BaseUi() {
         File("build/capturas").apply { mkdirs() }.resolve("$nombre.webp").outputStream().use { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, it) }
     }
 
-    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar(nombre, a) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar(nombre, a, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
 
     @Test fun inicioOscuro() = inicio("1_inicio_oscuro", oscuro)
     @Test fun inicioConDosPesos() {
@@ -112,7 +120,7 @@ class CapturasTest : BaseUi() {
     @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
     @Test fun peso() { datos(); reloj.fecha = d(16); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("5_apuntar_peso", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
     @Test fun pesoConTextoMuyGrande() { datos(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("6_apuntar_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
-    @Test fun historial() { datos(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("7_historial", oscuro) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
+    @Test fun historial() { datos(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("7_historial", oscuro, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
     @Test fun detalle() {
         datos()
         val id = runBlocking { pesos.enFecha(d(15))!!.id }
@@ -132,9 +140,9 @@ class CapturasTest : BaseUi() {
         }
     }
     private fun estadisticas(nombre: String, a: Ajustes, estado: SavedStateHandle = SavedStateHandle()) {
-        datos(); val vm = crear(EstadisticasViewModel(estado, pesos, ajustes, reloj)); capturar(nombre, a) { EstadisticasScreen(vm, PaddingValues()) {} }
+        datos(); val vm = crear(EstadisticasViewModel(estado, pesos, ajustes, reloj)); capturar(nombre, a, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} }
     }
-    private fun calendario(nombre: String, a: Ajustes) { datos(); val vm = crear(CalendarioViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar(nombre, a) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
+    private fun calendario(nombre: String, a: Ajustes) { datos(); val vm = crear(CalendarioViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar(nombre, a, Rutas.CALENDARIO) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
 
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun inicioEntero() = inicio("d_inicio_entero", oscuro)
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi") fun inicioEnTablet() = inicio("e_inicio_tablet", claro)
@@ -161,7 +169,7 @@ class CapturasTest : BaseUi() {
     @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun driveConTextoMuyGrande() { val vm = conDrive(::conLios); capturar("t_drive_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { DriveScreen(vm, {}, {}) } }
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi") fun driveEnTablet() { val vm = conDrive(); capturar("u_drive_tablet", claro) { DriveScreen(vm, {}, {}) } }
     @Test fun conflictos() { val vm = conDrive(::conLios); capturar("v_conflictos", oscuro) { ConflictosScreen(vm, {}) } }
-    @Test fun ajustesLista() { val vm = crear(AjustesViewModel(ajustes)); capturar("w_ajustes", oscuro) { AjustesScreen(vm, "Guardando en «Salud»", {}, {}) } }
+    @Test fun ajustesLista() { val vm = crear(AjustesViewModel(ajustes)); capturar("w_ajustes", oscuro) { AjustesScreen(vm, "Al día", {}, {}) } }
     @Test fun inicioConAvisoDeDrive() {
         conDrive(::conLios); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("x_inicio_aviso_drive", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
     }
@@ -171,6 +179,37 @@ class CapturasTest : BaseUi() {
         datos(); runBlocking { ajustes.modoDiscreto(true) }
         val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("o_peso_oculto", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) }
     }
+
+    /** Casi cuatro años pesándose más o menos una vez al mes: así usa la app mucha gente. Con el azul en vez del coral. */
+    private val azul = oscuro.copy(acento = Acento.CIAN)
+    private fun variosAnios() = runBlocking {
+        val g = listOf(753, 756, 751, 748, 752, 747, 744, 746, 741, 743, 738, 735, 739, 736, 733, 737, 732, 734, 729, 731, 726, 728, 727, 724)
+        g.forEachIndexed { i, x -> val hace = 40L - i * 40 / 24; pesos.guardar(DatosPeso(d(9).minusMonths(hace), LocalTime.of(9, 5), x * 100)) }
+        pesos.guardar(DatosPeso(d(2), LocalTime.of(9, 12), 72_300, "Antes de desayunar"))
+        ajustes.altura(17_200)
+    }
+    @Test fun inicioVariosAnios() { variosAnios(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("ya_inicio", azul, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    @Test fun historialVariosAnios() { variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("yb_historial", azul, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
+    @Test fun historialBuscando() {
+        variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); vm.filtrar { it.copy(texto = "desayunar") }
+        capturar("yc_historial_buscar", claro, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) }
+    }
+    @Test fun historialConTextoMuyGrande() { variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("yd_historial_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE), Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
+    @Test fun calendarioVariosAnios() {
+        variosAnios(); val vm = crear(CalendarioViewModel(SavedStateHandle(mapOf("dia" to d(2).toEpochDay())), pesos, ajustes, reloj))
+        capturar("ye_calendario", azul, Rutas.CALENDARIO) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) }
+    }
+    @Test @Config(qualifiers = "w400dp-h1200dp-xhdpi") fun estadisticasVariosAnios() { variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "T")), pesos, ajustes, reloj)); capturar("yf_estadisticas", azul, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} } }
+    private fun unPeso(nombre: String, a: Ajustes, antes: suspend () -> Unit = {}) {
+        variosAnios(); val id = runBlocking { antes(); pesos.enFecha(d(2))!!.id }
+        val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to id)), pesos, ajustes, reloj)); capturar(nombre, a) { DetalleScreen(vm, {}, {}, { _, _ -> }) }
+    }
+    @Test fun unPesoEnLaCinta() = unPeso("yg_un_peso", azul)
+    @Test fun unPesoCorregidoConTextoMuyGrande() = unPeso("yh_un_peso_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { pesos.guardar(DatosPeso(d(2), LocalTime.of(9, 12), 72_500), pesos.enFecha(d(2))!!.id) }
+    @Test fun unPesoOculto() = unPeso("yi_un_peso_oculto", oscuro) { ajustes.modoDiscreto(true) }
+    @Test fun apuntarAzul() { variosAnios(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("yj_apuntar", azul) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
+    @Test fun fechaYHora() = capturar("yk_fecha_y_hora", azul) { PanelFechaHora(d(15), LocalTime.of(8, 12), d(15), setOf(d(2), d(9)), {}, {}, {}) }
+    @Test fun driveAzul() { val vm = conDrive(); capturar("yl_drive", azul) { DriveScreen(vm, {}, {}) } }
 
     /** Un registro, todos iguales y un hueco en medio, con la letra más grande que admite el móvil. */
     @Test @Config(qualifiers = "w360dp-h900dp-xhdpi", fontScale = 2f) fun graficasRaras() {

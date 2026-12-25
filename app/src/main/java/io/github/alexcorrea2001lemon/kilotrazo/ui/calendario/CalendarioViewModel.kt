@@ -2,15 +2,15 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.calendario
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.AjustesRepo
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.construirHistorial
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
-import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaLarga
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaBreve
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaDia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
@@ -31,6 +31,8 @@ data class DiaElegido(val fecha: LocalDate, val titulo: String, val peso: PesoDi
 data class CalendarioUi(
     val cargando: Boolean = true,
     val conPeso: Set<LocalDate> = emptySet(),
+    /** El peso de cada día, sin la unidad. Vacío con los valores ocultos. */
+    val valores: Map<LocalDate, String> = emptyMap(),
     val elegido: DiaElegido = DiaElegido(LocalDate.ofEpochDay(0), "", null),
     val hoy: LocalDate = LocalDate.ofEpochDay(0),
 )
@@ -58,11 +60,12 @@ class CalendarioViewModel @Inject constructor(private val guardado: SavedStateHa
         CalendarioUi(
             cargando = false,
             conPeso = ps.mapTo(HashSet()) { it.fecha },
+            valores = if (f.oculto) emptyMap() else ps.associate { it.fecha to f.peso(it.gramos).substringBefore(' ') },
             elegido = DiaElegido(
-                d, fechaLarga(d),
+                d, fechaDia(d, hoy),
                 filas.firstOrNull { it.fecha == d }?.let { x ->
                     PesoDia(
-                        x.id, f.peso(x.valor), x.hora?.let(::textoHora), x.diferencia?.let { f.diferencia(TIPO_PESO, it) }, ps.filter { it.fecha < d }.maxOfOrNull { it.fecha }?.let(::fechaCorta),
+                        x.id, f.peso(x.valor), x.hora?.let(::textoHora), x.diferencia?.let { f.diferencia(TIPO_PESO, it) }, ps.filter { it.fecha < d }.maxOfOrNull { it.fecha }?.let { fechaBreve(it, hoy) },
                         a.altura?.let { f.imc(imcMilesimas(x.valor, it)) }, x.notas,
                     )
                 },

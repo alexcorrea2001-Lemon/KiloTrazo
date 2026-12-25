@@ -11,8 +11,6 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
-private const val DIAS_HUECO = 14
-
 data class DatosGrafica(
     val tramos: List<Tramo>, val rango: ClosedRange<LocalDate>, val por: Agrupacion, val tipoId: String, val formato: Formato, val hoy: LocalDate,
 ) {
@@ -35,9 +33,6 @@ fun posicionX(t: Tramo, r: ClosedRange<LocalDate>): Float {
     if (total == 0L) return 0.5f
     return (ChronoUnit.DAYS.between(r.start, t.desde) + ChronoUnit.DAYS.between(r.start, t.hasta)) / 2f / total
 }
-
-/** Más de catorce días seguidos sin nada: la línea va discontinua, porque ahí no se sabe qué pasó. */
-fun hayHueco(a: Tramo, b: Tramo): Boolean = ChronoUnit.DAYS.between(a.hasta, b.desde) > DIAS_HUECO
 
 /** Posición en la lista del punto más cercano a [x] (de 0 a 1). */
 fun tramoCercano(x: Float, d: DatosGrafica): Int? = d.tramos.indices.minByOrNull { abs(posicionX(d.tramos[it], d.rango) - x) }

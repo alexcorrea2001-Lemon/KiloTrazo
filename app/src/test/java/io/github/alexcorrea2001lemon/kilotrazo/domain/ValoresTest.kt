@@ -15,6 +15,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerLongitud
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.leerPeso
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoCentesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textoPorcentaje
+import io.github.alexcorrea2001lemon.kilotrazo.domain.medida.textosEje
 import io.github.alexcorrea2001lemon.kilotrazo.domain.texto.claveTexto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,5 +139,10 @@ class ValoresTest {
         assertEquals("78,5", textoCentesimas(7_850))
         assertEquals("78,25", textoCentesimas(7_825))
         assertEquals("80,0", textoCentesimas(8_000))
+    }
+
+    @Test fun elEjeSoloLlevaDecimalesSiHacenFalta() {
+        assertEquals(listOf("72", "73", "100"), textosEje(listOf(7_200, 7_300, 10_000)))
+        assertEquals(listOf("72,0", "72,5"), textosEje(listOf(7_200, 7_250)))
     }
 }

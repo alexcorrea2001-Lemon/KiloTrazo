@@ -27,11 +27,25 @@ fun fechaCabecera(f: LocalDate, hoy: LocalDate): String = when (f) {
     else -> DIA_MES.format(f).replace(".", "").mayuscula() + if (f.year != hoy.year) " ${f.year}" else ""
 }
 
+private val MES = DateTimeFormatter.ofPattern("MMM", ES)
+
+/** «Hoy», «Ayer» o «Martes». */
+fun diaSemana(f: LocalDate, hoy: LocalDate): String = when (f) { hoy -> "Hoy"; hoy.minusDays(1) -> "Ayer"; else -> f.dayOfWeek.getDisplayName(TextStyle.FULL, ES).mayuscula() }
+
+/** «mar» */
+fun mesCorto(f: LocalDate): String = MES.format(f).replace(".", "")
+
+/** «15 mar»; con el año si no es el actual. */
+fun fechaBreve(f: LocalDate, hoy: LocalDate): String = if (f.year == hoy.year) "${f.dayOfMonth} ${mesCorto(f)}" else fechaCorta(f)
+
 /** «15 mar 2030» */
 fun fechaCorta(f: LocalDate): String = CORTA.format(f).replace(".", "")
 
 /** «Viernes 15 de marzo de 2030» */
 fun fechaLarga(f: LocalDate): String = LARGA.format(f).mayuscula()
+
+/** «Viernes 15 de marzo»; con el año si no es el actual. */
+fun fechaDia(f: LocalDate, hoy: LocalDate): String = if (f.year == hoy.year) fechaLarga(f).substringBeforeLast(" de ") else fechaLarga(f)
 
 fun textoHora(h: LocalTime): String = HORA.format(h)
 
@@ -43,5 +57,5 @@ fun textoFecha(f: LocalDate, hora: LocalTime?, hoy: LocalDate): String =
 fun textoVariacion(diferencia: String, anterior: LocalDate, hoy: LocalDate): String = when (ChronoUnit.DAYS.between(anterior, hoy)) {
     1L -> "$diferencia desde ayer"
     in 2L..6L -> "$diferencia desde el ${anterior.dayOfWeek.getDisplayName(TextStyle.FULL, ES)}"
-    else -> "$diferencia desde el ${fechaCorta(anterior)}"
+    else -> "$diferencia desde el ${fechaBreve(anterior, hoy)}"
 }

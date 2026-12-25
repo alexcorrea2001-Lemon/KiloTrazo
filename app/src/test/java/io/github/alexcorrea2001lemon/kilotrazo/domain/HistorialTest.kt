@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.YearMonth
 
 class HistorialTest {
     private fun d(n: Int, mes: Int = 3) = LocalDate.of(2030, mes, n)
@@ -34,7 +33,9 @@ class HistorialTest {
 
     @Test fun ordenAscendente() {
         assertEquals(listOf("p1", "p12", "c13", "p15", "c15", "k15"), ids(FiltroHistorial(ascendente = true)))
-        assertEquals(listOf(YearMonth.of(2030, 2), YearMonth.of(2030, 3)), filtrarHistorial(filas, FiltroHistorial(ascendente = true)).map { it.mes })
+        val dosAnios = filas + filas.first().copy(id = "viejo", fecha = LocalDate.of(2028, 5, 1))
+        assertEquals(listOf(2028 to 1, 2030 to 6), filtrarHistorial(dosAnios, FiltroHistorial(ascendente = true)).map { it.anio to it.filas.size })
+        assertEquals(listOf(2030, 2028), filtrarHistorial(dosAnios, FiltroHistorial()).map { it.anio })
     }
 
     @Test fun filtrarNoCambiaLasDiferencias() =

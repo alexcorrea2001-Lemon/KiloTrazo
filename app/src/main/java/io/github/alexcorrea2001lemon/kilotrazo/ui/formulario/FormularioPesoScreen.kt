@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -19,7 +18,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,10 +57,13 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoHora
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Barra
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPaso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Calendario
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Cinta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoCinta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroGrande
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 import kotlinx.coroutines.delay
@@ -72,6 +73,7 @@ private enum class Abierto { NADA, VALOR, FECHA, NOTA }
 @Composable
 fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGuardar: (String, Deshacer) -> Unit) {
     val e by vm.estado.collectAsStateWithLifecycle()
+    val conPeso by vm.conPeso.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         vm.hecho.collect { d -> alGuardar(if (d.creados.isNotEmpty()) "Peso guardado" else "Peso actualizado", d); alVolver() }
     }
@@ -98,21 +100,18 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
                     e.error ?: when {
                         e.tapado -> "Oculto. Toca el valor para escribir otro"
                         e.texto.isEmpty() -> "Desliza la cinta hasta tu peso, o toca el número para escribirlo"
-                        else -> "Desliza la cinta, o toca el número para escribirlo"
+                        else -> "Desliza la cinta, o toca el número"
                     },
                     color = if (e.error != null) MaterialTheme.colorScheme.error else LocalColoresKiloTrazo.current.textoSuave, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = Espacio.xxl, vertical = Espacio.l).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
-        Column(Modifier.navigationBarsPadding().padding(horizontal = Espacio.xxl).padding(bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.CenterHorizontally)) {
-                FilledTonalButton(onClick = { abierto = Abierto.FECHA }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(listOfNotNull(when (e.fecha) { e.hoy -> "Hoy"; e.hoy.minusDays(1) -> "Ayer"; else -> fechaCorta(e.fecha) }, e.hora?.let(::textoHora)).joinToString(", "))
-                }
-                FilledTonalButton(onClick = { abierto = Abierto.NOTA }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
-                    Text(e.notas.ifBlank { "Añadir nota" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+        Column(Modifier.navigationBarsPadding().padding(horizontal = Espacio.l).padding(bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Tarjeta(relleno = false) {
+                FilaCampo(Iconos.Calendario, "Fecha", listOfNotNull(when (e.fecha) { e.hoy -> "Hoy"; e.hoy.minusDays(1) -> "Ayer"; else -> fechaCorta(e.fecha) }, e.hora?.let(::textoHora)).joinToString(", ")) { abierto = Abierto.FECHA }
+                HorizontalDivider(Modifier.padding(horizontal = Espacio.l), color = LocalColoresKiloTrazo.current.borde)
+                FilaCampo(Iconos.Nota, "Nota", e.notas.ifBlank { "Añadir" }) { abierto = Abierto.NOTA }
             }
             BotonPrincipal("Guardar", activo = e.sePuedeGuardar) { cinta.parar(); vm.guardar() }
         }
@@ -120,10 +119,7 @@ fun FormularioPesoScreen(vm: FormularioPesoViewModel, alVolver: () -> Unit, alGu
     when (abierto) {
         Abierto.NADA -> Unit
         Abierto.VALOR -> EscribirPeso(if (e.tapado) "" else e.texto, e, cerrar) { vm.escribir(it); cerrar() }
-        Abierto.FECHA -> Dialogo(
-            onDismissRequest = cerrar, title = { Text("Fecha y hora") }, confirmButton = { Button(onClick = cerrar) { Text("Listo") } },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) { SelectorFecha(e.fecha, e.hoy, vm::fecha); SelectorHora(e.hora, vm::hora) } },
-        )
+        Abierto.FECHA -> PanelFechaHora(e.fecha, e.hora, e.hoy, conPeso, vm::fecha, vm::hora, cerrar)
         Abierto.NOTA -> Dialogo(onDismissRequest = cerrar, title = { Text("Nota") }, confirmButton = { Button(onClick = cerrar) { Text("Listo") } }, text = { CampoNotas(e.notas, vm::notas) })
     }
     when (val a = e.aviso) {
@@ -158,7 +154,7 @@ private fun ValorPeso(e: EstadoFormPeso, alAjustar: (Int) -> Unit, alEscribir: (
     Row(Modifier.fillMaxWidth().padding(horizontal = Espacio.xl), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         BotonPaso(mas = false, "Restar una décima", activo = e.cargado && !e.tapado) { alAjustar(-1) }
         NumeroGrande(
-            texto, 96, Modifier.weight(1f).padding(horizontal = Espacio.s), if (e.esSugerencia || e.texto.isEmpty()) suave else MaterialTheme.colorScheme.onSurface, Alignment.Center,
+            texto, 108, Modifier.weight(1f).padding(horizontal = Espacio.s), if (e.esSugerencia || e.texto.isEmpty()) suave else MaterialTheme.colorScheme.onSurface, Alignment.Center,
             Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = e.cargado, role = Role.Button, onClickLabel = "Escribir el peso", onClick = alEscribir).semantics {
                 contentDescription = when { e.tapado -> "Peso oculto"; e.texto.isEmpty() -> "Peso vacío"; else -> "Peso: ${e.texto} ${e.unidad.simbolo}" }
             },

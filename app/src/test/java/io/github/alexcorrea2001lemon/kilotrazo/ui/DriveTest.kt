@@ -148,7 +148,7 @@ class DriveTest : BaseUi() {
         assertEquals("Fila 3: el peso no se entiende", "Fila 3: el peso «78,,4» no se entiende".sinCitas())
         assertEquals("1 peso nuevo, 2 corregidos, 1 borrado, que está en la papelera", textoRecibido(Recibido(1, 2, 1, 0)))
         assertEquals("3 pesos nuevos", textoRecibido(Recibido(3, 0, 0, 0)))
-        assertEquals("Guardando en «Salud»", resumenDrive(EstadoDrive(cuenta = "a", carpeta = "Salud")))
+        assertEquals(listOf("Al día", "Hay cambios por guardar", "Hay cambios por guardar"), listOf(EstadoDrive(cuenta = "a", ultima = 1), EstadoDrive(cuenta = "a"), EstadoDrive(cuenta = "a", ultima = 1, pendiente = true)).map(::resumenDrive))
         assertEquals("Hay algo que tienes que decidir", resumenDrive(EstadoDrive(cuenta = "a", faltan = 3)))
     }
 }

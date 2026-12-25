@@ -7,30 +7,28 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,15 +46,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.EstadoDrive
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Nube
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Recibido
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.Linea
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.NotaAjuste
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.OpcionAjuste
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.OpcionInterruptor
+import io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes.PantallaAjustes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonPrincipal
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Dialogo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.LocalDiscreto
-import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.degradado
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
+import kotlinx.coroutines.launch
 
 @Composable
 fun DriveScreen(vm: DriveViewModel, alVolver: () -> Unit, alConflictos: () -> Unit) {
@@ -69,36 +74,19 @@ fun DriveScreen(vm: DriveViewModel, alVolver: () -> Unit, alConflictos: () -> Un
 
 @Composable
 private fun DriveContenido(u: DriveUi, vm: DriveViewModel, alVolver: () -> Unit, alConflictos: () -> Unit) {
-    val ctx = LocalContext.current
     var dejando by rememberSaveable { mutableStateOf(false) }
-    PantallaTrazo(
-        PaddingValues(),
-        cabecera = {
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Espacio.xs), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = alVolver) { Icon(Iconos.Atras, "Atrás") }
-                Text("Google Drive", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = Espacio.s).then(if (u.e.conectado) Modifier.semantics { heading() } else Modifier))
-            }
-            Column(Modifier.padding(start = Espacio.xxl, end = Espacio.xxl, top = Espacio.s, bottom = Espacio.xxl + Espacio.s)) {
-                when {
-                    u.cargando -> Unit
-                    u.e.conectado -> CabeceraConectado(u, { vm.conectar(elegirCarpeta = true) }) { abrir(ctx, "https://docs.google.com/spreadsheets/d/${u.e.hoja}") }
-                    else -> CabeceraSinConectar()
-                }
-            }
-        },
-        hoja = {
-            if (u.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
-            // El error de fondo ya se enseña aparte: no se repite.
-            u.mensaje?.takeIf { it != u.e.error || !u.e.conectado }?.let {
-                Text(it, color = if (u.esError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            when {
-                u.cargando -> Unit
-                u.e.conectado -> Conectado(u, vm, alConflictos) { dejando = true }
-                else -> SinConectar(u.ocupado, { vm.conectar(elegirCarpeta = it) }, { vm.conectar(elegirCarpeta = false, recuperar = true) }, alVolver)
-            }
-        },
-    )
+    PantallaAjustes("Google Drive", alVolver) {
+        if (u.ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
+        // El error de fondo ya se enseña aparte: no se repite.
+        u.mensaje?.takeIf { it != u.e.error || !u.e.conectado }?.let {
+            Text(it, color = if (u.esError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        when {
+            u.cargando -> Unit
+            u.e.conectado -> Conectado(u, vm, alConflictos) { dejando = true }
+            else -> SinConectar(u.ocupado, { vm.conectar(elegirCarpeta = false) }, { vm.conectar(elegirCarpeta = false, recuperar = true) }, alVolver)
+        }
+    }
     if (dejando) Dialogo(
         onDismissRequest = { dejando = false },
         title = { Text("¿Dejar de usar Drive?") },
@@ -110,50 +98,44 @@ private fun DriveContenido(u: DriveUi, vm: DriveViewModel, alVolver: () -> Unit,
 }
 
 @Composable
-private fun CabeceraSinConectar() {
-    Text("¿Dónde guardamos tus datos?", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-    Text("En tu Google Drive, en la carpeta que tú digas. Podrás cambiarla cuando quieras.", style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.cabeceraSuave, modifier = Modifier.padding(top = Espacio.m))
-}
-
-@Composable
-private fun ColumnScope.SinConectar(ocupado: Boolean, alConectar: (Boolean) -> Unit, alRecuperar: () -> Unit, alVolver: () -> Unit) {
-    Opcion("Elegir una carpeta mía", "Se abrirá tu Drive para que toques la que quieras.", !ocupado) { alConectar(true) }
-    Raya()
-    Opcion("Crear una carpeta nueva", "Se llamará KiloTrazo y estará en Mi unidad.", !ocupado) { alConectar(false) }
-    Raya()
-    Opcion("Ya usaba KiloTrazo", "Busca tus datos en tu Drive y los recupera en este móvil.", !ocupado, alRecuperar)
-    Raya()
-    Suave("La app solo podrá ver lo que ella misma guarde, no el resto de tu Drive. Podrás corregir tus pesos en la hoja, también desde un ordenador.")
+private fun ColumnScope.SinConectar(ocupado: Boolean, alCrear: () -> Unit, alRecuperar: () -> Unit, alVolver: () -> Unit) {
+    Text("Guarda tus pesos en tu Drive", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = Espacio.s).semantics { heading() })
+    Tarjeta(relleno = false) {
+        OpcionAjuste(Iconos.Carpeta, "Empezar a guardar", "Se creará la carpeta «KiloTrazo» en tu Drive. Después puedes moverla a donde quieras.") { if (!ocupado) alCrear() }
+        Linea()
+        OpcionAjuste(Iconos.Descargar, "Ya usaba KiloTrazo", "Busca tus datos en tu Drive y los recupera en este móvil.") { if (!ocupado) alRecuperar() }
+    }
+    NotaAjuste("La app solo podrá ver lo que ella misma guarde, no el resto de tu Drive. Podrás corregir tus pesos en la hoja, también desde un ordenador.")
     TextButton(onClick = alVolver, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Seguir sin Drive") }
 }
 
+/** De un vistazo: si está todo guardado y desde cuándo. */
 @Composable
-private fun Opcion(titulo: String, texto: String, activa: Boolean, alPulsar: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(enabled = activa, role = Role.Button, onClick = alPulsar).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.l),
-) {
-    Column(Modifier.weight(1f)) { Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold); Suave(texto) }
-    Icon(Iconos.ChevronDer, null, tint = LocalColoresKiloTrazo.current.textoSuave)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CabeceraConectado(u: DriveUi, alCambiar: () -> Unit, alVer: () -> Unit) {
+private fun Estado(e: EstadoDrive, cuando: (Long) -> String) {
+    val alDia = e.alDia
     val c = LocalColoresKiloTrazo.current
-    Text("Se guarda en", style = MaterialTheme.typography.bodyLarge, color = c.cabeceraSuave)
-    Text(u.e.carpeta ?: "Una carpeta de tu Drive", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Espacio.xs, bottom = Espacio.xl))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.m), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        val alto = Modifier.heightIn(min = 48.dp)
-        Button(alCambiar, alto, enabled = !u.ocupado, colors = ButtonDefaults.buttonColors(containerColor = c.accion, contentColor = c.sobreTrazo)) { Text("Cambiar carpeta") }
-        if (u.e.hoja != null) Button(alVer, alto, colors = ButtonDefaults.buttonColors(containerColor = c.cabeceraAlta, contentColor = c.sobreCabecera)) { Text("Ver en Drive") }
+    val forma = MaterialTheme.shapes.medium
+    CompositionLocalProvider(LocalContentColor provides if (alDia) c.sobreTrazo else MaterialTheme.colorScheme.onSurface) {
+        Row(
+            Modifier.fillMaxWidth().then(if (alDia) Modifier.background(degradado(), forma) else Modifier.background(MaterialTheme.colorScheme.surfaceContainer, forma)).padding(Espacio.l).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.l),
+        ) {
+            Icon(if (alDia) Iconos.Check else Iconos.Nube, null, Modifier.size(32.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (alDia) "Al día" else if (e.ultima == null) "Aún no se ha guardado" else "Hay cambios por guardar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(e.ultima?.let { "Última vez: ${cuando(it).minuscula()}" } ?: "Se guardará en cuanto se pueda", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 
 @Composable
 private fun ColumnScope.Conectado(u: DriveUi, vm: DriveViewModel, alConflictos: () -> Unit, alDejar: () -> Unit) {
     val e = u.e
+    val ctx = LocalContext.current
+    var moviendo by rememberSaveable { mutableStateOf(false) }
     Decisiones(e, u.ocupado, vm, alConflictos)
-    Dato("Hoja con tus pesos", textoHoja(e, vm::cuando))
-    e.recibido?.let { Suave("Lo último que llegó de la hoja: ${textoRecibido(it)} (${vm.cuando(it.cuando).minuscula()}).") }
+    Estado(e, vm::cuando)
     if (e.avisos.isNotEmpty()) Tarjeta(fondo = LocalColoresKiloTrazo.current.avisoFondo) {
         Text(if (e.avisos.size == 1) "Una fila de la hoja no se ha tenido en cuenta" else "${e.avisos.size} filas de la hoja no se han tenido en cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         // Con los valores ocultos, tampoco se enseña lo que pone en la celda.
@@ -161,18 +143,35 @@ private fun ColumnScope.Conectado(u: DriveUi, vm: DriveViewModel, alConflictos: 
         e.avisos.take(MAX_AVISOS).forEach { Text(if (oculto) it.sinCitas() else it) }
         if (e.avisos.size > MAX_AVISOS) Text("Y ${e.avisos.size - MAX_AVISOS} más.")
     }
-    Raya()
-    Dato("Copia de cada día", e.ultimaCopia?.let { "Última copia: ${vm.cuando(it).minuscula()}. Con ella recuperas todo en un móvil nuevo." } ?: "Se guardará la primera cuando apuntes un peso.")
-    if (e.ultimaCopia != null) TextButton(vm::verCopias, enabled = !u.ocupado) { Text("Volver a una copia anterior") }
-    Raya()
-    Dato("Tu cuenta", e.cuenta.orEmpty())
-    Row(Modifier.fillMaxWidth().toggleable(e.soloWifi, role = Role.Switch, onValueChange = vm::soloWifi).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Guardar solo con wifi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Switch(e.soloWifi, onCheckedChange = null)
+    Tarjeta(relleno = false) {
+        OpcionAjuste(Iconos.Carpeta, e.carpeta ?: "Una carpeta de tu Drive", "La carpeta donde se guarda. Toca para cambiarla de sitio") { moviendo = true }
+        Linea()
+        OpcionAjuste(Iconos.Historial, "Hoja con tus pesos", e.recibido?.let { "Lo último que llegó de ella: ${textoRecibido(it)} (${vm.cuando(it.cuando).minuscula()})" } ?: "Si la corriges, cambia también aquí", alPulsar = e.hoja?.let { id -> { abrir(ctx, "https://docs.google.com/spreadsheets/d/$id") } })
+        Linea()
+        OpcionAjuste(Iconos.Descargar, "Copia de cada día", e.ultimaCopia?.let { "Última copia: ${vm.cuando(it).minuscula()}. Toca para volver a una anterior" } ?: "Se guardará la primera cuando apuntes un peso", alPulsar = e.ultimaCopia?.let { { if (!u.ocupado) vm.verCopias() } })
     }
+    Tarjeta(relleno = false) { OpcionInterruptor(Iconos.Wifi, "Guardar solo con wifi", if (e.soloWifi) "Sin wifi, espera" else "Ahora usa también los datos", e.soloWifi, vm::soloWifi) }
+    NotaAjuste("Tu cuenta: ${e.cuenta.orEmpty()}")
     BotonPrincipal(if (u.ocupado) "Guardando…" else "Guardar ahora", activo = !u.ocupado, alPulsar = vm::guardarAhora)
     TextButton(onClick = alDejar, enabled = !u.ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Dejar de usar Drive") }
+    if (moviendo) MoverCarpeta(e, { moviendo = false }, { moviendo = false; vm.conectar(elegirCarpeta = true) }) { moviendo = false; abrir(ctx, "https://drive.google.com/drive/folders/${e.carpetaId}") }
 }
+
+/** La carpeta se mueve desde Drive: la app la reconoce por su identificador, esté donde esté. */
+@Composable
+private fun MoverCarpeta(e: EstadoDrive, alCerrar: () -> Unit, alElegir: () -> Unit, alAbrir: () -> Unit) = Dialogo(
+    onDismissRequest = alCerrar,
+    title = { Text("Cambiar la carpeta de sitio") },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            Text("Muévela desde Drive, como cualquier otra. KiloTrazo la seguirá encontrando.")
+            listOf("Abre la carpeta en Drive.", "Toca los tres puntos y «Mover».", "Elige dónde la quieres.").forEachIndexed { i, t -> Text("${i + 1}. $t", color = MaterialTheme.colorScheme.onSurface) }
+            TextButton(onClick = alElegir) { Text("Usar otra carpeta mía") }
+        }
+    },
+    confirmButton = { Button(onClick = alAbrir, enabled = e.carpetaId != null) { Text("Abrir en Drive") } },
+    dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+)
 
 /** Lo que solo puede decidir la persona, siempre arriba. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -201,18 +200,6 @@ private fun Aviso(titulo: String, texto: String, botones: @Composable () -> Unit
 }
 
 @Composable
-private fun Dato(titulo: String, texto: String) = Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Suave(texto)
-}
-
-@Composable
-private fun Suave(texto: String) = Text(texto, style = MaterialTheme.typography.bodyLarge, color = LocalColoresKiloTrazo.current.textoSuave)
-
-@Composable
-private fun Raya() = HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
-
-@Composable
 private fun Copias(copias: List<CopiaDrive>, vm: DriveViewModel) {
     var elegida by rememberSaveable { mutableStateOf<String?>(null) }
     val c = copias.firstOrNull { it.id == elegida }
@@ -238,11 +225,6 @@ internal fun String.sinCitas() = replace(CITA, "")
 private fun abrir(ctx: Context, enlace: String) { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace))) } catch (e: ActivityNotFoundException) { Unit } }
 
 private fun String.minuscula() = replaceFirstChar(Char::lowercase)
-
-private fun textoHoja(e: EstadoDrive, cuando: (Long) -> String): String {
-    val hora = e.ultima?.let { cuando(it).minuscula() } ?: return "Aún no se ha guardado."
-    return if (e.pendiente || e.error != null) "Última vez: $hora. Hay cambios que se guardarán en cuanto se pueda." else "Al día. Última vez: $hora. Si la corriges allí, también cambia aquí."
-}
 
 internal fun textoRecibido(r: Recibido): String = listOfNotNull(
     r.nuevos.takeIf { it > 0 }?.let { if (it == 1) "1 peso nuevo" else "$it pesos nuevos" },

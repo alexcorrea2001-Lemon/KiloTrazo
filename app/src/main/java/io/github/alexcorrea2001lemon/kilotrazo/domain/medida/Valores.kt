@@ -44,6 +44,9 @@ fun centesimasLongitud(decimasMm: Int, u: UnidadLongitud): Long = redondear(deci
 /** 7850 → «78,5» */
 fun textoCentesimas(c: Long): String = texto(BigDecimal.valueOf(c, 2))
 
+/** Las cifras del eje de una gráfica: «72» y «73», o «72,0» y «72,5» si alguna lleva decimales. */
+fun textosEje(marcas: List<Long>): List<String> = if (marcas.all { it % 100 == 0L }) marcas.map { "${it / 100}" } else marcas.map(::textoCentesimas)
+
 /** −8 → «−0,8 %» */
 fun textoPorcentaje(porMil: Int): String = signo(porMil) + texto(BigDecimal.valueOf(abs(porMil.toLong()), 1)) + " %"
 

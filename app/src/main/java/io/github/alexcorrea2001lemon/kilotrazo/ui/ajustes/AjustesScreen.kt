@@ -1,13 +1,18 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.ajustes
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alexcorrea2001lemon.kilotrazo.BuildConfig
+import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Nube
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
 import io.github.alexcorrea2001lemon.kilotrazo.ui.nav.Rutas
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
 @Composable
@@ -33,4 +38,4 @@ fun AjustesScreen(vm: AjustesViewModel, drive: String, alVolver: () -> Unit, ir:
 }
 
 @Composable
-internal fun Linea() = HorizontalDivider(color = LocalColoresKiloTrazo.current.borde)
+internal fun Linea() = HorizontalDivider(Modifier.padding(start = 76.dp, end = Espacio.l), color = LocalColoresKiloTrazo.current.borde)

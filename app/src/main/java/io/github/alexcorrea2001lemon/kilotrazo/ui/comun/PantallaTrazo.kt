@@ -2,7 +2,6 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.comun
 
 import android.app.Activity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,10 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
@@ -65,39 +66,33 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.ColoresKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 
-/** Desde este ancho (tablet en horizontal), la cabecera va a la izquierda y la hoja a la derecha. */
+/** Desde este ancho (tablet en horizontal), lo de arriba va a la izquierda y lo de abajo a la derecha. */
 private const val ANCHO_DOS_COLUMNAS = 840
-internal val RADIO_HOJA = 32.dp
+internal val RADIO_PANEL = 32.dp
 
 /**
- * La forma de las pantallas principales: arriba, sobre azul noche, lo que se mira; abajo, en una hoja, los datos.
- * Las dos partes se desplazan juntas. La [barra], si la hay, se queda fija arriba y lleva el color del trazo.
+ * La forma de las pantallas principales: [arriba] lo que se mira y [abajo] los datos. Las dos partes se desplazan juntas.
+ * Con [conPanel], lo de abajo va sobre un panel de esquinas redondeadas que llega hasta el final.
  */
 @Composable
-fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -> Unit, hoja: @Composable ColumnScope.() -> Unit, barra: (@Composable () -> Unit)? = null) {
-    val c = LocalColoresKiloTrazo.current
-    val conHora = if (barra == null) Modifier.statusBarsPadding() else Modifier
-    val arriba: @Composable (Modifier) -> Unit = { m ->
-        CompositionLocalProvider(LocalContentColor provides c.sobreCabecera) { Column(m.background(c.cabecera).then(conHora), content = cabecera) }
+fun PantallaTrazo(relleno: PaddingValues, arriba: @Composable ColumnScope.() -> Unit, abajo: @Composable ColumnScope.() -> Unit, conPanel: Boolean = false) {
+    val fondo = MaterialTheme.colorScheme.background
+    val panel = if (conPanel) MaterialTheme.colorScheme.surfaceContainer else fondo
+    val datos: @Composable (Modifier) -> Unit = { m ->
+        Column(m.padding(horizontal = if (conPanel) Espacio.xxl else Espacio.l).padding(top = if (conPanel) Espacio.xl else 0.dp, bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = abajo)
     }
-    val abajo: @Composable (Modifier) -> Unit = { m -> CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Column(m.padding(Espacio.xxl), verticalArrangement = Arrangement.spacedBy(Espacio.xl), content = hoja) } }
     // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
     val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
-    Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding())) {
-        if (barra != null) CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) { Box(Modifier.fillMaxWidth().fondoTrazo().statusBarsPadding()) { barra() } }
-        if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
-                Box(Modifier.weight(1f).fillMaxHeight()) { abajo(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).then(conHora).then(alPie)) }
-            }
-        } else {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                arriba(Modifier.fillMaxWidth())
-                // Detrás de las esquinas redondeadas sigue la cabecera.
-                Box(Modifier.fillMaxWidth().background(c.cabecera)) {
-                    // Se pinta la forma, sin recortar: así ningún toque depende de ella.
-                    abajo(Modifier.fillMaxWidth().background(c.hoja, RoundedCornerShape(topStart = RADIO_HOJA, topEnd = RADIO_HOJA)).then(alPie))
-                }
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Box(Modifier.fillMaxSize().background(panel).padding(bottom = relleno.calculateBottomPadding())) {
+            if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1.1f).fillMaxHeight().background(fondo)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie), content = arriba) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { datos(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie)) }
+            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().background(fondo).statusBarsPadding(), content = arriba)
+                // Se pinta la forma, sin recortar: así ningún toque depende de ella. Detrás de las esquinas sigue el fondo.
+                if (conPanel) Box(Modifier.fillMaxWidth().background(fondo)) { datos(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(topStart = RADIO_PANEL, topEnd = RADIO_PANEL)).then(alPie)) }
+                else datos(Modifier.fillMaxWidth().then(alPie))
             }
         }
     }
@@ -117,50 +112,70 @@ fun Modifier.fondoTrazo(forma: Shape = RectangleShape): Modifier {
     }
 }
 
-/** Título y acciones de la cabecera. */
+/** Título y acciones de las pantallas principales. */
 @Composable
-fun BarraCabecera(titulo: @Composable RowScope.() -> Unit, acciones: @Composable RowScope.() -> Unit) = Row(
+fun BarraPrincipal(titulo: @Composable RowScope.() -> Unit, acciones: @Composable RowScope.() -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Espacio.xxl, end = Espacio.m, top = Espacio.s), verticalAlignment = Alignment.CenterVertically,
 ) { titulo(); acciones() }
 
 @Composable
-fun RowScope.TituloCabecera(texto: String) =
-    Text(texto, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+fun RowScope.TituloPrincipal(texto: String) =
+    Text(texto, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+
+/** El degradado del trazo, de lado a lado de la pieza que lo use. */
+@Composable
+fun degradado(): Brush = LocalColoresKiloTrazo.current.let { Brush.horizontalGradient(listOf(it.trazoInicio, it.trazoFin)) }
 
 /** La acción de cada pantalla, en el color del trazo. */
 @Composable
-fun BotonPrincipal(texto: String, modifier: Modifier = Modifier, activo: Boolean = true, alPulsar: () -> Unit) {
-    val c = LocalColoresKiloTrazo.current
-    Button(
-        onClick = alPulsar, enabled = activo, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp), shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = c.accion, contentColor = c.sobreTrazo),
-    ) { Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+fun BotonPrincipal(texto: String, modifier: Modifier = Modifier, activo: Boolean = true, alPulsar: () -> Unit) = Button(
+    onClick = alPulsar, enabled = activo, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).then(if (activo) Modifier.background(degradado(), CircleShape) else Modifier), shape = CircleShape,
+    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = LocalColoresKiloTrazo.current.sobreTrazo),
+) { Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+
+/** Un botón redondo que no es la acción principal. */
+@Composable
+fun BotonRedondo(icono: ImageVector, descripcion: String, activo: Boolean = true, alPulsar: () -> Unit) = FilledIconButton(
+    onClick = alPulsar, enabled = activo, shape = CircleShape, modifier = Modifier.size(56.dp),
+    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface),
+) { Icon(icono, descripcion, Modifier.size(24.dp)) }
+
+/** − y + para afinar un valor de paso en paso. */
+@Composable
+fun BotonPaso(mas: Boolean, descripcion: String, activo: Boolean = true, alPulsar: () -> Unit) = BotonRedondo(if (mas) Iconos.Mas else Iconos.Menos, descripcion, activo, alPulsar)
+
+/** Un nombre pequeño y su valor debajo. */
+@Composable
+fun DatoCorto(nombre: String, valor: String, modifier: Modifier = Modifier) = Column(modifier.semantics(mergeDescendants = true) {}) {
+    Text(nombre, style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave)
+    Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
 }
 
-/** − y + redondos, para afinar un valor de paso en paso. */
+/** Un nombre a la izquierda y su valor a la derecha. */
 @Composable
-fun BotonPaso(mas: Boolean, descripcion: String, activo: Boolean = true, alPulsar: () -> Unit) = OutlinedButton(
-    onClick = alPulsar, enabled = activo, shape = CircleShape, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(56.dp),
-    border = androidx.compose.foundation.BorderStroke(2.dp, LocalContentColor.current.copy(alpha = if (activo) 1f else 0.4f)),
-    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-) { Icon(if (mas) Iconos.Mas else Iconos.Menos, descripcion, Modifier.size(24.dp)) }
-
-/** ¿La hora y la batería van en oscuro? Claras sobre la cabecera; sobre la barra de color, como su texto; en el resto, según el tema. */
-internal fun iconosOscuros(c: ColoresKiloTrazo, conBarra: Boolean, sobreCabecera: Boolean): Boolean = when {
-    !sobreCabecera -> !c.esOscuro
-    conBarra -> c.sobreTrazo.luminance() < 0.5f
-    else -> false
+fun FilaDato(nombre: String, valor: String, detalle: String? = null) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+) {
+    val suave = LocalColoresKiloTrazo.current.textoSuave
+    Column(Modifier.weight(1f)) {
+        Text(nombre, style = MaterialTheme.typography.bodyLarge, color = suave)
+        if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = suave)
+    }
+    Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 }
 
+/** ¿La hora y la batería van en oscuro? Sobre el color del trazo, como su texto; en el resto, según el tema. */
+internal fun iconosOscuros(c: ColoresKiloTrazo, sobreTrazo: Boolean): Boolean = if (sobreTrazo) c.sobreTrazo.luminance() < 0.5f else !c.esOscuro
+
 @Composable
-fun IconosDeSistema(conBarra: Boolean, sobreCabecera: Boolean) {
+fun IconosDeSistema(sobreTrazo: Boolean) {
     val vista = LocalView.current
     val c = LocalColoresKiloTrazo.current
     if (vista.isInEditMode) return
     SideEffect {
         val ventana = (vista.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(ventana, vista).apply {
-            isAppearanceLightStatusBars = iconosOscuros(c, conBarra, sobreCabecera)
+            isAppearanceLightStatusBars = iconosOscuros(c, sobreTrazo)
             isAppearanceLightNavigationBars = !c.esOscuro
         }
     }
@@ -170,7 +185,7 @@ fun IconosDeSistema(conBarra: Boolean, sobreCabecera: Boolean) {
 @Composable
 fun NumeroGrande(texto: String, maximo: Int, modifier: Modifier = Modifier, color: Color = Color.Unspecified, alineado: Alignment = Alignment.CenterStart, alPulsar: Modifier = Modifier) {
     BoxWithConstraints(modifier, contentAlignment = alineado) {
-        val estilo = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = (-0.03).em, fontFeatureSettings = "pnum")
+        val estilo = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em, fontFeatureSettings = "pnum")
         val medidor = rememberTextMeasurer()
         val ancho = constraints.maxWidth
         val densidad = LocalDensity.current
