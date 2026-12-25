@@ -2,7 +2,7 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
-## [0.4.0] - 2026-12-24
+## [0.4.0] - 2026-12-25
 
 Tus datos, también en tu Google Drive. Solo si quieres.
 

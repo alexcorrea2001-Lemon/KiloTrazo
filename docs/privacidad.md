@@ -1,6 +1,6 @@
 # Política de privacidad de KiloTrazo
 
-_Última actualización: 24 de diciembre de 2026_
+_Última actualización: 25 de diciembre de 2026_
 
 KiloTrazo es una aplicación de código abierto para seguir tu peso.
 
