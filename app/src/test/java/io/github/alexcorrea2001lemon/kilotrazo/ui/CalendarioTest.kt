@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,20 +17,26 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexcorrea2001lemon.kilotrazo.data.ajustes.Ajustes
 import io.github.alexcorrea2001lemon.kilotrazo.data.d
+import io.github.alexcorrea2001lemon.kilotrazo.data.repo.DatosPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioScreen
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.CalendarioViewModel
+import io.github.alexcorrea2001lemon.kilotrazo.ui.calendario.PesoMes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.formulario.PanelFechaHora
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.KiloTrazoTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
@@ -58,12 +65,25 @@ class CalendarioTest : BaseUi() {
         assertNull(vm.cuando { it.elegido.fecha == d(11) }.elegido.peso)
     }
 
-    @Test fun cadaDiaLlevaSuPesoSalvoSiEstanOcultos() = runBlocking {
+    @Test fun debajoSalenLosDemasPesosDelMesQueSeVe() = runBlocking {
         conPeso(12, 78_700); conPeso(15, 78_400)
+        pesos.guardar(DatosPeso(LocalDate.of(2030, 1, 9), LocalTime.of(8, 0), 79_500)); pesos.guardar(DatosPeso(LocalDate.of(2030, 1, 20), LocalTime.of(8, 0), 79_200))
         val vm = crearVm()
-        assertEquals(mapOf(d(12) to "78,7", d(15) to "78,4"), vm.cuando().valores)
+        assertEquals("sin el del día elegido, que ya está arriba", listOf("78,7 kg"), vm.cuando().delMes.map { it.valor })
+        vm.verMes(YearMonth.of(2030, 1))
+        val enero = vm.cuando { it.mes == YearMonth.of(2030, 1) }
+        assertEquals(listOf("79,2 kg", "79,5 kg"), enero.delMes.map { it.valor })
+        assertFalse("hoy no es de enero", enero.elegidoALaVista)
+        vm.elegir(LocalDate.of(2030, 1, 9))
+        assertTrue(vm.cuando { it.elegido.fecha.monthValue == 1 }.elegidoALaVista)
+    }
+
+    @Test fun elAnioLlevaElUltimoPesoDeCadaMes() = runBlocking {
+        conPeso(12, 78_700); conPeso(15, 78_400); pesos.guardar(DatosPeso(LocalDate.of(2029, 11, 3), null, 80_000))
+        val vm = crearVm()
+        assertEquals(mapOf(YearMonth.of(2030, 3) to PesoMes("78,4", 2), YearMonth.of(2029, 11) to PesoMes("80,0", 1)), vm.cuando().porMes)
         ajustes.modoDiscreto(true)
-        assertEquals(emptyMap<LocalDate, String>(), vm.cuando { it.valores.isEmpty() }.valores)
+        assertEquals(listOf("••", "••"), vm.cuando { u -> u.porMes.values.all { it.valor == "••" } }.porMes.values.map { it.valor })
     }
 
     @Test fun unDiaFuturoNoSeElige() = runBlocking {
@@ -98,7 +118,7 @@ class CalendarioTest : BaseUi() {
         compose.onNodeWithContentDescription("Sábado 16 de marzo: día futuro").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Jueves 14 de marzo: sin peso").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Jueves 14 de marzo").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Apuntar el peso").performScrollTo().performClick()
+        compose.onNodeWithText("Apuntar").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(null to d(14), pedido)
     }
@@ -115,16 +135,28 @@ class CalendarioTest : BaseUi() {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun seSaltaAOtroAnioTocandoElMes() {
+    @Test fun alTocarElMesSeVeElAnioYSeSaltaAOtro() {
+        runBlocking { pesos.guardar(DatosPeso(LocalDate.of(2028, 7, 8), null, 80_000)) }
         val vm = crearVm()
         compose.setContent { KiloTrazoTheme(Ajustes()) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Marzo 2030").performClick()
+        compose.onNodeWithContentDescription("Abril 2030: aún no ha llegado").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Año anterior").performClick().performClick()
-        compose.onNodeWithContentDescription("Julio 2028").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Julio 2028").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Junio 2028: sin pesos").assertExists()
+        compose.onNodeWithContentDescription("Julio 2028: 80,0 kg, 1 peso").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Julio 2028").fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText("Pesos de julio").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Sábado 1 de julio: sin peso").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Sábado 1 de julio de 2028").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** En un móvil bajo o en horizontal, el mes se desplaza con lo demás: todo se alcanza. */
+    @Test @Config(qualifiers = "w700dp-h360dp-land") fun enUnaPantallaBajaSeLlegaAlFinal() {
+        runBlocking { conPeso(1, 79_600); conPeso(12, 78_700) }
+        val vm = crearVm()
+        compose.setContent { KiloTrazoTheme(Ajustes()) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) } }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Marzo 2030").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("79,6 kg", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     /** La ventana de «Fecha y hora»: el mismo calendario, con atajos. */

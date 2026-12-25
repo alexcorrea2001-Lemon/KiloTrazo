@@ -93,8 +93,8 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
     val ruta = entrada?.destination?.route
     val esPrincipal = ruta in Rutas.PRINCIPALES
     LaunchedEffect(destino) { if (destino != null) { nav.navigate(destino) { launchSingleTop = true }; alLlegar() } }
-    // El único con el color del trazo detrás de la hora.
-    val conColor = ruta == Rutas.HISTORIAL
+    // Las que llevan el color del trazo detrás de la hora.
+    val conColor = ruta == Rutas.HISTORIAL || ruta == Rutas.CALENDARIO
     IconosDeSistema(sobreTrazo = conColor && !LocalBloqueada.current)
     val apuntar = { nav.navigate(Rutas.peso()) { launchSingleTop = true } }
     // Tablet, plegable abierto o móvil en horizontal: barra lateral y contenido centrado.
@@ -109,7 +109,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
             }
         },
     ) { relleno ->
-        // En pantallas anchas, el color del Historial sigue de lado a lado, también por encima de las pestañas.
+        // En pantallas anchas, el color sigue de lado a lado, también por encima de las pestañas.
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val franja = ancha && conColor
         if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).fondoTrazo())

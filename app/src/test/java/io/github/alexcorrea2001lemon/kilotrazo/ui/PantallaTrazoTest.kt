@@ -37,18 +37,18 @@ import org.robolectric.annotation.Config
 class PantallaTrazoTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun bajarHastaElFinal(conPanel: Boolean) {
+    private fun bajarHastaElFinal() {
         compose.setContent {
             KiloTrazoTheme(Ajustes()) {
-                PantallaTrazo(PaddingValues(), arriba = { Text("Peso"); Spacer(Modifier.height(900.dp)) }, abajo = { Spacer(Modifier.height(900.dp)); Text("Final") }, conPanel = conPanel)
+                PantallaTrazo(PaddingValues(), arriba = { Text("Peso"); Spacer(Modifier.height(900.dp)) }, abajo = { Spacer(Modifier.height(900.dp)); Text("Final") })
             }
         }
         compose.onNodeWithText("Final").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun todoSeAlcanzaDeslizando() { bajarHastaElFinal(conPanel = true); compose.onNodeWithText("Peso").assertIsNotDisplayed() }
+    @Test fun todoSeAlcanzaDeslizando() { bajarHastaElFinal(); compose.onNodeWithText("Peso").assertIsNotDisplayed() }
 
-    @Test @Config(qualifiers = "w1100dp-h600dp-land-mdpi") fun enTabletCadaParteSeDeslizaSola() { bajarHastaElFinal(conPanel = false); compose.onNodeWithText("Peso").assertIsDisplayed() }
+    @Test @Config(qualifiers = "w1100dp-h600dp-land-mdpi") fun enTabletCadaParteSeDeslizaSola() { bajarHastaElFinal(); compose.onNodeWithText("Peso").assertIsDisplayed() }
 
     /** La hora y la batería: oscuras sobre el color del trazo y, en el resto, según el tema. */
     @Test fun losIconosDelMovilSeVenSobreCadaFondo() {

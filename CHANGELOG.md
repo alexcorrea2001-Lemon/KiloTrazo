@@ -6,6 +6,7 @@ Todas las versiones, de la más nueva a la más antigua.
 
 ### Cambiado
 - **Inicio:** en lugar de la gráfica, tus cuatro pesos anteriores, con las mismas fichas que el Historial. La gráfica sigue en Estadísticas.
+- **Calendario:** el mes va sobre tu color, más recogido, y se queda a la vista. Debajo, el día elegido y los demás pesos del mes. Al tocar el mes ves el año entero, con el último peso de cada uno.
 - **Estadísticas:** la media, el cambio y una barra del peso más bajo al más alto, en una sola tarjeta y sin repetir datos. Los días, semanas, meses y años caben siempre en su barra.
 - **Comparar** es ahora una fila: al tocarla ves las dos épocas en dos barras con la misma escala.
 

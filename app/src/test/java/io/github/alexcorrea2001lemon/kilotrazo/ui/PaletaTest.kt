@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.ALFA_FUTURO
 import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.ALFA_CLARA
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Acento
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Tema
@@ -39,6 +40,8 @@ class PaletaTest {
             seLee("línea", c.lineaInicio, e.background, 3f); seLee("línea", c.lineaFin, e.background, 3f)
             // Los años del Historial: el elegido, en blanco sobre la tinta; los demás, con la tinta sobre el trazo aclarado.
             seLee("año elegido", Color.White, c.sobreTrazo)
+            // El calendario, sobre el color: los días, y también los que no han llegado.
+            for (t2 in listOf(c.trazoInicio, c.trazoFin)) seLee("día futuro", c.sobreTrazo.copy(alpha = ALFA_FUTURO).compositeOver(t2), t2, 2.9f)
             for (t2 in listOf(c.trazoInicio, c.trazoFin)) seLee("otro año", c.sobreTrazo, Color.White.copy(alpha = ALFA_CLARA).compositeOver(t2))
             // La aguja se distingue de la cinta por sí misma o por su borde, y siempre de la hoja.
             for (t2 in listOf(c.trazoInicio, c.trazoFin)) assertTrue("aguja con $a en $t", maxOf(contraste(c.marcador, t2), contraste(c.marcador, c.sobreTrazo)) >= 3f)

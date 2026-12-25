@@ -13,6 +13,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,10 +90,11 @@ class CapturasTest : BaseUi() {
     private fun conDosPesos() = runBlocking { conPeso(14, 79_000); conPeso(15, 78_400); ajustes.altura(17_800) }
 
     /** [pestana]: con la barra de abajo, como en la app. */
-    private fun capturar(nombre: String, a: Ajustes, pestana: String? = null, pantalla: @Composable () -> Unit) {
+    private fun capturar(nombre: String, a: Ajustes, pestana: String? = null, antes: (() -> Unit)? = null, pantalla: @Composable () -> Unit) {
         compose.mainClock.autoAdvance = false // hay animaciones que no terminan nunca
         compose.setContent { KiloTrazoTheme(a) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { if (pestana == null) pantalla() else Column { Box(Modifier.weight(1f)) { pantalla() }; BarraPestanas(pestana, {}, {}) } } } }
         repeat(12) { compose.mainClock.advanceTimeBy(150); Thread.sleep(60) }
+        if (antes != null) { antes(); repeat(8) { compose.mainClock.advanceTimeBy(150); Thread.sleep(60) } }
         lateinit var b: Bitmap
         compose.runOnUiThread {
             // Si hay una ventana abierta desde abajo, es lo que se quiere ver.
@@ -200,6 +203,16 @@ class CapturasTest : BaseUi() {
         capturar("ye_calendario", violeta, Rutas.CALENDARIO) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) }
     }
     @Test @Config(qualifiers = "w400dp-h1200dp-xhdpi") fun estadisticasVariosAnios() { variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "T")), pesos, ajustes, reloj)); capturar("yf_estadisticas", violeta, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} } }
+    private fun calendarioDe(nombre: String, a: Ajustes, dia: Int, anio: Boolean = false) {
+        variosAnios(); val vm = crear(CalendarioViewModel(SavedStateHandle(mapOf("dia" to d(dia).toEpochDay())), pesos, ajustes, reloj))
+        capturar(nombre, a, Rutas.CALENDARIO, antes = { if (anio) compose.onNodeWithText("Marzo 2030").performClick() }) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) }
+    }
+    @Test fun calendarioSinPeso() = calendarioDe("yo_calendario_sin_peso", violeta, 15)
+    @Test fun calendarioDelAnio() = calendarioDe("yp_calendario_anio", violeta, 2, anio = true)
+    @Test fun calendarioAmarillo() = calendarioDe("yq_calendario_amarillo", oscuro.copy(acento = Acento.AMBAR), 2)
+    @Test fun calendarioAzul() = calendarioDe("yr_calendario_azul", oscuro.copy(acento = Acento.AZUL), 2)
+    @Test fun calendarioClaro() = calendarioDe("ys_calendario_claro", claro.copy(acento = Acento.LIMA), 2)
+    @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi") fun calendarioEnTablet() = calendarioDe("yt_calendario_tablet", violeta, 2)
     private fun unAnioComparado(nombre: String, a: Ajustes) {
         variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "A_2029", "comparar" to "A_2028")), pesos, ajustes, reloj)); capturar(nombre, a, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} }
     }

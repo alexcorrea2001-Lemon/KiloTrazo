@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,28 +71,24 @@ internal val RADIO_PANEL = 32.dp
 
 /**
  * La forma de las pantallas principales: [arriba] lo que se mira y [abajo] los datos. Las dos partes se desplazan juntas.
- * Con [conPanel], lo de abajo va sobre un panel de esquinas redondeadas que llega hasta el final.
  */
 @Composable
-fun PantallaTrazo(relleno: PaddingValues, arriba: @Composable ColumnScope.() -> Unit, abajo: @Composable ColumnScope.() -> Unit, conPanel: Boolean = false) {
+fun PantallaTrazo(relleno: PaddingValues, arriba: @Composable ColumnScope.() -> Unit, abajo: @Composable ColumnScope.() -> Unit) {
     val ancha = LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS
     val fondo = MaterialTheme.colorScheme.background
-    val panel = if (conPanel) MaterialTheme.colorScheme.surfaceContainer else fondo
     val datos: @Composable (Modifier) -> Unit = { m ->
-        Column(m.padding(horizontal = if (conPanel) Espacio.xxl else Espacio.l).padding(top = if (conPanel || ancha) Espacio.xl else 0.dp, bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = abajo)
+        Column(m.padding(horizontal = Espacio.l).padding(top = if (ancha) Espacio.xl else 0.dp, bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = abajo)
     }
     // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
     val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Box(Modifier.fillMaxSize().background(panel).padding(bottom = relleno.calculateBottomPadding())) {
+        Box(Modifier.fillMaxSize().background(fondo).padding(bottom = relleno.calculateBottomPadding())) {
             if (ancha) Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1.1f).fillMaxHeight().background(fondo)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie), content = arriba) }
+                Box(Modifier.weight(1.1f).fillMaxHeight()) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie), content = arriba) }
                 Box(Modifier.weight(1f).fillMaxHeight()) { datos(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie)) }
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Column(Modifier.fillMaxWidth().background(fondo).statusBarsPadding(), content = arriba)
-                // Se pinta la forma, sin recortar: así ningún toque depende de ella. Detrás de las esquinas sigue el fondo.
-                if (conPanel) Box(Modifier.fillMaxWidth().background(fondo)) { datos(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(topStart = RADIO_PANEL, topEnd = RADIO_PANEL)).then(alPie)) }
-                else datos(Modifier.fillMaxWidth().then(alPie))
+                Column(Modifier.fillMaxWidth().statusBarsPadding(), content = arriba)
+                datos(Modifier.fillMaxWidth().then(alPie))
             }
         }
     }

@@ -1,6 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.formulario
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,11 +58,11 @@ fun PanelFechaHora(fecha: LocalDate, hora: LocalTime?, hoy: LocalDate, conPeso: 
         Atajo("Hoy", fecha == hoy, Modifier.weight(1f)) { alFecha(hoy) }
         Atajo("Ayer", fecha == hoy.minusDays(1), Modifier.weight(1f)) { alFecha(hoy.minusDays(1)) }
     }
-    Calendario(fecha, hoy, conPeso, 288.dp, alFecha) { d, elegido ->
-        Box(Modifier.size(46.dp).then(if (elegido) Modifier.background(degradado(), CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+    Calendario(fecha, hoy, conPeso, alFecha) { d, elegido ->
+        Box(Modifier.size(42.dp).then(when { elegido -> Modifier.background(degradado(), CircleShape); d.esHoy -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape); else -> Modifier }), contentAlignment = Alignment.Center) {
             val tinta = if (elegido) LocalColoresKiloTrazo.current.sobreTrazo else MaterialTheme.colorScheme.onSurface
-            NumeroDia(d, tinta, fuerte = elegido)
-            if (d.conPeso) Punto(tinta.takeIf { elegido } ?: MaterialTheme.colorScheme.primary, Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
+            NumeroDia(d, if (d.futuro) LocalColoresKiloTrazo.current.textoSuave else tinta, fuerte = elegido)
+            if (d.conPeso) Punto(tinta.takeIf { elegido } ?: MaterialTheme.colorScheme.primary, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp))
         }
     }
     if (conPeso.isNotEmpty()) Row(Modifier.padding(horizontal = Espacio.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
