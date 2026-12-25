@@ -56,7 +56,7 @@ class RecorridoTest : BaseUi() {
         compose.setContent {
             when (pantalla) {
                 "peso" -> FormularioPesoScreen(form, alVolver = { pantalla = "inicio" }, alGuardar = { _, d -> ultimo = d })
-                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {}, {})
+                "inicio" -> InicioScreen(inicio, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {})
                 else -> HistorialScreen(historial, PaddingValues(), {}, {}, alBorrar = { _, d -> ultimo = d })
             }
         }

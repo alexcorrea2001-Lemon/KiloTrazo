@@ -2,7 +2,6 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.inicio
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,19 +32,22 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.seisMeses
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.BotonOjo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.DatoCorto
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EncabezadoSeccion
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.EstadoVacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroGrande
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.FichaPeso
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.FilaUi
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalPreferenciasUi
 
 @Composable
 fun InicioScreen(
-    vm: InicioViewModel, relleno: PaddingValues, alAjustes: () -> Unit, alPeso: () -> Unit, alAltura: () -> Unit, alDetalle: (String) -> Unit, alCopias: () -> Unit, alDrive: () -> Unit, alPeriodo: (Periodo) -> Unit,
+    vm: InicioViewModel, relleno: PaddingValues, alAjustes: () -> Unit, alPeso: () -> Unit, alAltura: () -> Unit, alDetalle: (String) -> Unit, alCopias: () -> Unit, alDrive: () -> Unit, alPeriodo: (Periodo) -> Unit, alHistorial: () -> Unit,
 ) {
     val u by vm.ui.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) { vm.alVolver(); onStopOrDispose {} }
@@ -59,15 +61,12 @@ fun InicioScreen(
                 IconButton(onClick = alAjustes) { Icon(Iconos.Ajustes, "Ajustes") }
             }
             if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) }
-            u.grafica?.let { g ->
-                Box(Modifier.clickable(onClickLabel = "Ver las estadísticas", onClick = verCambio)) { Grafica(g, Modifier.padding(horizontal = Espacio.xxl, vertical = Espacio.l), alto = 280.dp, interactiva = false) }
-            }
         },
         abajo = {
             when {
                 u.cargando -> FilasEsqueleto(3)
                 u.ultimo == null -> EstadoVacio(Iconos.Peso, "Apunta tu primer peso", "Solo tardas unos segundos. Tus datos se quedan en este móvil.", accion = "Apuntar peso", alPulsar = alPeso)
-                else -> Datos(u, alAltura, verCambio)
+                else -> { Datos(u, alAltura, verCambio); Anteriores(u.anteriores, alDetalle, alHistorial) }
             }
             u.avisoDrive?.let { AvisoInicio("Google Drive", it, "Ver qué pasa", alDrive) }
             if (u.avisoCopia) AvisoInicio("Guarda una copia", "Hace un mes o más que no guardas una copia. Si pierdes el móvil sin ella, perderías tus registros.", "Guardar una copia", alCopias)
@@ -75,14 +74,14 @@ fun InicioScreen(
     )
 }
 
-private const val LETRA_PESO = 124
+private const val LETRA_PESO = 128
 
 /** El último peso, en grande. Mismo color al subir y al bajar: la app no opina. */
 @Composable
 private fun UltimoPeso(u: InicioUi, alDetalle: () -> Unit) {
     val (valor, unidad) = u.ultimo.orEmpty().split(" ").let { it.first() to it.getOrElse(1) { "" } }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.m).clip(MaterialTheme.shapes.large).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(horizontal = Espacio.m, vertical = Espacio.s),
+        Modifier.fillMaxWidth().padding(horizontal = Espacio.m).clip(MaterialTheme.shapes.large).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(start = Espacio.m, end = Espacio.m, top = Espacio.l, bottom = Espacio.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.clearAndSetSemantics { contentDescription = "Último peso: ${u.ultimo}"; heading() }, verticalAlignment = Alignment.Bottom) {
@@ -98,6 +97,16 @@ private fun AvisoInicio(titulo: String, texto: String, boton: String, alPulsar: 
     Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     Text(texto)
     TextButton(onClick = alPulsar) { Text(boton) }
+}
+
+/** Los pesos de antes, con las mismas fichas que el Historial. */
+@Composable
+private fun Anteriores(l: List<FilaUi>, alDetalle: (String) -> Unit, alHistorial: () -> Unit) {
+    if (l.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(if (LocalPreferenciasUi.current.compacto) Espacio.xs else Espacio.s)) {
+        EncabezadoSeccion("Últimos pesos", Modifier.padding(start = Espacio.s), accion = "Ver todos", alPulsar = alHistorial)
+        l.forEach { f -> FichaPeso(f, { alDetalle(f.id) }) }
+    }
 }
 
 /** El cambio, el IMC y la altura. Con el texto grande, uno debajo de otro. */

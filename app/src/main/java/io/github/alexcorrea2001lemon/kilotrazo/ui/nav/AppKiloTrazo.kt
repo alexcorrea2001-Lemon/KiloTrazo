@@ -164,7 +164,7 @@ private fun NavGraphBuilder.grafo(nav: NavHostController, relleno: PaddingValues
     composable(Rutas.INICIO) {
         InicioScreen(
             hiltViewModel(), relleno, alAjustes = { nav.navigate(Rutas.AJUSTES) }, alPeso = { nav.navigate(Rutas.peso()) { launchSingleTop = true } }, alAltura = { nav.navigate(Rutas.ALTURA) },
-            alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) }, alDrive = { nav.navigate(Rutas.DRIVE) }, alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) },
+            alDetalle = { nav.navigate(Rutas.detalle(it)) }, alCopias = { nav.navigate(Rutas.DATOS) }, alDrive = { nav.navigate(Rutas.DRIVE) }, alPeriodo = { irAPestana(nav, Rutas.estadisticas(it), recordar = false) }, alHistorial = { irAPestana(nav, Rutas.HISTORIAL) },
         )
     }
     composable(Rutas.HISTORIAL) { HistorialScreen(hiltViewModel(), relleno, alPeso = { nav.navigate(Rutas.peso()) }, alDetalle = { nav.navigate(Rutas.detalle(it)) }, alBorrar = borrado) }

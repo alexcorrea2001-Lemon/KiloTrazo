@@ -11,6 +11,7 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.inicio.InicioViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -25,7 +26,7 @@ class InicioTest : BaseUi() {
     @Test fun vacio() = runBlocking {
         val u = inicio()
         assertNull(u.ultimo)
-        assertNull(u.grafica); assertNull(u.cambio)
+        assertNull(u.cambio); assertTrue(u.anteriores.isEmpty())
     }
 
     @Test fun ultimoPesoYVariacionConSuFecha() = runBlocking {
@@ -50,12 +51,16 @@ class InicioTest : BaseUi() {
 
     private suspend fun enMeses(hace: Long, gramos: Int) = pesos.guardar(DatosPeso(d(15).minusMonths(hace), LocalTime.of(8, 0), gramos))
 
-    @Test fun laGraficaCubreSeisMeses() = runBlocking {
-        enMeses(7, 82_000); enMeses(5, 81_000); enMeses(1, 80_500); conPeso(15, 78_400)
+    @Test fun losCuatroPesosDeAntesDelUltimo() = runBlocking {
+        listOf(3 to 79_600, 5 to 79_400, 8 to 79_500, 10 to 79_000, 12 to 78_700, 15 to 78_400).forEach { (n, g) -> conPeso(n, g) }
         val u = inicio()
-        assertEquals("desde el primer peso de esos seis meses", d(15).minusMonths(5)..d(15), u.grafica!!.rango)
-        assertEquals(listOf(81_000, 80_500, 78_400), u.grafica!!.tramos.map { it.valor })
-        assertEquals(CambioInicio("En 6 meses", "−2,6 kg"), u.cambio)
+        assertEquals(listOf("78,7 kg", "79,0 kg", "79,5 kg", "79,4 kg"), u.anteriores.map { it.valor })
+        assertEquals(listOf("12", "mar", "Martes", "−0,3 kg"), u.anteriores.first().let { listOf(it.dia, it.mes, it.cuando, it.diferencia) })
+    }
+
+    @Test fun loQueHaCambiadoEnSeisMeses() = runBlocking {
+        enMeses(7, 82_000); enMeses(5, 81_000); enMeses(1, 80_500); conPeso(15, 78_400)
+        assertEquals("desde el primer peso de esos seis meses", CambioInicio("En 6 meses", "−2,6 kg"), inicio().cambio)
     }
 
     @Test fun siSeEmpezoHacePocoElCambioDiceDesdeCuando() = runBlocking {
@@ -63,29 +68,19 @@ class InicioTest : BaseUi() {
         assertEquals(CambioInicio("Desde el 3 mar", "−0,6 kg"), inicio().cambio)
     }
 
-    @Test fun conUnSoloPesoEnSeisMesesNoHayGraficaNiCambio() = runBlocking {
+    @Test fun conUnSoloPesoEnSeisMesesNoSeInventaElCambio() = runBlocking {
         enMeses(9, 81_000); conPeso(15, 78_400)
-        assertEquals(null to null, inicio().let { it.grafica to it.cambio })
+        assertNull(inicio().cambio)
     }
 
     @Test fun alCambiarElDiaLaVentanaSeMueve() = runBlocking {
         enMeses(6, 81_000); enMeses(1, 80_500); conPeso(15, 78_400)
         val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj))
-        vm.ui.hasta { it.grafica?.tramos?.size == 3 }
+        vm.ui.hasta { it.cambio?.valor == "−2,6 kg" }
         reloj.fecha = d(16)
         vm.alVolver()
-        assertEquals("el de hace seis meses y un día ya no entra", 80_500, vm.ui.hasta { it.grafica?.tramos?.size == 2 }.grafica!!.tramos.first().valor)
-    }
-
-    /** Con seis meses casi vacíos, los primeros registros quedarían amontonados en una esquina. */
-    @Test fun alPrincipioLaGraficaEmpiezaEnElPrimerRegistro() = runBlocking {
-        conPeso(3, 79_000); conPeso(15, 78_400)
-        assertEquals(d(3)..d(15), inicio().grafica!!.rango)
-    }
-
-    @Test fun laGraficaCubreAlMenosUnaSemana() = runBlocking {
-        conPeso(14, 79_000); conPeso(15, 78_400)
-        assertEquals(d(9)..d(15), inicio().grafica!!.rango)
+        vm.ui.hasta { it.cambio?.valor == "−2,1 kg" } // el de hace seis meses y un día ya no entra
+        Unit
     }
 
     @Test fun elImcSaleAlPonerLaAltura() = runBlocking {

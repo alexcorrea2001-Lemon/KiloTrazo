@@ -3,7 +3,10 @@ package io.github.alexcorrea2001lemon.kilotrazo.domain.calculo
 import java.time.LocalDate
 
 /** [cambio]: último menos primero; null con un solo registro. */
-data class ResumenPeriodo(val media: Media, val minimo: Punto, val maximo: Punto, val cambio: Int?, val n: Int)
+data class ResumenPeriodo(val media: Media, val minimo: Punto, val maximo: Punto, val cambio: Int?, val n: Int) {
+    /** Dónde cae la media entre el más bajo (0) y el más alto (1); null si son iguales. */
+    val sitioMedia: Float? get() = (maximo.valor - minimo.valor).takeIf { it > 0 }?.let { (media.valor - minimo.valor).toFloat() / it }
+}
 
 /** null si no hay registros en el rango. Si el mínimo o el máximo se repite, se da el más reciente. */
 fun resumir(puntos: List<Punto>, r: ClosedRange<LocalDate>): ResumenPeriodo? {
@@ -30,9 +33,17 @@ fun desdeInicio(puntos: List<Punto>): DesdeInicio? {
     return DesdeInicio(a, b, dif, dividir(dif * 1_000L, a.valor.toLong()).toInt())
 }
 
-/** Solo si hay registro ayer y hoy. */
-fun respectoAyer(puntos: List<Punto>, hoy: LocalDate): Int? {
-    val h = puntos.firstOrNull { it.fecha == hoy } ?: return null
-    val a = puntos.firstOrNull { it.fecha == hoy.minusDays(1) } ?: return null
-    return h.valor - a.valor
+/** De dónde a dónde va una época en su barra, y dónde cae su media, de 0 a 1. */
+data class Tira(val desde: Float, val media: Float, val hasta: Float)
+
+private const val MARGEN = 0.1f
+
+/** Las dos épocas que se comparan, con la misma escala y un poco de aire a los lados. */
+fun tiras(a: ResumenPeriodo, b: ResumenPeriodo): Pair<Tira, Tira> {
+    val desde = minOf(a.minimo.valor, b.minimo.valor)
+    val ancho = maxOf(a.maximo.valor, b.maximo.valor) - desde
+    val aire = (ancho * MARGEN).coerceAtLeast(1f)
+    fun sitio(v: Int) = (v - desde + aire) / (ancho + aire * 2)
+    fun tira(r: ResumenPeriodo) = Tira(sitio(r.minimo.valor), sitio(r.media.valor), sitio(r.maximo.valor))
+    return tira(a) to tira(b)
 }

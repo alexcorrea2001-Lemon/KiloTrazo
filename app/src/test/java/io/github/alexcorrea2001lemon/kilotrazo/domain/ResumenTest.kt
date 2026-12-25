@@ -2,13 +2,14 @@ package io.github.alexcorrea2001lemon.kilotrazo.domain
 
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.DesdeInicio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Tira
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.desdeInicio
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.respectoAyer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
-import java.time.LocalDate
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.tiras
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class ResumenTest {
     private fun d(n: Int) = LocalDate.of(2030, 3, n)
@@ -41,9 +42,19 @@ class ResumenTest {
 
     @Test fun desdeElInicio() = assertEquals(DesdeInicio(Punto(d(4), 79_000), Punto(d(15), 78_400), -600, -8), desdeInicio(p))
 
-    @Test fun respectoAyerNecesitaLosDosDias() {
-        assertNull(respectoAyer(p, d(15)))
-        assertNull(respectoAyer(p, d(16)))
-        assertEquals(-300, respectoAyer(p + Punto(d(14), 78_700), d(15)))
+    @Test fun dondeCaeLaMediaEntreElMasBajoYElMasAlto() {
+        assertEquals(0.5f, resumir(listOf(Punto(d(1), 78_000), Punto(d(2), 80_000)), d(1)..d(31))!!.sitioMedia)
+        assertEquals("78 725 entre 78 400 y 79 000", 0.5417f, resumir(p, d(1)..d(31))!!.sitioMedia!!, 0.001f)
+        assertNull("todos iguales o uno solo: no hay barra", resumir(p.take(1), d(1)..d(31))!!.sitioMedia)
+    }
+
+    /** Las dos barras comparten escala: si no, no se podrían comparar a ojo. */
+    @Test fun lasDosEpocasSeDibujanConLaMismaEscala() {
+        val a = resumir(listOf(Punto(d(1), 70_000), Punto(d(2), 74_000)), d(1)..d(31))!!
+        val b = resumir(listOf(Punto(d(1), 76_000), Punto(d(2), 80_000)), d(1)..d(31))!!
+        val (x, y) = tiras(a, b) // de 70 000 a 80 000, con 1 000 de margen a cada lado
+        listOf(1f / 12 to x.desde, 3f / 12 to x.media, 5f / 12 to x.hasta, 7f / 12 to y.desde, 9f / 12 to y.media, 11f / 12 to y.hasta).forEach { (e, z) -> assertEquals(e, z, 0.001f) }
+        val igual = resumir(p.take(1), d(1)..d(31))!!
+        assertEquals("un solo peso en los dos sitios", Tira(0.5f, 0.5f, 0.5f), tiras(igual, igual).first)
     }
 }

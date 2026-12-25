@@ -8,21 +8,20 @@ import io.github.alexcorrea2001lemon.kilotrazo.data.copia.convieneCopia
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.EstadoDrive
 import io.github.alexcorrea2001lemon.kilotrazo.data.drive.Sincronizador
 import io.github.alexcorrea2001lemon.kilotrazo.data.repo.PesosRepo
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Agrupacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.seisMeses
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ventanaInicio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.construirHistorial
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaBreve
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoFecha
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoVariacion
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.formato
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.DatosGrafica
-import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.datosGrafica
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.FilaUi
+import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.aFila
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,8 +49,8 @@ data class InicioUi(
     val imc: String? = null,
     val altura: String? = null,
     val cambio: CambioInicio? = null,
-    /** Los últimos seis meses, desde el primer registro que haya en ellos; null con menos de dos registros. */
-    val grafica: DatosGrafica? = null,
+    /** Los pesos de antes del último, del más reciente al más antiguo. */
+    val anteriores: List<FilaUi> = emptyList(),
     val hoy: LocalDate = LocalDate.ofEpochDay(0),
     val primerRegistro: LocalDate? = null,
     /** Hace un mes o más que no se guarda una copia (o nunca se ha hecho). */
@@ -76,7 +75,6 @@ class InicioViewModel @Inject constructor(
         val ultimo = ps.firstOrNull()
         val anterior = ps.getOrNull(1)
         val puntos = ps.map { Punto(it.fecha, it.gramos) }
-        val dentro = datosGrafica(puntos, ventanaInicio(ps.map { it.fecha }, hoy), Agrupacion.DIA, TIPO_PESO, f, hoy)
         InicioUi(
             cargando = false,
             ultimoId = ultimo?.id,
@@ -86,7 +84,7 @@ class InicioViewModel @Inject constructor(
             imc = a.altura?.let { h -> ultimo?.let { f.imc(imcMilesimas(it.gramos, h)) } },
             altura = a.altura?.let(f::altura),
             cambio = resumir(puntos, seisMeses(hoy))?.cambio?.let { CambioInicio(tituloCambio(ps.last().fecha, hoy), f.diferencia(TIPO_PESO, it)) },
-            grafica = dentro.takeIf { it.tramos.size > 1 },
+            anteriores = construirHistorial(ps, emptyList(), emptyList()).asReversed().drop(1).take(ANTERIORES).map { it.aFila(f, hoy) },
             hoy = hoy,
             primerRegistro = ps.lastOrNull()?.fecha,
         )
@@ -103,6 +101,8 @@ class InicioViewModel @Inject constructor(
     private fun tituloCambio(primero: LocalDate, hoy: LocalDate) = if (primero <= seisMeses(hoy).start) "En 6 meses" else "Desde el ${fechaBreve(primero, hoy)}"
 }
 
+/** Cuántos pesos anteriores se ven en Inicio: los que caben sin deslizar. */
+private const val ANTERIORES = 4
 private const val DIAS_SIN_GUARDAR = 3L
 
 /** Un fallo suelto no se cuenta: se arregla solo. [dias]: desde la última vez que se guardó bien. */

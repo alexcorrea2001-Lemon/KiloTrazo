@@ -12,21 +12,21 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Periodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Punto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ResumenPeriodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.TIPO_IMC
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.Tira
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.aTexto
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.agrupacionesPara
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.anterior
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.clase
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.convertir
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.desdeInicio
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.diferencia
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.imcMilesimas
+import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.media
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.periodoDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.respectoAyer
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.resumir
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.siguiente
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.TIPO_PESO
+import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaBreve
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.fechaCorta
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.textoPeriodo
 import io.github.alexcorrea2001lemon.kilotrazo.domain.reloj.Reloj
@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
@@ -49,11 +50,15 @@ data class ResumenUi(
     val media: String, val minimo: String, val minimoFecha: String, val maximo: String, val maximoFecha: String,
     /** null con un solo registro. */
     val cambio: String?, val registros: Int,
+    /** El [cambio] en tanto por ciento. */
+    val porcentaje: String? = null,
+    /** Dónde cae la media entre el mínimo (0) y el máximo (1); null si son iguales. */
+    val sitioMedia: Float? = null,
 )
 
-/** [otro] y [diferenciaMedia] son null si ese periodo (o el que se mira) no tiene registros. */
-data class ComparacionUi(val periodo: Periodo, val titulo: String, val otro: ResumenUi?, val diferenciaMedia: String?, val elegido: Boolean)
-data class GlobalUi(val desdeInicio: String, val porcentaje: String, val primeraFecha: String, val respectoAyer: String?)
+/** [otro], [diferenciaMedia] y [tiras] (la época que se mira y la otra) son null si alguna de las dos no tiene registros. */
+data class ComparacionUi(val periodo: Periodo, val titulo: String, val otro: ResumenUi?, val diferenciaMedia: String?, val tiras: Pair<Tira, Tira>?)
+data class GlobalUi(val desdeInicio: String, val porcentaje: String, val primeraFecha: String, val ultimaFecha: String)
 
 data class EstadisticasUi(
     val cargando: Boolean = true,
@@ -66,7 +71,11 @@ data class EstadisticasUi(
     val agrupaciones: List<Agrupacion> = emptyList(),
     val grafica: DatosGrafica? = null,
     val resumen: ResumenUi? = null,
+    /** null mientras no se pida. */
     val comparado: ComparacionUi? = null,
+    /** Con qué se compara si no se elige otra cosa; null en «Todo». */
+    val sugerido: Periodo? = null,
+    /** null en «Todo»: sería repetir el resumen. */
     val global: GlobalUi? = null,
     val hayAnterior: Boolean = false,
     val haySiguiente: Boolean = false,
@@ -75,7 +84,7 @@ data class EstadisticasUi(
     val hoy: LocalDate = LocalDate.ofEpochDay(0),
 )
 
-/** Lo que ha elegido la persona. Todo null: el mes de hoy, comparado con el anterior. */
+/** Lo que ha elegido la persona. Todo null: el mes de hoy, sin comparar. */
 private data class Eleccion(val tipo: String?, val periodo: Periodo?, val agrupacion: Agrupacion?, val comparar: Periodo?)
 
 @HiltViewModel
@@ -113,7 +122,8 @@ class EstadisticasViewModel @Inject constructor(
         val agrupaciones = agrupacionesPara(visible)
         val agrupacion = e.agrupacion?.takeIf { it in agrupaciones } ?: agrupacionPara(visible)
         val resumen = resumir(puntos, rango)
-        val otro = e.comparar?.takeIf { it != periodo } ?: periodo.anterior()
+        // Si al moverse se llega al mismo con el que se comparaba, se pasa al de antes.
+        val otro = e.comparar?.let { c -> c.takeIf { it != periodo } ?: periodo.anterior() }
         return EstadisticasUi(
             cargando = false,
             tipos = series.map { it.id to it.nombre },
@@ -123,17 +133,18 @@ class EstadisticasViewModel @Inject constructor(
             agrupacion = agrupacion,
             agrupaciones = agrupaciones,
             grafica = datosGrafica(puntos, rango, agrupacion, serie.id, f, hoy),
-            resumen = resumen?.aUi(serie.id, f),
+            resumen = resumen?.aUi(serie.id, f, hoy, desdeInicio(puntos.filter { it.fecha in rango })?.porMil),
             comparado = otro?.let {
                 val r = resumir(puntos, it.rango(primero, hoy))
                 ComparacionUi(
-                    it, textoPeriodo(it, hoy), r?.aUi(serie.id, f),
+                    it, textoPeriodo(it, hoy), r?.aUi(serie.id, f, hoy),
                     if (r != null && resumen != null) f.diferenciaMedia(serie.id, diferencia(resumen.media, r.media)) else null,
-                    elegido = it == e.comparar,
+                    if (r != null && resumen != null) tiras(resumen, r) else null,
                 )
             },
-            global = desdeInicio(puntos)?.let { g ->
-                GlobalUi(f.diferencia(serie.id, g.diferencia), f.porcentaje(g.porMil), fechaCorta(g.primero.fecha), respectoAyer(puntos, hoy)?.let { f.diferencia(serie.id, it) })
+            sugerido = periodo.anterior(),
+            global = desdeInicio(puntos)?.takeIf { periodo != Periodo.Todo }?.let { g ->
+                GlobalUi(f.diferencia(serie.id, g.diferencia), f.porcentaje(g.porMil), fechaCorta(g.primero.fecha), fechaCorta(g.ultimo.fecha))
             },
             hayAnterior = periodo.anterior()?.let { it.rango(primero, hoy).endInclusive >= primero } ?: false,
             haySiguiente = periodo.siguiente(hoy) != null,
@@ -142,9 +153,9 @@ class EstadisticasViewModel @Inject constructor(
         )
     }
 
-    private fun ResumenPeriodo.aUi(tipo: String, f: Formato) = ResumenUi(
-        f.media(tipo, media.valor), f.valor(tipo, minimo.valor), fechaCorta(minimo.fecha), f.valor(tipo, maximo.valor), fechaCorta(maximo.fecha),
-        cambio?.let { f.diferencia(tipo, it) }, n,
+    private fun ResumenPeriodo.aUi(tipo: String, f: Formato, hoy: LocalDate, porMil: Int? = null) = ResumenUi(
+        f.media(tipo, media.valor), f.valor(tipo, minimo.valor), fechaBreve(minimo.fecha, hoy), f.valor(tipo, maximo.valor), fechaBreve(maximo.fecha, hoy),
+        cambio?.let { f.diferencia(tipo, it) }, n, porMil?.let(f::porcentaje), sitioMedia,
     )
 
     private fun mesDeHoy(hoy: LocalDate) = Periodo.Mes(YearMonth.from(hoy))
@@ -155,7 +166,7 @@ class EstadisticasViewModel @Inject constructor(
     fun periodo(p: Periodo) = elegir(if (p.clase == periodoActual.clase) eleccion.value.copy(periodo = p) else eleccion.value.copy(periodo = p, agrupacion = null, comparar = null))
     fun clase(c: ClasePeriodo) { if (c != periodoActual.clase) periodo(periodoActual.convertir(c, ui.value.primero, hoy.value)) }
     fun agrupar(a: Agrupacion?) = elegir(eleccion.value.copy(agrupacion = a))
-    /** null: con el anterior. */
+    /** null: dejar de comparar. */
     fun compararCon(p: Periodo?) = elegir(eleccion.value.copy(comparar = p))
 
     /** Al anterior (−1) o al siguiente (1), sin salirse de los registros ni de hoy. */

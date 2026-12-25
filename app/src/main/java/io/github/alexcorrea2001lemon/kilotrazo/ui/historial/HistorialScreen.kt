@@ -6,7 +6,6 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,15 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -208,43 +204,16 @@ private fun FilaBorrable(f: FilaUi, alPulsar: () -> Unit, alBorrar: () -> Unit) 
             estado.reset()
         }
     }
-    val forma = MaterialTheme.shapes.medium
     SwipeToDismissBox(
         estado, enableDismissFromStartToEnd = false,
         backgroundContent = {
             Row(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest, forma).padding(horizontal = Espacio.xl),
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium).padding(horizontal = Espacio.xl),
                 horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
             ) { Icon(Iconos.Papelera, null, Modifier.size(24.dp)) }
         },
     ) {
-        val compacto = LocalPreferenciasUi.current.compacto
-        val grande = LocalDensity.current.fontScale > 1.3f
-        val suave = LocalColoresKiloTrazo.current.textoSuave
-        Row(
-            Modifier.fillMaxWidth().clip(forma).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = alPulsar)
-                .heightIn(min = if (compacto) 52.dp else 64.dp).padding(start = Espacio.s, end = Espacio.l, top = Espacio.xs, bottom = Espacio.xs)
-                .semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction("Borrar") { alBorrar(); true }) },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            Column(
-                Modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHighest).widthIn(min = 48.dp).heightIn(min = if (compacto) 42.dp else 48.dp).padding(horizontal = Espacio.xs),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Text(f.dia, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(f.mes, style = MaterialTheme.typography.labelMedium, color = suave)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(f.cuando, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (f.notas.isNotBlank()) Text(f.notas, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = suave)
-            }
-            val cambio: @Composable () -> Unit = { if (f.diferencia != null) Text(f.diferencia, style = MaterialTheme.typography.bodyMedium, color = suave, maxLines = 1) }
-            if (!grande) cambio()
-            Column(horizontalAlignment = Alignment.End) {
-                Text(f.valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                if (grande) cambio()
-            }
-        }
+        FichaPeso(f, alPulsar, alBorrar)
     }
 }
 

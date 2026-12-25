@@ -42,16 +42,9 @@ fun Periodo.enCurso(hoy: LocalDate): Boolean = when (this) {
 }
 
 private const val MESES_INICIO = 6L
-private const val DIAS_MINIMOS = 7L
 
 /** Los seis meses que se miran en Inicio. */
 fun seisMeses(hoy: LocalDate): ClosedRange<LocalDate> = hoy.minusMonths(MESES_INICIO)..hoy
-
-/** De esos seis meses, desde el primer peso y al menos una semana: así la gráfica no empieza con un hueco. */
-fun ventanaInicio(fechas: List<LocalDate>, hoy: LocalDate): ClosedRange<LocalDate> {
-    val primera = fechas.filter { it in seisMeses(hoy) }.minOrNull() ?: hoy
-    return minOf(primera, hoy.minusDays(DIAS_MINIMOS - 1))..hoy
-}
 
 /** Hasta tres meses, cada día; hasta dos años, medias semanales; más, medias mensuales. */
 fun agrupacionPara(r: ClosedRange<LocalDate>): Agrupacion = when (ChronoUnit.DAYS.between(r.start, r.endInclusive) + 1) {

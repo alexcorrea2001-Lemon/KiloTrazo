@@ -40,6 +40,7 @@ object Iconos {
     val Filtro by lazy { trazo("filtro", "M3 5h18l-7 8v6l-4 2v-8z") }
     val Nube by lazy { trazo("nube", "M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z") }
     val Carpeta by lazy { trazo("carpeta", "M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z") }
+    val Comparar by lazy { trazo("comparar", "M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4") }
     val FlechaAbajo by lazy { trazo("flecha_abajo", "M12 5v14M5 12l7 7 7-7", grosor = 2f) }
     val Arrastrar by lazy { trazo("arrastrar", "M5 9h14M5 15h14", grosor = 2f) }
     val Nota by lazy { trazo("nota", "M5 4h14v11l-5 5H5zM14 20v-5h5M8 9h8M8 13h5") }

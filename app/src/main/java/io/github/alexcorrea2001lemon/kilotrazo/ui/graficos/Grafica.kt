@@ -84,10 +84,10 @@ private data class Tintas(val inicio: Color, val fin: Color, val rejilla: Color,
 
 /**
  * Evolución de un solo dato. El eje se ajusta a los registros (no parte de cero) y la línea usa siempre el mismo color:
- * la app no opina sobre si sube o baja. Con [interactiva], tocar o deslizar enseña el valor exacto y su fecha.
+ * la app no opina sobre si sube o baja. Al tocar o deslizar se ve el valor exacto y su fecha.
  */
 @Composable
-fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, interactiva: Boolean = true) {
+fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp) {
     val c = LocalColoresKiloTrazo.current
     val suave = c.textoSuave
     if (d.tramos.isEmpty()) {
@@ -102,7 +102,7 @@ fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, i
     LaunchedEffect(d.tramos, d.rango) { avance.snapTo(0f); avance.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
     // Lo que se ha medido al dibujar: hace falta para saber qué punto se toca.
     val zona = remember { Zona() }
-    val gestos = if (!interactiva) Modifier else Modifier
+    val gestos = Modifier
         .pointerInput(d) { detectTapGestures { elegido = tramoCercano(zona.aFraccion(it.x), d) } }
         // Solo en horizontal: deslizar hacia arriba o abajo sigue moviendo la pantalla.
         .pointerInput(d) { detectHorizontalDragGestures { cambio, _ -> elegido = tramoCercano(zona.aFraccion(cambio.position.x), d); cambio.consume() } }
@@ -117,7 +117,7 @@ fun Grafica(d: DatosGrafica, modifier: Modifier = Modifier, alto: Dp = 200.dp, i
         Spacer(
             Modifier.fillMaxWidth().height(alto).testTag("lienzo").semantics { contentDescription = descripcion(d) }.then(gestos)
                 .drawWithCache {
-                    val dibujo = preparar(d, tintas, medidor, estilo, zona, sitioTexto = if (interactiva) ALTO_ELEGIDO.toPx() else 0f)
+                    val dibujo = preparar(d, tintas, medidor, estilo, zona, sitioTexto = ALTO_ELEGIDO.toPx())
                     onDrawBehind {
                         dibujo.fondo.forEach { it() }
                         clipRect(right = size.width * avance.value) { dibujo.linea(this) }

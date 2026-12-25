@@ -105,19 +105,19 @@ class CapturasTest : BaseUi() {
         File("build/capturas").apply { mkdirs() }.resolve("$nombre.webp").outputStream().use { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, it) }
     }
 
-    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar(nombre, a, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    private fun inicio(nombre: String, a: Ajustes) { datos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar(nombre, a, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) } }
 
     @Test fun inicioOscuro() = inicio("1_inicio_oscuro", oscuro)
     @Test fun inicioConDosPesos() {
-        conDosPesos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_dos_pesos", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
+        conDosPesos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_dos_pesos", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) }
     }
     @Test fun inicioDosDiasDespues() {
         runBlocking { conPeso(12, 79_000); conPeso(14, 78_400); ajustes.altura(17_800) }
-        val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_desde_el_martes", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
+        val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_desde_el_martes", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) }
     }
     @Test fun inicioClaro() = inicio("2_inicio_claro", claro)
     @Test fun inicioConTextoMuyGrande() = inicio("3_inicio_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
-    @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
+    @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) } }
     @Test fun peso() { datos(); reloj.fecha = d(16); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("5_apuntar_peso", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
     @Test fun pesoConTextoMuyGrande() { datos(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("6_apuntar_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
     @Test fun historial() { datos(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("7_historial", oscuro, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
@@ -171,7 +171,7 @@ class CapturasTest : BaseUi() {
     @Test fun conflictos() { val vm = conDrive(::conLios); capturar("v_conflictos", oscuro) { ConflictosScreen(vm, {}) } }
     @Test fun ajustesLista() { val vm = crear(AjustesViewModel(ajustes)); capturar("w_ajustes", oscuro) { AjustesScreen(vm, "Al día", {}, {}) } }
     @Test fun inicioConAvisoDeDrive() {
-        conDrive(::conLios); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("x_inicio_aviso_drive", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
+        conDrive(::conLios); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("x_inicio_aviso_drive", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) }
     }
     @Test fun inicioAmoled() = inicio("k_inicio_amoled", oscuro.copy(tema = Tema.AMOLED, acento = Acento.TURQUESA))
     @Test fun inicioOculto() { runBlocking { ajustes.modoDiscreto(true) }; inicio("n_inicio_oculto", claro) }
@@ -180,16 +180,16 @@ class CapturasTest : BaseUi() {
         val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("o_peso_oculto", oscuro) { FormularioPesoScreen(vm, {}, { _, _ -> }) }
     }
 
-    /** Casi cuatro años pesándose más o menos una vez al mes: así usa la app mucha gente. Con el azul en vez del coral. */
-    private val azul = oscuro.copy(acento = Acento.CIAN)
+    /** Casi cuatro años pesándose más o menos una vez al mes: así usa la app mucha gente. En violeta en vez del coral. */
+    private val violeta = oscuro.copy(acento = Acento.VIOLETA)
     private fun variosAnios() = runBlocking {
         val g = listOf(753, 756, 751, 748, 752, 747, 744, 746, 741, 743, 738, 735, 739, 736, 733, 737, 732, 734, 729, 731, 726, 728, 727, 724)
         g.forEachIndexed { i, x -> val hace = 40L - i * 40 / 24; pesos.guardar(DatosPeso(d(9).minusMonths(hace), LocalTime.of(9, 5), x * 100)) }
         pesos.guardar(DatosPeso(d(2), LocalTime.of(9, 12), 72_300, "Antes de desayunar"))
         ajustes.altura(17_200)
     }
-    @Test fun inicioVariosAnios() { variosAnios(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("ya_inicio", azul, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
-    @Test fun historialVariosAnios() { variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("yb_historial", azul, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
+    @Test fun inicioVariosAnios() { variosAnios(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("ya_inicio", violeta, Rutas.INICIO) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}, {}) } }
+    @Test fun historialVariosAnios() { variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("yb_historial", violeta, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
     @Test fun historialBuscando() {
         variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); vm.filtrar { it.copy(texto = "desayunar") }
         capturar("yc_historial_buscar", claro, Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) }
@@ -197,28 +197,33 @@ class CapturasTest : BaseUi() {
     @Test fun historialConTextoMuyGrande() { variosAnios(); val vm = crear(HistorialViewModel(pesos, ajustes, reloj)); capturar("yd_historial_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE), Rutas.HISTORIAL) { HistorialScreen(vm, PaddingValues(), {}, {}, { _, _ -> }) } }
     @Test fun calendarioVariosAnios() {
         variosAnios(); val vm = crear(CalendarioViewModel(SavedStateHandle(mapOf("dia" to d(2).toEpochDay())), pesos, ajustes, reloj))
-        capturar("ye_calendario", azul, Rutas.CALENDARIO) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) }
+        capturar("ye_calendario", violeta, Rutas.CALENDARIO) { CalendarioScreen(vm, PaddingValues(), { _, _ -> }, {}) }
     }
-    @Test @Config(qualifiers = "w400dp-h1200dp-xhdpi") fun estadisticasVariosAnios() { variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "T")), pesos, ajustes, reloj)); capturar("yf_estadisticas", azul, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} } }
+    @Test @Config(qualifiers = "w400dp-h1200dp-xhdpi") fun estadisticasVariosAnios() { variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "T")), pesos, ajustes, reloj)); capturar("yf_estadisticas", violeta, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} } }
+    private fun unAnioComparado(nombre: String, a: Ajustes) {
+        variosAnios(); val vm = crear(EstadisticasViewModel(SavedStateHandle(mapOf("periodo" to "A_2029", "comparar" to "A_2028")), pesos, ajustes, reloj)); capturar(nombre, a, Rutas.ESTADISTICAS) { EstadisticasScreen(vm, PaddingValues()) {} }
+    }
+    @Test @Config(qualifiers = "w400dp-h1200dp-xhdpi") fun estadisticasComparando() = unAnioComparado("ym_estadisticas_comparar", violeta)
+    @Test @Config(qualifiers = "w400dp-h1500dp-xhdpi") fun estadisticasComparandoConTextoMuyGrande() = unAnioComparado("yn_estadisticas_comparar_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
     private fun unPeso(nombre: String, a: Ajustes, antes: suspend () -> Unit = {}) {
         variosAnios(); val id = runBlocking { antes(); pesos.enFecha(d(2))!!.id }
         val vm = crear(DetalleViewModel(SavedStateHandle(mapOf("id" to id)), pesos, ajustes, reloj)); capturar(nombre, a) { DetalleScreen(vm, {}, {}, { _, _ -> }) }
     }
-    @Test fun unPesoEnLaCinta() = unPeso("yg_un_peso", azul)
+    @Test fun unPesoEnLaCinta() = unPeso("yg_un_peso", violeta)
     @Test fun unPesoCorregidoConTextoMuyGrande() = unPeso("yh_un_peso_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE)) { pesos.guardar(DatosPeso(d(2), LocalTime.of(9, 12), 72_500), pesos.enFecha(d(2))!!.id) }
     @Test fun unPesoOculto() = unPeso("yi_un_peso_oculto", oscuro) { ajustes.modoDiscreto(true) }
-    @Test fun apuntarAzul() { variosAnios(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("yj_apuntar", azul) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
-    @Test fun fechaYHora() = capturar("yk_fecha_y_hora", azul) { PanelFechaHora(d(15), LocalTime.of(8, 12), d(15), setOf(d(2), d(9)), {}, {}, {}) }
-    @Test fun driveAzul() { val vm = conDrive(); capturar("yl_drive", azul) { DriveScreen(vm, {}, {}) } }
+    @Test fun apuntarVioleta() { variosAnios(); val vm = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj)); capturar("yj_apuntar", violeta) { FormularioPesoScreen(vm, {}, { _, _ -> }) } }
+    @Test fun fechaYHora() = capturar("yk_fecha_y_hora", violeta) { PanelFechaHora(d(15), LocalTime.of(8, 12), d(15), setOf(d(2), d(9)), {}, {}, {}) }
+    @Test fun driveVioleta() { val vm = conDrive(); capturar("yl_drive", violeta) { DriveScreen(vm, {}, {}) } }
 
     /** Un registro, todos iguales y un hueco en medio, con la letra más grande que admite el móvil. */
     @Test @Config(qualifiers = "w360dp-h900dp-xhdpi", fontScale = 2f) fun graficasRaras() {
         fun g(vararg p: Pair<Int, Int>) = datosGrafica(p.map { Punto(d(it.first), it.second) }, d(1).minusDays(20)..d(15), Agrupacion.DIA, TIPO_PESO, Formato(), d(15))
         capturar("l_graficas_raras", claro) {
             androidx.compose.foundation.layout.Column {
-                Grafica(g(15 to 78_400), alto = 160.dp, interactiva = false)
-                Grafica(g(1 to 78_400, 5 to 78_400, 9 to 78_400), alto = 160.dp, interactiva = false)
-                Grafica(g(1 to 79_000, 2 to 78_800, 15 to 78_400), alto = 160.dp, interactiva = false)
+                Grafica(g(15 to 78_400), alto = 160.dp)
+                Grafica(g(1 to 78_400, 5 to 78_400, 9 to 78_400), alto = 160.dp)
+                Grafica(g(1 to 79_000, 2 to 78_800, 15 to 78_400), alto = 160.dp)
             }
         }
     }

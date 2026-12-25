@@ -53,24 +53,36 @@ class EstadisticasTest : BaseUi() {
     @Test fun resumenDelMes() = runBlocking {
         datos()
         val r = crearVm().cuando().resumen!!
-        assertEquals(listOf("78,7 kg", "78,4 kg", "15 mar 2030", "79,0 kg", "4 mar 2030", "−0,6 kg", 4), listOf(r.media, r.minimo, r.minimoFecha, r.maximo, r.maximoFecha, r.cambio, r.registros))
+        assertEquals(listOf("78,7 kg", "78,4 kg", "15 mar", "79,0 kg", "4 mar", "−0,6 kg", "−0,8 %", 4), listOf(r.media, r.minimo, r.minimoFecha, r.maximo, r.maximoFecha, r.cambio, r.porcentaje, r.registros))
     }
 
-    @Test fun seComparaConElAnteriorSalvoQueSeElijaOtro() = runBlocking {
+    @Test fun soloSeComparaSiSePide() = runBlocking {
         datos()
         val vm = crearVm()
-        assertEquals(listOf("Febrero 2030", "−1,3 kg"), vm.cuando().comparado!!.let { listOf(it.titulo, it.diferenciaMedia) })
+        assertEquals(null to febrero, vm.cuando().let { it.comparado to it.sugerido })
+        vm.compararCon(febrero)
+        val c = vm.cuando { it.comparado != null }.comparado!!
+        assertEquals(listOf("Febrero 2030", "−1,3 kg"), listOf(c.titulo, c.diferenciaMedia))
+        assertTrue("80,0 queda a la derecha de todo marzo", c.tiras!!.second.desde > c.tiras!!.first.hasta)
         vm.compararCon(Periodo.Semana(d(4)))
         assertEquals("−0,2 kg", vm.cuando { it.comparado?.titulo == "Del 4 al 10 de marzo" }.comparado!!.diferenciaMedia) // 78 725 − 78 900
         vm.compararCon(null)
-        assertEquals("−1,3 kg", vm.cuando { it.comparado?.titulo == "Febrero 2030" }.comparado!!.diferenciaMedia)
+        vm.cuando { it.comparado == null }
+        Unit
+    }
+
+    @Test fun nuncaSeComparaUnMesConsigoMismo() = runBlocking {
+        datos()
+        val vm = crearVm(); vm.compararCon(febrero); vm.cuando { it.comparado != null }
+        vm.mover(-1)
+        assertEquals("Enero 2030", vm.cuando { it.periodo == febrero }.comparado!!.titulo)
     }
 
     @Test fun compararConUnPeriodoVacioNoInventaNada() = runBlocking {
         conPeso(15, 78_400)
-        val c = crearVm().cuando().comparado!!
-        assertNull(c.otro)
-        assertNull(c.diferenciaMedia)
+        val vm = crearVm(); vm.compararCon(febrero)
+        val c = vm.cuando { it.comparado != null }.comparado!!
+        assertNull(c.otro); assertNull(c.diferenciaMedia); assertNull(c.tiras)
     }
 
     @Test fun moverNoPasaDeHoyNiDelPrimerRegistro() = runBlocking {
@@ -99,9 +111,10 @@ class EstadisticasTest : BaseUi() {
         datos()
         val vm = crearVm()
         val g = vm.cuando().global!!
-        assertEquals(listOf("−1,6 kg", "−2,0 %", "20 feb 2030", null), listOf(g.desdeInicio, g.porcentaje, g.primeraFecha, g.respectoAyer))
-        conPeso(14, 78_700)
-        assertEquals("−0,3 kg", vm.cuando { it.global?.respectoAyer != null }.global!!.respectoAyer)
+        assertEquals(listOf("−1,6 kg", "−2,0 %", "20 feb 2030", "15 mar 2030"), listOf(g.desdeInicio, g.porcentaje, g.primeraFecha, g.ultimaFecha))
+        vm.periodo(Periodo.Todo)
+        val todo = vm.cuando { it.periodo == Periodo.Todo }
+        assertNull("en «Todo» ya lo dice el resumen", todo.global); assertEquals("−1,6 kg" to "−2,0 %", todo.resumen!!.let { it.cambio to it.porcentaje })
     }
 
     @Test fun sobreviveAlCierre() = runBlocking {
@@ -133,16 +146,17 @@ class EstadisticasTest : BaseUi() {
 
     @Test fun conLosValoresOcultosNoSeVeNinguno() = runBlocking {
         datos(); ajustes.modoDiscreto(true)
-        val u = crearVm().cuando { it.resumen?.media == "•• kg" }
-        assertFalse((u.resumen.toString() + u.comparado + u.global).contains(Regex("\\d+,\\d")))
+        val vm = crearVm(); vm.compararCon(febrero)
+        val u = vm.cuando { it.resumen?.media == "•• kg" && it.comparado != null }
+        assertFalse((u.resumen.toString() + u.comparado + u.global).contains(Regex("\\d+,\\d (kg|%)")))
     }
 
     @Test fun elImcEsUnaOpcionMasSiSeSabeLaAltura() = runBlocking {
         datos(); ajustes.altura(17_800)
         val vm = crearVm()
         assertEquals(listOf(TIPO_PESO to "Peso", TIPO_IMC to "IMC"), vm.cuando { it.tipos.size == 2 }.tipos)
-        vm.tipo(TIPO_IMC)
-        val u = vm.cuando { it.tipo == TIPO_IMC }
+        vm.tipo(TIPO_IMC); vm.compararCon(febrero)
+        val u = vm.cuando { it.tipo == TIPO_IMC && it.comparado != null }
         // 78 725 g de media, 78 400 y 79 000 g entre 1,78²; −1 275 g respecto a febrero.
         assertEquals(listOf("24,8", "24,7", "24,9", "−0,2", "−0,4"), listOf(u.resumen!!.media, u.resumen!!.minimo, u.resumen!!.maximo, u.resumen!!.cambio, u.comparado!!.diferenciaMedia))
     }

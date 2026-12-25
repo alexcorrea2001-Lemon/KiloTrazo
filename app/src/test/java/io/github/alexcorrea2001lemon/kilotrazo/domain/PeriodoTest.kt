@@ -22,14 +22,13 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.lunesDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.periodoDe
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rango
 import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.siguiente
-import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.ventanaInicio
-import java.time.LocalDate
-import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
 
 class PeriodoTest {
     private fun d(n: Int) = LocalDate.of(2030, 3, n)
@@ -115,13 +114,5 @@ class PeriodoTest {
         assertEquals(diciembre, semana.convertir(ClasePeriodo.MES, d(1).minusYears(2), hoy))
         assertEquals(Anio(2029), semana.convertir(ClasePeriodo.ANIO, d(1).minusYears(2), hoy))
         assertEquals("la de hoy, al mes de hoy", marzo, Semana(LocalDate.of(2030, 2, 25)).convertir(ClasePeriodo.MES, d(1).minusYears(2), d(1)))
-    }
-
-    @Test fun inicioMiraSeisMeses() {
-        val hace = { meses: Long -> d(15).minusMonths(meses) }
-        assertEquals("desde el primer peso de esos seis meses", hace(5)..d(15), ventanaInicio(listOf(hace(40), hace(7), hace(5), d(14)), d(15)))
-        assertEquals("el día justo entra", hace(6)..d(15), ventanaInicio(listOf(hace(6)), d(15)))
-        assertEquals("al menos una semana", d(9)..d(15), ventanaInicio(listOf(d(14), d(15)), d(15)))
-        assertEquals(d(9)..d(15), ventanaInicio(emptyList(), d(15)))
     }
 }

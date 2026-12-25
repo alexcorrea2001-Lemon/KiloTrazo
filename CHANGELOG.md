@@ -2,6 +2,13 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.5.1] - 2026-12-25
+
+### Cambiado
+- **Inicio:** en lugar de la gráfica, tus cuatro pesos anteriores, con las mismas fichas que el Historial. La gráfica sigue en Estadísticas.
+- **Estadísticas:** la media, el cambio y una barra del peso más bajo al más alto, en una sola tarjeta y sin repetir datos. Los días, semanas, meses y años caben siempre en su barra.
+- **Comparar** es ahora una fila: al tocarla ves las dos épocas en dos barras con la misma escala.
+
 ## [0.5.0] - 2026-12-25
 
 Toda la app, rediseñada.
