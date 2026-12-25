@@ -72,8 +72,10 @@ class DiagTest(private val n: Int) : BaseUi() {
         esperar("78,4 kg")
         val fila = compose.onNode(hasText("78,4 kg") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNode()
         val borrar = fila.config[SemanticsActions.CustomActions].single { it.label == "Borrar" }
+        ultimo = null
         compose.runOnUiThread { borrar.action() }
         marca("borrado"); esperar("Aquí verás tu historial")
+        compose.waitUntil(10_000) { ultimo != null }
         assertTrue(runBlocking { deshacer.deshacer(ultimo!!) })
         marca("deshecho"); esperar("78,4 kg")
         } catch (e: Throwable) {
