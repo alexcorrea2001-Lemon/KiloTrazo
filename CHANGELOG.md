@@ -2,6 +2,11 @@
 
 Todas las versiones, de la más nueva a la más antigua.
 
+## [0.3.2] - 2026-12-25
+
+### Cambiado
+- **Inicio:** tu último peso va sobre el color de la app, junto a la barra, en un bloque con las esquinas redondeadas. El cambio y la hora se leen en una sola línea.
+
 ## [0.3.1] - 2026-12-24
 
 ### Cambiado

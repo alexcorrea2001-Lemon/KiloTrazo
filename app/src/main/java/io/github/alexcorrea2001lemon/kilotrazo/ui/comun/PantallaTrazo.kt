@@ -34,13 +34,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -76,7 +84,7 @@ fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -
     // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
     val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
     Column(Modifier.fillMaxSize().background(c.hoja).padding(bottom = relleno.calculateBottomPadding())) {
-        if (barra != null) CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) { Box(Modifier.fillMaxWidth().background(c.fondoTrazo()).statusBarsPadding().padding(bottom = Espacio.xs)) { barra() } }
+        if (barra != null) CompositionLocalProvider(LocalContentColor provides c.sobreTrazo) { Box(Modifier.fillMaxWidth().fondoTrazo().statusBarsPadding()) { barra() } }
         if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.weight(1.1f).fillMaxHeight().background(c.cabecera)) { arriba(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) }
@@ -95,8 +103,19 @@ fun PantallaTrazo(relleno: PaddingValues, cabecera: @Composable ColumnScope.() -
     }
 }
 
-/** El degradado de la cinta, de lado a lado. */
-fun ColoresKiloTrazo.fondoTrazo(): Brush = Brush.horizontalGradient(listOf(trazoInicio, trazoFin))
+/**
+ * El degradado de la cinta. Va de lado a lado de la pantalla, ocupe lo que ocupe esta pieza: así, dos piezas seguidas parecen una sola.
+ * Se pinta la [forma], sin recortar.
+ */
+@Composable
+fun Modifier.fondoTrazo(forma: Shape = RectangleShape): Modifier {
+    val c = LocalColoresKiloTrazo.current
+    var x by remember { mutableFloatStateOf(0f) }
+    var total by remember { mutableFloatStateOf(0f) }
+    return onPlaced { x = it.positionInRoot().x; total = it.findRootCoordinates().size.width.toFloat() }.drawBehind {
+        drawOutline(forma.createOutline(size, layoutDirection, this), Brush.horizontalGradient(listOf(c.trazoInicio, c.trazoFin), startX = -x, endX = maxOf(total, size.width) - x))
+    }
+}
 
 /** Título y acciones de la cabecera. */
 @Composable

@@ -3,6 +3,8 @@ package io.github.alexcorrea2001lemon.kilotrazo.ui.inicio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,28 +12,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,7 +46,9 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.FilasEsqueleto
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Iconos
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.NumeroGrande
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.PantallaTrazo
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.RADIO_HOJA
 import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.Tarjeta
+import io.github.alexcorrea2001lemon.kilotrazo.ui.comun.fondoTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.graficos.Grafica
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
@@ -66,11 +69,11 @@ fun InicioScreen(
             }
         },
         cabecera = {
-            if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) }
+            if (u.ultimo != null) UltimoPeso(u) { u.ultimoId?.let(alDetalle) } else Spacer(Modifier.fillMaxWidth().height(RADIO_HOJA).fondoTrazo(FORMA_PESO))
             val g = u.grafica
             if (g != null) {
                 Column(Modifier.clickable(onClickLabel = "Ver las estadísticas") { alPeriodo(InicioViewModel.ultimosDias(u.hoy).let { Periodo.Fechas(it.start, it.endInclusive) }) }) {
-                    Grafica(g, Modifier.padding(start = Espacio.xxl, end = Espacio.xxl, top = Espacio.l, bottom = Espacio.xxl), alto = 230.dp, interactiva = false)
+                    Grafica(g, Modifier.padding(start = Espacio.xxl, end = Espacio.xxl, top = Espacio.xl, bottom = Espacio.xxl), alto = 230.dp, interactiva = false)
                 }
             } else Spacer(Modifier.height(Espacio.xxl))
         },
@@ -90,38 +93,28 @@ fun InicioScreen(
     )
 }
 
+/** Sigue a la barra, del mismo color, y termina en redondo. */
+private val FORMA_PESO = RoundedCornerShape(bottomStart = RADIO_HOJA, bottomEnd = RADIO_HOJA)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UltimoPeso(u: InicioUi, alDetalle: () -> Unit) {
-    val suave = LocalColoresKiloTrazo.current.cabeceraSuave
-    val letraGrande = LocalDensity.current.fontScale > 1.3f
     val (valor, unidad) = u.ultimo.orEmpty().split(" ").let { it.first() to it.getOrElse(1) { "" } }
-    val peso: @Composable (Modifier) -> Unit = { m ->
-        Row(m.clearAndSetSemantics { contentDescription = "Último peso: ${u.ultimo}" }, verticalAlignment = Alignment.Bottom) {
-            NumeroGrande(valor, 80, Modifier.weight(1f, fill = false))
-            Text(" $unidad", style = MaterialTheme.typography.headlineSmall, color = suave, modifier = Modifier.padding(bottom = Espacio.m))
+    CompositionLocalProvider(LocalContentColor provides LocalColoresKiloTrazo.current.sobreTrazo) {
+        Column(
+            Modifier.fillMaxWidth().fondoTrazo(FORMA_PESO).padding(start = Espacio.m, end = Espacio.m, bottom = Espacio.m)
+                .clip(MaterialTheme.shapes.large).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(Espacio.m),
+        ) {
+            Row(Modifier.clearAndSetSemantics { contentDescription = "Último peso: ${u.ultimo}" }, verticalAlignment = Alignment.Bottom) {
+                NumeroGrande(valor, 100, Modifier.weight(1f, fill = false))
+                Text(" $unidad", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = Espacio.l))
+            }
+            // Mismo color al subir y al bajar: la app no opina. Si no caben juntos, uno debajo del otro.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                u.variacion?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = Espacio.l)) }
+                Text(u.fecha, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
+            }
         }
-    }
-    // Mismo color al subir y al bajar: la app no opina.
-    val cambio: @Composable (Modifier, TextAlign) -> Unit = { m, lado ->
-        u.variacion?.let { v ->
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(v.substringBefore(" desde ")) }
-                    // En dos líneas junto al número; seguido si va debajo.
-                    append(if (letraGrande) " " else "\n")
-                    withStyle(SpanStyle(color = suave)) { append("desde " + v.substringAfter(" desde ")) }
-                },
-                style = MaterialTheme.typography.titleMedium, textAlign = lado, modifier = m,
-            )
-        }
-    }
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el detalle", onClick = alDetalle).padding(start = Espacio.xxl, end = Espacio.xxl, top = Espacio.xl, bottom = Espacio.s)) {
-        if (letraGrande) { peso(Modifier); cambio(Modifier, TextAlign.Start) }
-        else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            peso(Modifier.weight(1f))
-            cambio(Modifier.widthIn(max = 130.dp).padding(bottom = Espacio.s), TextAlign.End)
-        }
-        Text(u.fecha, style = MaterialTheme.typography.bodyLarge, color = suave)
     }
 }
 

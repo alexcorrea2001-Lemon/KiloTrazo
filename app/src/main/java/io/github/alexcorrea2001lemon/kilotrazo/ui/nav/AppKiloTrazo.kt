@@ -126,7 +126,7 @@ fun AppKiloTrazo(destino: String?, alLlegar: () -> Unit, alDeshacer: (SnackbarHo
         // En pantallas anchas la hora y la batería caen sobre partes claras: detrás sigue la cabecera de lado a lado.
         Column(Modifier.fillMaxSize().background(c.hoja)) {
         val franja = ancha && esPrincipal
-        if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (conBarra) Modifier.background(c.fondoTrazo()) else Modifier.background(c.cabecera)))
+        if (franja) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (conBarra) Modifier.fondoTrazo() else Modifier.background(c.cabecera)))
         // En horizontal, los botones de Android y la cámara quedan a los lados.
         Row(Modifier.weight(1f).fillMaxWidth().then(if (franja) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             if (ancha && esPrincipal) {
