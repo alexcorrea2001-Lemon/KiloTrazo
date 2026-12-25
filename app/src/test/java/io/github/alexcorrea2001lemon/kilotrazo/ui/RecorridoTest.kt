@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -88,7 +89,16 @@ class RecorridoTest : BaseUi() {
         compose.onNode(hasSetTextAction()).performTextInput("ana")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("78,", substring = true).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("Cerrar la búsqueda").performClick()
-        esperar("78,01 kg")
+        esperar("78,")
+        // Al cambiar el orden se empieza por arriba, y lo que se borra arriba del todo vuelve a verse al deshacer.
+        compose.onNodeWithContentDescription("Orden: primero lo más reciente").performClick()
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("82,0 kg", substring = true).assertIsDisplayed() }.isSuccess }
+        compose.onNodeWithContentDescription("Orden: primero lo más antiguo").performClick()
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("78,01 kg", substring = true).assertIsDisplayed() }.isSuccess }
+        val u = runBlocking { pesos.borrar(pesos.enFecha(d(14))!!.id) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("78,01 kg", substring = true).fetchSemanticsNodes().isEmpty() }
+        assertTrue(runBlocking { deshacer.deshacer(u) })
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithText("78,01 kg", substring = true).assertIsDisplayed() }.isSuccess }
     }
 
     @Test fun borrarDesdeUnPesoLoRecogeYVuelve() {

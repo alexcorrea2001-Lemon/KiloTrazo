@@ -45,6 +45,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +99,14 @@ fun HistorialScreen(vm: HistorialViewModel, relleno: PaddingValues, alPeso: () -
     val conTitulos = filtro.activo
     // En qué posición de la lista empieza cada año. El primero no lleva título: ya se ve arriba cuál es.
     val inicios = remember(u.anios, conTitulos) { var n = 0; u.anios.mapIndexed { i, a -> (a.anio to n).also { n += a.filas.size + if (i > 0 || conTitulos) 1 else 0 } } }
+    // Una lista se queda quieta en la fila que se está viendo. Pero lo que vuelve o se añade arriba del todo tiene que verse, y al cambiar el orden se empieza otra vez.
+    val primera = u.anios.firstOrNull()?.filas?.firstOrNull()?.id
+    val antes = remember { arrayOf<Any?>(primera, u.ascendente) }
+    SideEffect {
+        val arriba = lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset == 0
+        if (u.ascendente != antes[1] || (primera != antes[0] && arriba)) lista.requestScrollToItem(0)
+        antes[0] = primera; antes[1] = u.ascendente
+    }
     val visible by remember(inicios) { derivedStateOf { inicios.lastOrNull { it.second <= lista.firstVisibleItemIndex }?.first } }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = relleno.calculateBottomPadding())) {
         Bloque(u, filtro, vm, visible, alFechas = { eligiendoFechas = true }) { anio -> inicios.firstOrNull { it.first == anio }?.let { (_, n) -> alcance.launch { lista.animateScrollToItem(n) } } }

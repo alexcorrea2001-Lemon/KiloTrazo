@@ -1,6 +1,7 @@
 package io.github.alexcorrea2001lemon.kilotrazo.ui.comun
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -149,7 +150,7 @@ fun EstadoVacio(icono: ImageVector, titulo: String, texto: String, modifier: Mod
         Text(texto, style = MaterialTheme.typography.bodyMedium, color = LocalColoresKiloTrazo.current.textoSuave, textAlign = TextAlign.Center)
         if (accion != null) {
             Spacer(Modifier.height(Espacio.xs))
-            androidx.compose.material3.Button(onClick = alPulsar) { Text(accion) }
+            BotonPrincipal(accion, Modifier.widthIn(max = 280.dp), alPulsar = alPulsar)
         }
     }
 }

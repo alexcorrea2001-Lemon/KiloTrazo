@@ -76,16 +76,17 @@ internal val RADIO_PANEL = 32.dp
  */
 @Composable
 fun PantallaTrazo(relleno: PaddingValues, arriba: @Composable ColumnScope.() -> Unit, abajo: @Composable ColumnScope.() -> Unit, conPanel: Boolean = false) {
+    val ancha = LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS
     val fondo = MaterialTheme.colorScheme.background
     val panel = if (conPanel) MaterialTheme.colorScheme.surfaceContainer else fondo
     val datos: @Composable (Modifier) -> Unit = { m ->
-        Column(m.padding(horizontal = if (conPanel) Espacio.xxl else Espacio.l).padding(top = if (conPanel) Espacio.xl else 0.dp, bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = abajo)
+        Column(m.padding(horizontal = if (conPanel) Espacio.xxl else Espacio.l).padding(top = if (conPanel || ancha) Espacio.xl else 0.dp, bottom = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = abajo)
     }
     // Sin la barra de pestañas de abajo hay que apartarse de los botones de Android.
     val alPie = if (relleno.calculateBottomPadding() == 0.dp) Modifier.navigationBarsPadding() else Modifier
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Box(Modifier.fillMaxSize().background(panel).padding(bottom = relleno.calculateBottomPadding())) {
-            if (LocalConfiguration.current.screenWidthDp >= ANCHO_DOS_COLUMNAS) Row(Modifier.fillMaxSize()) {
+            if (ancha) Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1.1f).fillMaxHeight().background(fondo)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie), content = arriba) }
                 Box(Modifier.weight(1f).fillMaxHeight()) { datos(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).statusBarsPadding().then(alPie)) }
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

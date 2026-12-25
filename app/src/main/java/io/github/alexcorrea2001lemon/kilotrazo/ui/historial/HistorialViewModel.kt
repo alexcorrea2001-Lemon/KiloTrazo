@@ -36,6 +36,7 @@ data class AnioUi(val anio: Int, val filas: List<FilaUi>)
 data class HistorialUi(
     val cargando: Boolean = true,
     val anios: List<AnioUi> = emptyList(),
+    val ascendente: Boolean = false,
     /** No hay ningún registro, con o sin filtros. */
     val sinRegistros: Boolean = false,
 )
@@ -60,6 +61,7 @@ class HistorialViewModel @Inject constructor(
         HistorialUi(
             cargando = false,
             anios = filtrarHistorial(filas, filtro).map { g -> AnioUi(g.anio, g.filas.map { it.aFila(f, reloj.hoy()) }) },
+            ascendente = filtro.ascendente,
             sinRegistros = filas.isEmpty(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistorialUi())

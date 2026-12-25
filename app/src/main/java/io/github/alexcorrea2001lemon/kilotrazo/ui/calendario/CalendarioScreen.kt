@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -94,7 +93,7 @@ private fun ElDia(e: DiaElegido, alPeso: () -> Unit, alDetalle: () -> Unit) {
         return
     }
     // Todo el día es un solo botón y TalkBack lo lee entero.
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Ver el detalle", onClick = alDetalle)) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el detalle", onClick = alDetalle)) {
         val (valor, unidad) = p.valor.split(" ").let { it.first() to it.getOrElse(1) { "" } }
         Row(Modifier.clearAndSetSemantics { contentDescription = p.valor }, verticalAlignment = Alignment.Bottom) {
             NumeroGrande(valor, LETRA_PESO, Modifier.weight(1f, fill = false))
