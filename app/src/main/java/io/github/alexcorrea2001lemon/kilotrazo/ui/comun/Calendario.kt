@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -55,11 +56,11 @@ import io.github.alexcorrea2001lemon.kilotrazo.domain.calculo.rejilla
 import io.github.alexcorrea2001lemon.kilotrazo.domain.registro.nombreMes
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
-import kotlin.math.abs
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private val DIAS = listOf("L", "M", "X", "J", "V", "S", "D")
 internal val PRIMER_MES: YearMonth = YearMonth.of(1900, 1)

@@ -40,8 +40,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -78,10 +80,11 @@ import io.github.alexcorrea2001lemon.kilotrazo.ui.historial.FichaPeso
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.Espacio
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalColoresKiloTrazo
 import io.github.alexcorrea2001lemon.kilotrazo.ui.theme.LocalPreferenciasUi
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 /** Por debajo de este alto, el mes se desplaza con lo demás: fijo no dejaría sitio. */
 private val ALTO_FIJO = 640.dp
