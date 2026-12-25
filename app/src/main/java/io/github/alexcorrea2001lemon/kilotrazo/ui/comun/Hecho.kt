@@ -41,6 +41,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /** Aviso de «guardado» o «borrado»: la app dibuja un ✓ o una papelera encima de todo. */
 object Hecho {
