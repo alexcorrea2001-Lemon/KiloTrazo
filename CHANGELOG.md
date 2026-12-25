@@ -17,6 +17,12 @@ Tus datos, también en tu Google Drive. Solo si quieres.
 - En el historial de un peso se ve si el cambio llegó desde la hoja.
 - Inicio ya no pide una copia si la de Drive está al día.
 
+## [0.3.2] - 2026-12-25
+
+### Cambiado
+- **Inicio:** tu último peso va sobre el color de la app, con el ojo y los ajustes a su lado, en un bloque más pequeño y con las esquinas redondeadas. El cambio y la hora se leen en una sola línea.
+- Inicio ya no lleva el nombre de la app arriba: deja más sitio a la gráfica.
+
 ## [0.3.1] - 2026-12-24
 
 ### Cambiado

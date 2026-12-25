@@ -103,6 +103,10 @@ class CapturasTest : BaseUi() {
     @Test fun inicioConDosPesos() {
         conDosPesos(); val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_dos_pesos", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
     }
+    @Test fun inicioDosDiasDespues() {
+        runBlocking { conPeso(12, 79_000); conPeso(14, 78_400); ajustes.altura(17_800) }
+        val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("p_inicio_desde_el_martes", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) }
+    }
     @Test fun inicioClaro() = inicio("2_inicio_claro", claro)
     @Test fun inicioConTextoMuyGrande() = inicio("3_inicio_texto_muy_grande", claro.copy(tamanoTexto = TamanoTexto.MUY_GRANDE))
     @Test fun inicioVacio() { val vm = crear(InicioViewModel(pesos, ajustes, drive, reloj)); capturar("4_inicio_vacio", oscuro) { InicioScreen(vm, PaddingValues(), {}, {}, {}, {}, {}, {}, {}) } }
