@@ -14,8 +14,6 @@ App Android para apuntar tu peso y ver cómo evoluciona. Sin objetivos, sin reco
 - **Privacidad:** datos cifrados, bloqueo con huella, cara o PIN, y valores ocultos.
 - **A tu gusto:** kg o lb, cm o pies, temas claro, oscuro y AMOLED, 12 colores y 3 iconos.
 
-Más adelante llegarán los informes en PDF y Excel.
-
 ## Instalar
 
 1. Abre [la última versión](https://github.com/alexcorrea2001-Lemon/KiloTrazo/releases/latest) desde tu móvil Android (8.0 o posterior).
