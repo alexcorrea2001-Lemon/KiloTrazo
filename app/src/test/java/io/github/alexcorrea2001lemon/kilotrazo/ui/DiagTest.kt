@@ -43,17 +43,18 @@ import java.time.LocalDate
 @RunWith(org.robolectric.ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp")
 class DiagTest(private val n: Int) : BaseUi() {
-    companion object { @JvmStatic @org.robolectric.ParameterizedRobolectricTestRunner.Parameters fun p() = (1..150).map { arrayOf<Any>(it) } }
+    companion object { @JvmStatic @org.robolectric.ParameterizedRobolectricTestRunner.Parameters fun p() = (1..1500).map { arrayOf<Any>(it) } }
     @get:Rule val compose = createComposeRule()
     private fun esperar(texto: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun diag() {
-        var paso = "inicio"
+        var paso = "inicio"; var formu: FormularioPesoViewModel? = null
         fun marca(p: String) { paso = p }
         try {
         var pantalla by mutableStateOf("peso")
         var ultimo: Deshacer? = null
         val form = crear(FormularioPesoViewModel(SavedStateHandle(), pesos, ajustes, reloj))
+        formu = form
         val inicio = crear(InicioViewModel(pesos, ajustes, drive, reloj))
         val historial = crear(HistorialViewModel(pesos, ajustes, reloj))
         compose.setContent {
@@ -78,7 +79,7 @@ class DiagTest(private val n: Int) : BaseUi() {
         } catch (e: Throwable) {
             fun ver(n: androidx.compose.ui.semantics.SemanticsNode): String = n.config.toString().take(160) + n.children.joinToString("") { "\n  " + ver(it) }
             val textos = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().joinToString { ver(it) } }.getOrElse { "$it" }
-            throw AssertionError("PASO=$paso filas=${runBlocking { db.pesos().volcar() }.size} vivas=${runBlocking { db.pesos().volcar() }.count { it.deletedAt == null }}\n$textos", e)
+            throw AssertionError("PASO=$paso form=${formu?.estado?.value} filas=${runBlocking { db.pesos().volcar() }.size} vivas=${runBlocking { db.pesos().volcar() }.count { it.deletedAt == null }}\n$textos", e)
         }
     }
 }

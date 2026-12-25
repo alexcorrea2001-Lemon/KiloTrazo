@@ -32,5 +32,5 @@ jobs:
       - name: Diagnóstico
         run: |
           set -o pipefail
-          for i in 1 2 3 4; do ( while true; do :; done ) & done
+          for i in 1 2; do ( while true; do :; done ) & done
           ./gradlew testDebugUnitTest --tests '*DiagTest*' --console=plain 2>&1 | tee build.log
