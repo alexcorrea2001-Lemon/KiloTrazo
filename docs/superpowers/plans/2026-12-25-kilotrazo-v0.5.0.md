@@ -15,7 +15,7 @@
 7. **Borrar con animación:** la ficha se va y las demás suben; al borrar desde un peso, se recoge, y sale un dibujo de la papelera.
 8. **Calendario y «Fecha y hora»:** el mismo calendario en los dos sitios. En Calendario, con el peso de cada día; en «Fecha y hora», con un punto en los días ocupados y sin abrir otra ventana.
 9. **Estadísticas, Ajustes y Drive** con las mismas tarjetas. En Drive, la carpeta se cambia moviéndola desde la app de Drive: en la ventana de Google no hay forma clara de confirmar una carpeta.
-10. **Comprobar:** pruebas, capturas de todas las pantallas y revisión independiente.
+10. **Comprobar:** pruebas, capturas de todas las pantallas y prueba en el móvil.
 
 ## Lo que más puede fallar
 
